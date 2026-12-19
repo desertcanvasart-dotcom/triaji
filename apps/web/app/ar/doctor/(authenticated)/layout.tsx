@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { DoctorViewProvider, ASSISTANT_PREVIEW_KEY } from '@/components/doctor/DoctorViewContext';
+import LanguageToggle from '@/components/shared/LanguageToggle';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -318,6 +319,11 @@ export default function DoctorAuthenticatedLayout({
             </button>
           </div>
         )}
+
+        {/* Language — every portal page exists in both languages */}
+        <div className="px-4 pb-3">
+          <LanguageToggle lang="ar" variant="sidebar" />
+        </div>
 
         {/* Logout */}
         <div className="p-4 border-t border-gray-100">
