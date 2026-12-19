@@ -1,6 +1,8 @@
 import { requireAdmin } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/server';
 import Link from 'next/link';
+import { canTakeBookings } from '@/lib/auth/types';
+import NewAppointmentButton from '@/components/clinic/NewAppointmentButton';
 
 export default async function AppointmentsPage() {
   const admin = await requireAdmin();
@@ -52,6 +54,43 @@ export default async function AppointmentsPage() {
     };
   });
 
+  // Appointments after today — where a booking reception just took shows up.
+  // Slots are a floating clinic-local wall clock, so "tomorrow 00:00" in the
+  // same naive form is the right lower bound.
+  const tomorrow = new Date(`${today}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const { data: rawUpcoming } = await supabase
+    .from('bookings')
+    .select('id, doctor_id, appointment_datetime, status, booked_by_role, booked_by_name, patients:patient_id(name_ar, phone_number)')
+    .eq('tenant_id', tenantId)
+    .gte('appointment_datetime', tomorrow.toISOString())
+    .in('status', ['pending', 'confirmed'])
+    .order('appointment_datetime', { ascending: true })
+    .limit(50);
+
+  const doctorNames = new Map((doctors ?? []).map((d) => [d.id as string, `${d.title_ar ?? 'د.'} ${d.name_ar}`]));
+  const upcoming = (rawUpcoming ?? []).map((b) => {
+    const p = (Array.isArray(b.patients) ? b.patients[0] : b.patients) as
+      | { name_ar?: string | null; phone_number?: string | null }
+      | null
+      | undefined;
+    return {
+      id: b.id as string,
+      when: new Date(b.appointment_datetime as string).toLocaleString('ar-EG', {
+        timeZone: 'UTC',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      doctor: doctorNames.get(b.doctor_id as string) ?? '',
+      patient_name: p?.name_ar ?? null,
+      patient_phone: p?.phone_number ?? null,
+      booked_by: b.booked_by_role ? ((b.booked_by_name as string | null) ?? 'العيادة') : null,
+    };
+  });
+
   const bookingsByDoctor = new Map<string, typeof todayBookings>();
   for (const b of todayBookings ?? []) {
     const doctorId = b.doctor_id as string;
@@ -63,7 +102,10 @@ export default async function AppointmentsPage() {
     <div dir="rtl">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900">المواعيد</h1>
-        <p className="text-sm text-gray-500">اليوم: {today}</p>
+        <div className="flex items-center gap-4">
+          <p className="text-sm text-gray-500">اليوم: {today}</p>
+          {canTakeBookings(admin.role) && <NewAppointmentButton />}
+        </div>
       </div>
 
       {!doctors || doctors.length === 0 ? (
@@ -142,6 +184,38 @@ export default async function AppointmentsPage() {
           })}
         </div>
       )}
+
+      <div className="bg-white rounded-xl shadow-sm p-5 mt-6">
+        <h2 className="text-lg font-semibold text-gray-900 mb-1">المواعيد القادمة</h2>
+        <p className="text-xs text-gray-400 mb-4">الحجوزات المؤكدة بعد النهارده</p>
+        {upcoming.length === 0 ? (
+          <p className="text-sm text-gray-400 py-4 text-center">لا توجد مواعيد قادمة</p>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {upcoming.map((b) => (
+              <div key={b.id} className="flex items-center justify-between py-3 gap-3">
+                <div>
+                  <p className="text-sm font-medium text-gray-800">{b.patient_name ?? 'مريض'}</p>
+                  <p className="text-xs text-gray-400">
+                    <bdi>{b.doctor}</bdi>
+                    {b.patient_phone && (
+                      <>
+                        {' · '}
+                        <bdi dir="ltr">{b.patient_phone}</bdi>
+                      </>
+                    )}
+                  </p>
+                </div>
+                <div className="text-left">
+                  <p className="text-sm text-gray-700">{b.when}</p>
+                  {/* Only bookings taken by staff carry a name. */}
+                  {b.booked_by && <p className="text-xs text-gray-400">حجز بواسطة: {b.booked_by}</p>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
