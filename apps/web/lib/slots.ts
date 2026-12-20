@@ -35,3 +35,29 @@ export function formatSlotClock(iso: string, locale = 'en-US'): string {
 export function slotsOverlap(aStart: number, aDurMin: number, bStart: number, bDurMin: number): boolean {
   return aStart < bStart + bDurMin * 60_000 && bStart < aStart + aDurMin * 60_000;
 }
+
+const CAIRO_PARTS = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Cairo',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/**
+ * The clinic's current wall clock (Cairo) as a floating naive-Z instant, so it
+ * can be compared with slot_datetime / appointment_datetime, which are stored
+ * the same way. Comparing those with a real `new Date()` is off by 2–3 hours.
+ */
+export function floatingNow(now: Date = new Date()): Date {
+  const p: Record<string, number> = {};
+  for (const part of CAIRO_PARTS.formatToParts(now)) {
+    if (part.type !== 'literal') p[part.type] = Number(part.value);
+  }
+  return new Date(
+    Date.UTC(p.year ?? 0, (p.month ?? 1) - 1, p.day ?? 1, p.hour ?? 0, p.minute ?? 0, p.second ?? 0),
+  );
+}

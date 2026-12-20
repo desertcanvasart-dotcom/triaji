@@ -289,7 +289,13 @@ export default function EnhancedTimeline({ lang }: EnhancedTimelineProps) {
       <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <h1 className="text-xl font-bold">{s.history.title[lang]}</h1>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap justify-end">
+            <a
+              href={`/${lang}/appointments`}
+              className="bg-white/20 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-white/30 transition-colors"
+            >
+              {lang === 'ar' ? 'مواعيدي' : 'My appointments'}
+            </a>
             <a
               href={`/${lang}/medical-record`}
               className="bg-white/20 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-white/30 transition-colors"
@@ -302,6 +308,17 @@ export default function EnhancedTimeline({ lang }: EnhancedTimelineProps) {
             >
               {s.history.newConversation[lang]}
             </a>
+            <button
+              type="button"
+              onClick={async () => {
+                await fetch('/api/patient/auth/logout', { method: 'POST' }).catch(() => undefined);
+                router.push(`/${lang}`);
+                router.refresh();
+              }}
+              className="bg-white/20 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-white/30 transition-colors"
+            >
+              {lang === 'ar' ? 'خروج' : 'Sign out'}
+            </button>
           </div>
         </div>
       </header>
