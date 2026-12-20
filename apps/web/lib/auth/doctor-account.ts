@@ -38,7 +38,17 @@ export async function authenticateDoctorAccount(
     request.cookies.get('sb-access-token')?.value ??
     request.headers.get('Authorization')?.replace('Bearer ', '');
   if (!accessToken) return null;
+  return authenticateDoctorToken(accessToken, opts);
+}
 
+/**
+ * Same check from a bare access token, for server components, which have the
+ * cookie store (`cookies()`) but no NextRequest.
+ */
+export async function authenticateDoctorToken(
+  accessToken: string,
+  opts: { requireVerified?: boolean } = {}
+): Promise<DoctorAccountRow | null> {
   const {
     data: { user },
     error,
