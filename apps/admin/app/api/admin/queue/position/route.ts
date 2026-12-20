@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import { estimateWaitMinutes } from '@/lib/clinic/estimate-wait';
+import { clinicToday } from '@/lib/clinic/today';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = createAdminClient();
-  const today = new Date().toISOString().split('T')[0];
+  const today = clinicToday();
 
   // Find patient's queue entry
   const { data: entry, error } = await supabase

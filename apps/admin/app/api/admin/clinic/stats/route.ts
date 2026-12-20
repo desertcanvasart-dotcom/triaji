@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireClinicAccess, tenantScope } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
+import { clinicDaysAgo, clinicToday } from '@/lib/clinic/today';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,18 +19,13 @@ export async function GET(request: NextRequest) {
   const period = searchParams.get('period') ?? 'today';
 
   // Determine date range
-  const now = new Date();
-  const today = now.toISOString().split('T')[0];
+  const today = clinicToday();
   let dateFrom = today;
 
   if (period === 'week') {
-    const weekAgo = new Date(now);
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    dateFrom = weekAgo.toISOString().split('T')[0];
+    dateFrom = clinicDaysAgo(7);
   } else if (period === 'month') {
-    const monthAgo = new Date(now);
-    monthAgo.setMonth(monthAgo.getMonth() - 1);
-    dateFrom = monthAgo.toISOString().split('T')[0];
+    dateFrom = clinicDaysAgo(30);
   }
 
   // Queue stats (queue_date rides along for the daily breakdown below,

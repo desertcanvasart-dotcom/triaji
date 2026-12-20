@@ -55,6 +55,9 @@ function formatDate(dateStr: string): string {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
+/** Fired on `window` by the invoice list when an invoice is issued or collected. */
+export const BILLING_CHANGED_EVENT = 'clinic-billing-changed';
+
 export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
   const [summary, setSummary] = useState<PaymentSummary | null>(null);
   const [unpaidList, setUnpaidList] = useState<UnpaidTransaction[]>([]);
@@ -127,6 +130,16 @@ export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
   useEffect(() => {
     fetchSummary();
     fetchUnpaid();
+  }, [fetchSummary, fetchUnpaid]);
+
+  // The invoice list below is a sibling, so it announces changes on window
+  useEffect(() => {
+    const onChanged = () => {
+      fetchSummary();
+      fetchUnpaid();
+    };
+    window.addEventListener(BILLING_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(BILLING_CHANGED_EVENT, onChanged);
   }, [fetchSummary, fetchUnpaid]);
 
   const sendReminder = async (txnId: string) => {
@@ -225,7 +238,7 @@ export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
           className="w-full flex items-center justify-between px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
         >
           <span>
-            غير مدفوعة ({unpaidList.length})
+            مدفوعات أونلاين في انتظار الدفع ({unpaidList.length})
           </span>
           <span className="text-gray-400">{showUnpaid ? '\u25B2' : '\u25BC'}</span>
         </button>
@@ -234,7 +247,7 @@ export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
           <div className="border-t border-gray-100">
             {unpaidList.length === 0 ? (
               <div className="text-center py-6 text-gray-400 text-sm">
-                لا توجد فواتير غير مدفوعة
+                لا توجد مدفوعات أونلاين معلّقة
               </div>
             ) : (
               <div className="overflow-x-auto">

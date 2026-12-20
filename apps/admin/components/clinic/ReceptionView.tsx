@@ -52,7 +52,7 @@ export default function ReceptionView({
 
       const data = await res.json();
       showToast(
-        `تم استدعاء المريض رقم ${data.queue_number ?? ''}`,
+        `تم استدعاء المريض رقم ${data.entry?.queue_number ?? ''}`,
         'success'
       );
       await refresh();

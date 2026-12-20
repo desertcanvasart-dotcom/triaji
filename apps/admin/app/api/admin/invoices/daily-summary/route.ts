@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireClinicAccess, tenantScope } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
+import { clinicToday } from '@/lib/clinic/today';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
   const supabase = createAdminClient();
   const tenant = tenantScope(admin);
   const { searchParams } = request.nextUrl;
-  const date = searchParams.get('date') ?? new Date().toISOString().split('T')[0];
+  const date = searchParams.get('date') ?? clinicToday();
 
   // Fetch all invoices for the date — only the three fields the summary uses
   let query = supabase

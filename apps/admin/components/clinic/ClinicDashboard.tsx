@@ -12,6 +12,38 @@ interface DailyEntry {
   total: number;
 }
 
+/** What GET /api/admin/clinic/stats actually returns (nested, camelCase). */
+interface StatsApiResponse {
+  queue?: { totalPatients?: number; completed?: number; noShows?: number; avgWaitMinutes?: number };
+  revenue?: { totalRevenue?: number };
+  daily?: { date: string; total: number; completed: number; noShow: number }[];
+}
+
+/** Map the route's shape onto the flat one this view renders. */
+function toStats(api: StatsApiResponse): StatsResponse {
+  return {
+    total_patients: Number(api.queue?.totalPatients ?? 0),
+    completed: Number(api.queue?.completed ?? 0),
+    no_show: Number(api.queue?.noShows ?? 0),
+    avg_wait_minutes: Number(api.queue?.avgWaitMinutes ?? 0),
+    revenue: Number(api.revenue?.totalRevenue ?? 0),
+    daily: (api.daily ?? [])
+      .slice()
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((d) => ({
+        date: d.date,
+        // Noon UTC keeps the weekday stable whatever the viewer's timezone
+        day_name: new Date(`${d.date}T12:00:00Z`).toLocaleDateString('en-US', {
+          weekday: 'long',
+          timeZone: 'UTC',
+        }),
+        completed: d.completed,
+        no_show: d.noShow,
+        total: d.total,
+      })),
+  };
+}
+
 interface StatsResponse {
   total_patients: number;
   completed: number;
@@ -53,8 +85,8 @@ export default function ClinicDashboard({ tenantId }: { tenantId: string }) {
         fetch(`/api/admin/clinic/stats?period=week`, { headers }),
       ]);
 
-      if (todayRes.ok) setTodayStats(await todayRes.json());
-      if (weekRes.ok) setWeekStats(await weekRes.json());
+      if (todayRes.ok) setTodayStats(toStats(await todayRes.json()));
+      if (weekRes.ok) setWeekStats(toStats(await weekRes.json()));
     } catch {
       // Silently fail
     } finally {
