@@ -86,6 +86,8 @@ export default function IcuSearchPage({ lang }: Props) {
   const [results, setResults] = useState<IcuSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The search is for verified doctors; anyone else gets an explanation, not an error.
+  const [doctorsOnly, setDoctorsOnly] = useState(false);
   const [lat, setLat] = useState<number | null>(null);
   const [lng, setLng] = useState<number | null>(null);
   const [locationLoading, setLocationLoading] = useState(false);
@@ -147,6 +149,12 @@ export default function IcuSearchPage({ lang }: Props) {
           Authorization: `Bearer ${document.cookie.match(/sb-access-token=([^;]+)/)?.[1] || ''}`,
         },
       });
+
+      if (res.status === 401 || res.status === 403) {
+        setDoctorsOnly(true);
+        setResults([]);
+        return;
+      }
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -288,7 +296,28 @@ export default function IcuSearchPage({ lang }: Props) {
         </section>
 
         {/* ── Error ───────────────────────────────────────────────────── */}
-        {error && (
+        {doctorsOnly && (
+          <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 text-amber-900 text-sm space-y-3">
+            <p className="font-bold text-base">
+              {lang === 'ar' ? 'البحث عن سرير عناية متاح للأطباء المسجّلين فقط' : 'ICU bed search is for registered doctors only'}
+            </p>
+            <p>
+              {lang === 'ar'
+                ? 'لو إنت طبيب، ادخل بحسابك وارجع للصفحة دي. لو الحالة طارئة، اتصل بالإسعاف على 123 فوراً.'
+                : 'If you are a doctor, sign in and come back to this page. In an emergency, call the ambulance on 123 now.'}
+            </p>
+            <div className="flex gap-2 flex-wrap">
+              <a href={`/${lang}/doctor/login`} className="bg-teal-600 hover:bg-teal-700 text-white font-semibold px-4 py-2 rounded-lg">
+                {lang === 'ar' ? 'دخول الأطباء' : 'Doctor sign-in'}
+              </a>
+              <a href="tel:123" className="bg-red-600 hover:bg-red-700 text-white font-semibold px-4 py-2 rounded-lg">
+                {lang === 'ar' ? 'اتصل بالإسعاف 123' : 'Call ambulance 123'}
+              </a>
+            </div>
+          </div>
+        )}
+
+        {error && !doctorsOnly && (
           <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-red-700 text-sm">
             {error}
           </div>
@@ -302,7 +331,7 @@ export default function IcuSearchPage({ lang }: Props) {
         )}
 
         {/* ── No results ──────────────────────────────────────────────── */}
-        {!loading && lat !== null && results.length === 0 && (
+        {!loading && lat !== null && results.length === 0 && !doctorsOnly && (
           <div className="text-center py-12">
             <p className="text-gray-500 text-lg">
               {t('icu.noBedsFound', lang)}

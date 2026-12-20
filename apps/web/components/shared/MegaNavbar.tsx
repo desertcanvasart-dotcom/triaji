@@ -26,7 +26,6 @@ const C = {
           ]},
           { heading: '\u062e\u062f\u0645\u0627\u062a \u0645\u062a\u0642\u062f\u0645\u0629', items: [
             { icon: '\u{1F468}\u200D\u2695\uFE0F', title: '\u0637\u0628\u064a\u0628\u0643 \u0627\u0644\u0623\u0633\u0627\u0633\u064a', description: 'GP \u0645\u062e\u0635\u0635 \u0648\u0645\u0643\u0627\u0644\u0645\u0627\u062a \u0641\u064a\u062f\u064a\u0648', href: '/ar/patients' },
-            { icon: '\u{1F6A8}', title: '\u0627\u0644\u0628\u062d\u062b \u0639\u0646 \u0633\u0631\u064a\u0631 \u0639\u0646\u0627\u064a\u0629', description: '\u0627\u0644\u0623\u0648\u0644 \u0645\u0646 \u0646\u0648\u0639\u0647 \u0641\u064a \u0645\u0635\u0631', href: '/ar/icu', badge: '\u0627\u0644\u0623\u0648\u0644 \u0641\u064a \u0645\u0635\u0631', badgeColor: 'red' },
             { icon: '\u{1F476}', title: '\u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0623\u0637\u0641\u0627\u0644', description: '\u0646\u0645\u0648\u060c \u062a\u0637\u0639\u064a\u0645\u0627\u062a\u060c \u0648\u0645\u0631\u0627\u062d\u0644 \u062a\u0637\u0648\u0631', href: '/ar/patients' },
             { icon: '\u{1F916}', title: '\u062f\u0643\u062a\u0648\u0631 \u062a\u0631\u064a\u0648 \u064a\u0633\u0623\u0644\u0643', description: '\u0645\u0633\u0627\u0639\u062f\u0643 \u0627\u0644\u0635\u062d\u064a \u0627\u0644\u0634\u062e\u0635\u064a \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a', href: '/ar/health-assistant', badge: '\u062c\u062f\u064a\u062f', badgeColor: 'teal' },
           ]},
@@ -86,7 +85,6 @@ const C = {
           ]},
           { heading: 'Advanced Services', items: [
             { icon: '\u{1F468}\u200D\u2695\uFE0F', title: 'Your Primary Doctor', description: 'Dedicated GP and video calls', href: '/en/patients' },
-            { icon: '\u{1F6A8}', title: 'ICU Bed Finder', description: 'First of its kind in Egypt', href: '/en/icu', badge: 'First in Egypt', badgeColor: 'red' },
             { icon: '\u{1F476}', title: 'Paediatric Profiles', description: 'Growth, vaccines, and milestones', href: '/en/patients' },
             { icon: '\u{1F916}', title: 'Ask DoctorTrio', description: 'Your personal AI health companion', href: '/en/health-assistant', badge: 'New', badgeColor: 'teal' },
           ]},
