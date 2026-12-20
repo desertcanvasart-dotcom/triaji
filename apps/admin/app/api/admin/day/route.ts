@@ -1,0 +1,224 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { authenticateAdmin, requireClinicAccess } from '@/lib/auth/api-auth';
+import { createAdminClient } from '@/lib/supabase/server';
+import { clinicToday } from '@/lib/clinic/today';
+import {
+  APPOINTMENT_ROLES,
+  COLLECT_ROLES,
+  QUEUE_ROLES,
+  sortDayRows,
+  type DayResponse,
+  type DayRow,
+  type DayRowInvoice,
+  type DayRowStatus,
+} from '@/lib/clinic/day';
+
+export const dynamic = 'force-dynamic';
+
+const CAIRO_CLOCK = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Africa/Cairo',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/**
+ * GET /api/admin/day?doctor_id=…
+ * One doctor's whole day on one list: today's appointments and the walk-in
+ * queue merged, each with its money (expected price, and the invoice if one
+ * was collected). The reception, appointments and billing pages each show one
+ * slice of this; the assistant needs all three at once.
+ */
+export async function GET(request: NextRequest) {
+  const authResult = await authenticateAdmin(request);
+  if (authResult instanceof NextResponse) return authResult;
+  const { admin } = authResult;
+  const clinicCheck = requireClinicAccess(admin);
+  if (clinicCheck) return clinicCheck;
+
+  const tenantId = admin.tenant_id;
+  const doctorId = request.nextUrl.searchParams.get('doctor_id');
+  if (!tenantId) return NextResponse.json({ error: 'Tenant ID required' }, { status: 400 });
+  if (!doctorId) return NextResponse.json({ error: 'doctor_id is required' }, { status: 400 });
+
+  const supabase = createAdminClient();
+  const today = clinicToday();
+
+  const [doctorRes, queueRes, bookingsRes, invoicesRes, typesRes] = await Promise.all([
+    supabase
+      .from('doctors')
+      .select('id, consultation_fee_egp')
+      .eq('id', doctorId)
+      .eq('tenant_id', tenantId)
+      .maybeSingle(),
+    supabase
+      .from('clinic_queue')
+      .select('id, booking_id, patient_id, patient_name_ar, patient_phone, queue_number, source, status, arrived_at, visit_type_id')
+      .eq('tenant_id', tenantId)
+      .eq('doctor_id', doctorId)
+      .eq('queue_date', today),
+    // appointment_datetime is a floating clinic wall clock, so today's bounds
+    // are the same naive day.
+    supabase
+      .from('bookings')
+      .select('id, patient_id, appointment_datetime, status, cancelled_by, cancellation_reason, patients:patient_id(name_ar, phone_number)')
+      .eq('tenant_id', tenantId)
+      .eq('doctor_id', doctorId)
+      .gte('appointment_datetime', `${today}T00:00:00`)
+      .lte('appointment_datetime', `${today}T23:59:59`),
+    supabase
+      .from('clinic_invoices')
+      .select('id, invoice_number, status, patient_pays_egp, payment_method, queue_entry_id, booking_id, created_at')
+      .eq('tenant_id', tenantId)
+      .eq('doctor_id', doctorId)
+      .eq('invoice_date', today)
+      .neq('status', 'cancelled')
+      .order('created_at', { ascending: true }),
+    supabase.from('doctor_visit_types').select('id, name, price_egp').eq('doctor_id', doctorId),
+  ]);
+
+  if (!doctorRes.data) return NextResponse.json({ error: 'Doctor not found' }, { status: 404 });
+  const firstError = queueRes.error ?? bookingsRes.error ?? invoicesRes.error ?? typesRes.error;
+  if (firstError) return NextResponse.json({ error: firstError.message }, { status: 500 });
+
+  const doctorFee = doctorRes.data.consultation_fee_egp == null ? null : Number(doctorRes.data.consultation_fee_egp);
+  const types = new Map(
+    (typesRes.data ?? []).map((t) => [
+      t.id as string,
+      { name: t.name as string, price: t.price_egp == null ? null : Number(t.price_egp) },
+    ]),
+  );
+
+  // A paid invoice wins over a draft one for the same visit.
+  const invoiceByQueue = new Map<string, DayRowInvoice>();
+  const invoiceByBooking = new Map<string, DayRowInvoice>();
+  let collected = 0;
+  for (const inv of invoicesRes.data ?? []) {
+    const row: DayRowInvoice = {
+      id: inv.id as string,
+      invoice_number: (inv.invoice_number as string | null) ?? null,
+      status: inv.status as string,
+      amount_egp: Number(inv.patient_pays_egp ?? 0),
+      payment_method: (inv.payment_method as string | null) ?? null,
+    };
+    if (row.status === 'paid') collected += row.amount_egp;
+    const put = (map: Map<string, DayRowInvoice>, key: string | null) => {
+      if (!key) return;
+      const current = map.get(key);
+      if (!current || (current.status !== 'paid' && row.status === 'paid')) map.set(key, row);
+    };
+    put(invoiceByQueue, inv.queue_entry_id as string | null);
+    put(invoiceByBooking, inv.booking_id as string | null);
+  }
+
+  type BookingRow = NonNullable<typeof bookingsRes.data>[number];
+  const bookings = new Map<string, BookingRow>((bookingsRes.data ?? []).map((b) => [b.id as string, b]));
+  const patientOf = (b: BookingRow) =>
+    (Array.isArray(b.patients) ? b.patients[0] : b.patients) as
+      | { name_ar?: string | null; phone_number?: string | null }
+      | null
+      | undefined;
+
+  const rows: DayRow[] = [];
+  const bookingsInQueue = new Set<string>();
+
+  for (const q of queueRes.data ?? []) {
+    const booking = q.booking_id ? bookings.get(q.booking_id as string) : undefined;
+    if (booking) bookingsInQueue.add(booking.id as string);
+    const type = q.visit_type_id ? types.get(q.visit_type_id as string) : undefined;
+    rows.push({
+      key: `q-${q.id}`,
+      queue_entry_id: q.id as string,
+      booking_id: (q.booking_id as string | null) ?? null,
+      booking_status: booking ? (booking.status as string) : null,
+      appointment_datetime: booking ? (booking.appointment_datetime as string) : null,
+      queue_number: q.queue_number as number,
+      patient_id: (q.patient_id as string | null) ?? (booking?.patient_id as string | undefined) ?? null,
+      patient_name: (q.patient_name_ar as string) || 'مريض',
+      patient_phone: (q.patient_phone as string | null) ?? patientOf(booking as BookingRow)?.phone_number ?? null,
+      time: booking
+        ? (booking.appointment_datetime as string).slice(11, 16)
+        : CAIRO_CLOCK.format(new Date(q.arrived_at as string)),
+      source: booking || q.source !== 'walk_in' ? 'booking' : 'walk_in',
+      status: q.status as DayRowStatus,
+      visit_type_id: (q.visit_type_id as string | null) ?? null,
+      visit_type_name: type?.name ?? null,
+      expected_egp: type?.price ?? doctorFee,
+      invoice:
+        invoiceByQueue.get(q.id as string) ??
+        (q.booking_id ? invoiceByBooking.get(q.booking_id as string) : undefined) ??
+        null,
+      prior_no_shows: 0,
+      cancelled_by: null,
+      cancellation_reason: null,
+    });
+  }
+
+  for (const b of bookingsRes.data ?? []) {
+    if (bookingsInQueue.has(b.id as string)) continue;
+    const status = b.status as string;
+    const p = patientOf(b);
+    rows.push({
+      key: `b-${b.id}`,
+      queue_entry_id: null,
+      booking_id: b.id as string,
+      booking_status: status,
+      appointment_datetime: b.appointment_datetime as string,
+      queue_number: null,
+      patient_id: (b.patient_id as string | null) ?? null,
+      patient_name: p?.name_ar || 'مريض',
+      patient_phone: p?.phone_number ?? null,
+      time: (b.appointment_datetime as string).slice(11, 16),
+      source: 'booking',
+      status:
+        status === 'cancelled' ? 'cancelled' : status === 'no_show' ? 'no_show' : status === 'completed' ? 'completed' : 'booked',
+      visit_type_id: null,
+      visit_type_name: null,
+      expected_egp: doctorFee,
+      invoice: invoiceByBooking.get(b.id as string) ?? null,
+      prior_no_shows: 0,
+      cancelled_by: (b.cancelled_by as string | null) ?? null,
+      cancellation_reason: (b.cancellation_reason as string | null) ?? null,
+    });
+  }
+
+  // How often each of today's patients did not show up at this clinic before.
+  const patientIds = [...new Set(rows.map((r) => r.patient_id).filter((id): id is string => Boolean(id)))];
+  if (patientIds.length > 0) {
+    const { data: noShows } = await supabase
+      .from('bookings')
+      .select('patient_id')
+      .eq('tenant_id', tenantId)
+      .eq('status', 'no_show')
+      .lt('appointment_datetime', `${today}T00:00:00`)
+      .in('patient_id', patientIds);
+    const counts = new Map<string, number>();
+    for (const n of noShows ?? []) {
+      const id = n.patient_id as string;
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+    for (const r of rows) if (r.patient_id) r.prior_no_shows = counts.get(r.patient_id) ?? 0;
+  }
+
+  const count = (...s: DayRowStatus[]) => rows.filter((r) => s.includes(r.status)).length;
+  const body: DayResponse = {
+    date: today,
+    rows: sortDayRows(rows),
+    summary: {
+      total: rows.length,
+      booked: count('booked'),
+      waiting: count('waiting'),
+      in_progress: count('called'),
+      completed: count('completed'),
+      cancelled: count('cancelled', 'no_show', 'left', 'skipped'),
+      collected_egp: collected,
+      unpaid_completed: rows.filter((r) => r.status === 'completed' && r.invoice?.status !== 'paid').length,
+    },
+    can: {
+      queue: QUEUE_ROLES.includes(admin.role),
+      collect: COLLECT_ROLES.includes(admin.role),
+      appointments: APPOINTMENT_ROLES.includes(admin.role),
+    },
+  };
+  return NextResponse.json(body);
+}
