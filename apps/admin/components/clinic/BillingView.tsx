@@ -68,6 +68,8 @@ export default function BillingView({
   const [showSummary, setShowSummary] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [collectingId, setCollectingId] = useState<string | null>(null);
+  const [collectError, setCollectError] = useState<string | null>(null);
 
   const getHeaders = useCallback(async (): Promise<Record<string, string>> => {
     const supabase = getSupabaseBrowser();
@@ -126,19 +128,26 @@ export default function BillingView({
   }, [fetchInvoices, fetchSummary]);
 
   async function markAsPaid(invoiceId: string) {
+    setCollectingId(invoiceId);
+    setCollectError(null);
     try {
       const headers = await getHeaders();
+      // The invoice route updates with PUT (it has no PATCH handler)
       const res = await fetch(`/api/admin/invoices/${invoiceId}`, {
-        method: 'PATCH',
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...headers },
         body: JSON.stringify({ status: 'paid' }),
       });
-      if (res.ok) {
-        fetchInvoices();
-        fetchSummary();
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'تعذّر تسجيل التحصيل');
       }
-    } catch {
-      // Silently fail
+      fetchInvoices();
+      fetchSummary();
+    } catch (err) {
+      setCollectError(err instanceof Error ? err.message : 'تعذّر تسجيل التحصيل');
+    } finally {
+      setCollectingId(null);
     }
   }
 
@@ -183,6 +192,12 @@ export default function BillingView({
               onCancel={() => setShowForm(false)}
             />
           </div>
+        </div>
+      )}
+
+      {collectError && (
+        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">
+          {collectError}
         </div>
       )}
 
@@ -243,9 +258,10 @@ export default function BillingView({
                             <button
                               type="button"
                               onClick={() => markAsPaid(inv.id)}
-                              className="text-green-600 hover:text-green-700 text-xs font-medium"
+                              disabled={collectingId === inv.id}
+                              className="text-green-600 hover:text-green-700 text-xs font-medium disabled:opacity-50"
                             >
-                              تحصيل
+                              {collectingId === inv.id ? '...' : 'تحصيل'}
                             </button>
                           )}
                         </div>
