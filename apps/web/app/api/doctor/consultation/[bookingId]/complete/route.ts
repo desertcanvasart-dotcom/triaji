@@ -105,6 +105,39 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
+    // Close the patient's place in today's queue too, so the Today screen and
+    // the waiting-room display move on without a second click there.
+    const queueDay = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+    const { data: entry } = await supabase
+      .from('clinic_queue')
+      .select('id, arrived_at, called_at')
+      .eq('booking_id', bookingId)
+      .eq('queue_date', queueDay)
+      .in('status', ['waiting', 'called'])
+      .maybeSingle();
+    if (entry) {
+      const finishedAt = new Date().toISOString();
+      await supabase
+        .from('clinic_queue')
+        .update({
+          status: 'completed',
+          completed_at: finishedAt,
+          ...(entry.called_at && entry.arrived_at
+            ? {
+                wait_minutes_actual: Math.round(
+                  (new Date(entry.called_at as string).getTime() - new Date(entry.arrived_at as string).getTime()) / 60000
+                ),
+              }
+            : {}),
+        })
+        .eq('id', entry.id);
+    }
+
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json(
