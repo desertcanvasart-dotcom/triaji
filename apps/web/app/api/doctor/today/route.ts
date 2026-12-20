@@ -1,3 +1,4 @@
+import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
@@ -118,6 +119,7 @@ const T = {
   alreadyIn: { ar: 'المريض ده متسجل حضوره بالفعل', en: 'This patient is already checked in' },
   noneWaiting: { ar: 'مفيش مرضى في الانتظار', en: 'No patients waiting' },
   nameRequired: { ar: 'اسم المريض مطلوب', en: 'Patient name is required' },
+  phoneRequired: { ar: 'رقم موبايل المريض مطلوب ولازم يكون صحيح', en: 'A valid patient phone number is required' },
   badAction: { ar: 'إجراء غير معروف', en: 'Unknown action' },
   failed: { ar: 'حدث خطأ غير متوقع', en: 'Something went wrong, please try again' },
 } as const;
@@ -572,6 +574,11 @@ export async function POST(request: NextRequest) {
         if (!name) {
           return NextResponse.json({ error: T.nameRequired[locale] }, { status: 400 });
         }
+        // The phone is what tells two patients with the same name apart.
+        const walkInPhone = normalizePatientPhone(body.patient_phone);
+        if (!walkInPhone) {
+          return NextResponse.json({ error: T.phoneRequired[locale] }, { status: 400 });
+        }
         const tenantId = await primaryTenant(supabase, doctorId);
         if (!tenantId) {
           return NextResponse.json({ error: T.noClinic[locale] }, { status: 400 });
@@ -582,7 +589,7 @@ export async function POST(request: NextRequest) {
           doctor_id: doctorId,
           queue_date: day,
           patient_name_ar: name,
-          patient_phone: body.patient_phone?.trim() || null,
+          patient_phone: walkInPhone,
           source: 'walk_in',
           chief_complaint_ar: body.chief_complaint?.trim() || null,
           ...(walkInType ? { visit_type_id: walkInType } : {}),

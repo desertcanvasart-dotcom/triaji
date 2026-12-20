@@ -1,3 +1,4 @@
+import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireClinicAccess, tenantScope } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -63,11 +64,21 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { doctor_id, patient_name_ar, patient_phone, chief_complaint_ar, source, booking_id, patient_id } = body;
+  const { doctor_id, patient_name_ar, chief_complaint_ar, source, booking_id, patient_id } = body;
 
   if (!doctor_id || !patient_name_ar) {
     return NextResponse.json({ error: 'doctor_id and patient_name_ar are required' }, { status: 400 });
   }
+
+  // A walk-in must come with a phone: names repeat, the phone is what tells
+  // two patients apart. Entries tied to a booking already have their patient.
+  const isWalkIn = !booking_id && (source ?? 'walk_in') === 'walk_in';
+  const normalizedPhone = normalizePatientPhone(body.patient_phone);
+  if (isWalkIn && !normalizedPhone) {
+    return NextResponse.json({ error: 'رقم هاتف المريض مطلوب ولازم يكون صحيح' }, { status: 400 });
+  }
+  const patient_phone: string | null =
+    normalizedPhone ?? (typeof body.patient_phone === 'string' && body.patient_phone.trim() ? body.patient_phone.trim() : null);
 
   // Get next queue number
   const queueNumber = await assignQueueNumber(tenantId, doctor_id);
