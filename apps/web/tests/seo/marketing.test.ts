@@ -7,14 +7,14 @@ import sitemap from '../../app/sitemap';
 import robots from '../../app/robots';
 import { GET } from '../../app/analytics-frame/route';
 import { analyticsDocument, measurementId } from '../../lib/marketing-analytics';
-import { marketingMetadata, publicPage, SITE_ORIGIN } from '../../lib/seo';
+import { DOCS_PAGES, docsMetadata, marketingMetadata, publicPage, SITE_ORIGIN } from '../../lib/seo';
 
 afterEach(() => vi.unstubAllEnvs());
 const request = (path: string, headers?: Record<string, string>) => new NextRequest(SITE_ORIGIN + path, { headers });
 
 describe('public search surface', () => {
   it('lists only 28 real canonical pages with reciprocal language alternates', () => {
-    const entries = sitemap();
+    const entries = sitemap().filter((e) => !new URL(e.url).pathname.startsWith('/ar/docs'));
     expect(entries).toHaveLength(28);
     expect(new Set(entries.map((e) => e.url)).size).toBe(28);
     for (const entry of entries) {
@@ -32,6 +32,30 @@ describe('public search surface', () => {
       const p = publicPage(new URL(e.url).pathname)!;
       return marketingMetadata(p.locale, p.slug).title;
     })).size).toBe(28);
+  });
+
+  it('lists the Arabic-only help centre with its own metadata and no English twin', () => {
+    const entries = sitemap().filter((e) => new URL(e.url).pathname.startsWith('/ar/docs'));
+    expect(entries).toHaveLength(Object.keys(DOCS_PAGES).length);
+    const titles = new Set<unknown>();
+    for (const entry of entries) {
+      const path = new URL(entry.url).pathname;
+      const page = publicPage(path)!;
+      expect(page.locale).toBe('ar');
+      const metadata = docsMetadata(page.slug);
+      expect(metadata.alternates?.canonical).toBe(entry.url);
+      expect(metadata.robots).toEqual({ index: true, follow: true });
+      expect(entry.alternates?.languages).not.toHaveProperty('en');
+      expect(middleware(request(path)).headers.get('X-Robots-Tag')).toBeNull();
+      titles.add(metadata.title);
+    }
+    expect(titles.size).toBe(entries.length);
+    expect(existsSync('app/ar/docs/page.tsx')).toBe(true);
+    expect(existsSync('app/ar/docs/[role]/page.tsx')).toBe(true);
+    for (const path of ['/en/docs', '/en/docs/doctor', '/ar/docs/unknown']) {
+      expect(publicPage(path)).toBeNull();
+      expect(middleware(request(path)).headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+    }
   });
 
   it.each(['/ar/chat', '/en/medical-record', '/ar/share/medical-record/token', '/en/lab/results/id', '/ar/pay/id', '/ar/doctor/dashboard', '/ar/providers/unknown'])('excludes %s and supplies noindex', (path) => {
