@@ -203,7 +203,7 @@ export default function PreConsultationView({ patientId, lang }: PreConsultation
             className="opacity-75"
           />
         </svg>
-        <span className="text-sm text-teal-700 font-[Cairo]">
+        <span className="text-sm text-teal-700 font-cairo">
           {STRINGS.loading[lang]}
         </span>
       </div>
@@ -215,7 +215,7 @@ export default function PreConsultationView({ patientId, lang }: PreConsultation
   if (error) {
     return (
       <div
-        className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 font-[Cairo]"
+        className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700 font-cairo"
         dir={isRtl ? 'rtl' : 'ltr'}
       >
         {STRINGS.checkFailed[lang]}
@@ -285,10 +285,10 @@ export default function PreConsultationView({ patientId, lang }: PreConsultation
             d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
           />
         </svg>
-        <h3 className={`text-sm font-bold font-[Cairo] ${bannerTextColor}`}>
+        <h3 className={`text-sm font-bold font-cairo ${bannerTextColor}`}>
           {STRINGS.existingInteractions[lang]}
         </h3>
-        <span className="rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium font-[Cairo] text-gray-600">
+        <span className="rounded-full bg-white/70 px-2 py-0.5 text-xs font-medium font-cairo text-gray-600">
           {sorted.length} {lang === 'ar' ? 'تفاعل' : `interaction${sorted.length > 1 ? 's' : ''}`}
         </span>
       </div>
@@ -309,22 +309,22 @@ export default function PreConsultationView({ patientId, lang }: PreConsultation
             >
               <div className="flex items-center gap-2 mb-1">
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-semibold font-[Cairo] ${colors.badge}`}
+                  className={`rounded-full px-2 py-0.5 text-xs font-semibold font-cairo ${colors.badge}`}
                 >
                   {severityLabel}
                 </span>
-                <span className={`text-sm font-semibold font-[Cairo] ${colors.text}`}>
+                <span className={`text-sm font-semibold font-cairo ${colors.text}`}>
                   {interaction.drugA} + {interaction.drugB}
                 </span>
               </div>
               {mechanism && (
-                <p className={`text-xs font-[Cairo] ${colors.text} opacity-80`}>
+                <p className={`text-xs font-cairo ${colors.text} opacity-80`}>
                   <span className="font-semibold">{STRINGS.mechanism[lang]}</span>{' '}
                   {mechanism}
                 </p>
               )}
               {recommendation && (
-                <p className={`text-xs font-[Cairo] ${colors.text} opacity-80 mt-0.5`}>
+                <p className={`text-xs font-cairo ${colors.text} opacity-80 mt-0.5`}>
                   <span className="font-semibold">{STRINGS.recommendation[lang]}</span>{' '}
                   {recommendation}
                 </p>

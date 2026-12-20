@@ -77,11 +77,11 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
         <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
           <div className="max-w-2xl mx-auto flex items-center gap-3">
             <span className="text-2xl">🏫</span>
-            <h1 className="text-xl font-bold font-[Cairo]">{s('pageTitle')}</h1>
+            <h1 className="text-xl font-bold font-cairo">{s('pageTitle')}</h1>
           </div>
         </header>
         <div className="flex-1 flex items-center justify-center">
-          <div className="text-gray-400 animate-pulse font-[Cairo]">{t('common.loading', lang)}</div>
+          <div className="text-gray-400 animate-pulse font-cairo">{t('common.loading', lang)}</div>
         </div>
       </main>
     );
@@ -95,14 +95,14 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
         <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
           <div className="max-w-2xl mx-auto flex items-center gap-3">
             <span className="text-2xl">🏫</span>
-            <h1 className="text-xl font-bold font-[Cairo]">{s('pageTitle')}</h1>
+            <h1 className="text-xl font-bold font-cairo">{s('pageTitle')}</h1>
           </div>
         </header>
         <div className="flex-1 flex flex-col items-center justify-center gap-3">
-          <p className="text-gray-500 font-[Cairo]">{error}</p>
+          <p className="text-gray-500 font-cairo">{error}</p>
           <button
             onClick={() => fetchRecords()}
-            className="bg-teal-600 text-white px-6 py-2 rounded-xl font-semibold text-sm hover:bg-teal-700 transition-colors font-[Cairo]"
+            className="bg-teal-600 text-white px-6 py-2 rounded-xl font-semibold text-sm hover:bg-teal-700 transition-colors font-cairo"
           >
             {t('common.tryAgain', lang)}
           </button>
@@ -116,20 +116,20 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
   function fitnessBadge(record: SchoolHealthRecord) {
     if (record.fit_for_school && !record.restriction_ar) {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700 font-[Cairo]">
+        <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700 font-cairo">
           {t('paediatric.fitForSchool', lang)}
         </span>
       );
     }
     if (record.fit_for_school && record.restriction_ar) {
       return (
-        <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-yellow-700 font-[Cairo]">
+        <span className="inline-flex items-center gap-1 rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-yellow-700 font-cairo">
           {t('paediatric.fitWithRestrictions', lang)}
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700 font-[Cairo]">
+      <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700 font-cairo">
         {t('paediatric.notFit', lang)}
       </span>
     );
@@ -144,11 +144,11 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-2xl">🏫</span>
-            <h1 className="text-xl font-bold font-[Cairo]">{s('pageTitle')}</h1>
+            <h1 className="text-xl font-bold font-cairo">{s('pageTitle')}</h1>
           </div>
           <button
             onClick={() => router.back()}
-            className="text-teal-100 text-sm font-[Cairo] hover:text-white transition-colors"
+            className="text-teal-100 text-sm font-cairo hover:text-white transition-colors"
           >
             {t('common.back', lang)}
           </button>
@@ -161,7 +161,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
           {records.length === 0 ? (
             <div className="text-center py-12">
               <span className="text-4xl mb-4 block">🏫</span>
-              <p className="text-gray-500 font-[Cairo]">{s('noRecords')}</p>
+              <p className="text-gray-500 font-cairo">{s('noRecords')}</p>
             </div>
           ) : (
             records.map((record) => (
@@ -172,15 +172,15 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
                 {/* Card header */}
                 <div className="px-4 py-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-gray-900 font-[Cairo]">
+                    <span className="text-sm font-bold text-gray-900 font-cairo">
                       {record.academic_year}
                     </span>
                     <span className="text-xs text-gray-400">|</span>
-                    <span className="text-sm text-gray-600 font-[Cairo]">
+                    <span className="text-sm text-gray-600 font-cairo">
                       {record.school_name_ar}
                     </span>
                     <span className="text-xs text-gray-400">|</span>
-                    <span className="text-sm text-gray-600 font-[Cairo]">
+                    <span className="text-sm text-gray-600 font-cairo">
                       {record.school_grade_ar}
                     </span>
                   </div>
@@ -192,7 +192,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
                   {/* Exam date */}
                   {record.exam_date && (
                     <div className="flex items-center gap-2 text-sm">
-                      <span className="text-gray-500 font-[Cairo]">{s('examDate')}:</span>
+                      <span className="text-gray-500 font-cairo">{s('examDate')}:</span>
                       <span className="text-gray-800" dir="ltr">
                         {new Date(record.exam_date).toLocaleDateString(
                           lang === 'ar' ? 'ar-EG' : 'en-US',
@@ -206,7 +206,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {record.height_cm && (
                       <div className="bg-gray-50 rounded-lg p-2 text-center">
-                        <p className="text-xs text-gray-500 font-[Cairo]">{s('height')}</p>
+                        <p className="text-xs text-gray-500 font-cairo">{s('height')}</p>
                         <p className="text-sm font-bold text-gray-800">
                           {record.height_cm} {s('cm')}
                         </p>
@@ -214,7 +214,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
                     )}
                     {record.weight_kg && (
                       <div className="bg-gray-50 rounded-lg p-2 text-center">
-                        <p className="text-xs text-gray-500 font-[Cairo]">{s('weight')}</p>
+                        <p className="text-xs text-gray-500 font-cairo">{s('weight')}</p>
                         <p className="text-sm font-bold text-gray-800">
                           {record.weight_kg} {s('kg')}
                         </p>
@@ -222,7 +222,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
                     )}
                     {(record.vision_right || record.vision_left) && (
                       <div className="bg-gray-50 rounded-lg p-2 text-center">
-                        <p className="text-xs text-gray-500 font-[Cairo]">{s('vision')}</p>
+                        <p className="text-xs text-gray-500 font-cairo">{s('vision')}</p>
                         <p className="text-sm font-bold text-gray-800" dir="ltr">
                           {record.vision_right && `${s('rightEye')}: ${record.vision_right}`}
                           {record.vision_right && record.vision_left && ' | '}
@@ -232,7 +232,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
                     )}
                     {record.hearing_normal !== null && (
                       <div className="bg-gray-50 rounded-lg p-2 text-center">
-                        <p className="text-xs text-gray-500 font-[Cairo]">{s('hearing')}</p>
+                        <p className="text-xs text-gray-500 font-cairo">{s('hearing')}</p>
                         <p className={`text-sm font-bold ${record.hearing_normal ? 'text-green-700' : 'text-red-700'}`}>
                           {record.hearing_normal ? s('normal') : s('abnormal')}
                         </p>
@@ -243,24 +243,24 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
                   {/* Dental notes */}
                   {record.dental_notes_ar && (
                     <div>
-                      <span className="text-xs text-gray-500 font-[Cairo]">{s('dental')}: </span>
-                      <span className="text-sm text-gray-700 font-[Cairo]">{record.dental_notes_ar}</span>
+                      <span className="text-xs text-gray-500 font-cairo">{s('dental')}: </span>
+                      <span className="text-sm text-gray-700 font-cairo">{record.dental_notes_ar}</span>
                     </div>
                   )}
 
                   {/* General notes */}
                   {record.general_notes_ar && (
                     <div>
-                      <span className="text-xs text-gray-500 font-[Cairo]">{s('notes')}: </span>
-                      <span className="text-sm text-gray-700 font-[Cairo]">{record.general_notes_ar}</span>
+                      <span className="text-xs text-gray-500 font-cairo">{s('notes')}: </span>
+                      <span className="text-sm text-gray-700 font-cairo">{record.general_notes_ar}</span>
                     </div>
                   )}
 
                   {/* Restrictions */}
                   {record.restriction_ar && (
                     <div className="bg-yellow-50 border border-yellow-200 rounded-lg px-3 py-2">
-                      <span className="text-xs text-yellow-600 font-[Cairo] font-medium">{s('restrictions')}: </span>
-                      <span className="text-sm text-yellow-800 font-[Cairo]">{record.restriction_ar}</span>
+                      <span className="text-xs text-yellow-600 font-cairo font-medium">{s('restrictions')}: </span>
+                      <span className="text-sm text-yellow-800 font-cairo">{record.restriction_ar}</span>
                     </div>
                   )}
 
@@ -271,7 +271,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
                         href={record.certificate_pdf_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-sm text-teal-600 hover:text-teal-700 font-[Cairo] font-medium transition-colors"
+                        className="inline-flex items-center gap-2 text-sm text-teal-600 hover:text-teal-700 font-cairo font-medium transition-colors"
                       >
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />

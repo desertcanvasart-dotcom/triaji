@@ -81,8 +81,8 @@ function createEmptyMedication(): MedicationRow {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-[Cairo] focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
-const labelClass = 'block text-sm font-medium text-gray-700 font-[Cairo] mb-1';
+  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-cairo focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
+const labelClass = 'block text-sm font-medium text-gray-700 font-cairo mb-1';
 
 // ─── Strings ────────────────────────────────────────────────────────────────
 
@@ -417,7 +417,7 @@ export default function PrescriptionForm({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`w-full flex items-center justify-between px-5 py-4 text-right font-[Cairo] font-semibold text-base transition-colors ${
+        className={`w-full flex items-center justify-between px-5 py-4 text-right font-cairo font-semibold text-base transition-colors ${
           open ? 'bg-white text-teal-700' : 'bg-gray-50 text-gray-800 hover:bg-gray-100'
         }`}
       >
@@ -432,7 +432,7 @@ export default function PrescriptionForm({
               <button
                 type="button"
                 onClick={() => setShowDoseCalc(!showDoseCalc)}
-                className="flex items-center gap-2 text-sm font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-4 py-2.5 hover:bg-teal-100 transition-colors font-[Cairo] w-full justify-center"
+                className="flex items-center gap-2 text-sm font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-4 py-2.5 hover:bg-teal-100 transition-colors font-cairo w-full justify-center"
               >
                 <span>🧮</span>
                 <span>{lang === 'ar' ? 'حاسبة جرعة الأطفال' : 'Paediatric Dose Calculator'}</span>
@@ -460,7 +460,7 @@ export default function PrescriptionForm({
           />
 
           {templateAppliedForChild && (
-            <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800 font-[Cairo]">
+            <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800 font-cairo">
               ⚠️ {STRINGS.paedTemplateWarning[lang]}
             </div>
           )}
@@ -493,7 +493,7 @@ export default function PrescriptionForm({
 
           {/* Medications */}
           <div className="space-y-4">
-            <h3 className="font-[Cairo] font-semibold text-gray-800">الأدوية</h3>
+            <h3 className="font-cairo font-semibold text-gray-800">الأدوية</h3>
             {medications.map((med, index) => {
               const result = interactionResults[med.id];
               const isChecking = interactionLoading[med.id];
@@ -505,7 +505,7 @@ export default function PrescriptionForm({
                   <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 space-y-3">
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-[Cairo] font-medium text-gray-500">
+                        <span className="text-sm font-cairo font-medium text-gray-500">
                           دواء #{index + 1}
                         </span>
                         {/* Interaction badge next to drug number */}
@@ -521,12 +521,12 @@ export default function PrescriptionForm({
                           />
                         )}
                         {isChecking && (
-                          <span className="text-xs text-teal-600 font-[Cairo] animate-pulse">
+                          <span className="text-xs text-teal-600 font-cairo animate-pulse">
                             {STRINGS.checkingInteractions[lang]}
                           </span>
                         )}
                         {hasError && (
-                          <span className="text-xs text-amber-600 font-[Cairo]">
+                          <span className="text-xs text-amber-600 font-cairo">
                             {STRINGS.checkFailed[lang]}
                           </span>
                         )}
@@ -535,7 +535,7 @@ export default function PrescriptionForm({
                         <button
                           type="button"
                           onClick={() => removeMedication(med.id)}
-                          className="text-red-500 text-sm font-[Cairo] hover:text-red-700"
+                          className="text-red-500 text-sm font-cairo hover:text-red-700"
                         >
                           حذف
                         </button>
@@ -710,7 +710,7 @@ export default function PrescriptionForm({
 
                   {/* No interactions found (green checkmark) */}
                   {result && result.interactions.length === 0 && (
-                    <div className="mt-1 flex items-center gap-1.5 text-xs text-green-600 font-[Cairo]">
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-green-600 font-cairo">
                       <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                       </svg>
@@ -724,7 +724,7 @@ export default function PrescriptionForm({
             <button
               type="button"
               onClick={addMedication}
-              className="text-teal-600 font-[Cairo] font-medium text-sm hover:text-teal-700"
+              className="text-teal-600 font-cairo font-medium text-sm hover:text-teal-700"
             >
               + إضافة دواء
             </button>
@@ -771,7 +771,7 @@ export default function PrescriptionForm({
 
           {/* Save blocked warning */}
           {saveBlocked && (
-            <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-[Cairo]">
+            <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-cairo">
               {STRINGS.saveBlocked[lang]}
             </div>
           )}
@@ -782,7 +782,7 @@ export default function PrescriptionForm({
               type="button"
               onClick={handlePreview}
               disabled={loading}
-              className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
+              className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-cairo font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
             >
               معاينة الروشتة
             </button>
@@ -790,7 +790,7 @@ export default function PrescriptionForm({
               type="button"
               onClick={handleSubmit}
               disabled={loading || saveBlocked}
-              className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-cairo font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? 'جاري الحفظ...' : 'حفظ وإرسال للمريض'}
             </button>

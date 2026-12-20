@@ -57,8 +57,8 @@ function createEmptyTest(): LabTestRow {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-[Cairo] focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
-const labelClass = 'block text-sm font-medium text-gray-700 font-[Cairo] mb-1';
+  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-cairo focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
+const labelClass = 'block text-sm font-medium text-gray-700 font-cairo mb-1';
 
 export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderFormProps) {
   const [open, setOpen] = useState(false);
@@ -121,7 +121,7 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`w-full flex items-center justify-between px-5 py-4 text-right font-[Cairo] font-semibold text-base transition-colors ${
+        className={`w-full flex items-center justify-between px-5 py-4 text-right font-cairo font-semibold text-base transition-colors ${
           open ? 'bg-white text-teal-700' : 'bg-gray-50 text-gray-800 hover:bg-gray-100'
         }`}
       >
@@ -168,7 +168,7 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
                     type="button"
                     onClick={() => addQuickTest(qt)}
                     disabled={added}
-                    className={`rounded-full px-3 py-1 text-xs font-[Cairo] transition-colors ${
+                    className={`rounded-full px-3 py-1 text-xs font-cairo transition-colors ${
                       added
                         ? 'bg-teal-100 text-teal-700 border border-teal-300'
                         : 'bg-gray-100 text-gray-700 border border-gray-200 hover:bg-gray-200'
@@ -183,20 +183,20 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
 
           {/* Test rows */}
           <div className="space-y-4">
-            <h3 className="font-[Cairo] font-semibold text-gray-800">التحاليل المطلوبة</h3>
+            <h3 className="font-cairo font-semibold text-gray-800">التحاليل المطلوبة</h3>
             {tests.map((test, index) => (
               <div
                 key={test.id}
                 className="bg-gray-50 rounded-lg p-4 border border-gray-200 space-y-3"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-[Cairo] font-medium text-gray-500">
+                  <span className="text-sm font-cairo font-medium text-gray-500">
                     تحليل #{index + 1}
                   </span>
                   <button
                     type="button"
                     onClick={() => removeTest(test.id)}
-                    className="text-red-500 text-sm font-[Cairo] hover:text-red-700"
+                    className="text-red-500 text-sm font-cairo hover:text-red-700"
                   >
                     🗑 حذف
                   </button>
@@ -230,12 +230,12 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
                 {/* Priority + Fasting toggles */}
                 <div className="flex flex-wrap items-center gap-6">
                   <div className="flex items-center gap-3">
-                    <span className="text-sm font-[Cairo] text-gray-600">الأولوية:</span>
+                    <span className="text-sm font-cairo text-gray-600">الأولوية:</span>
                     <div className="flex rounded-lg border border-gray-300 overflow-hidden">
                       <button
                         type="button"
                         onClick={() => updateTest(test.id, 'priority', 'normal')}
-                        className={`px-3 py-1 text-xs font-[Cairo] transition-colors ${
+                        className={`px-3 py-1 text-xs font-cairo transition-colors ${
                           test.priority === 'normal'
                             ? 'bg-teal-600 text-white'
                             : 'bg-white text-gray-600 hover:bg-gray-50'
@@ -246,7 +246,7 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
                       <button
                         type="button"
                         onClick={() => updateTest(test.id, 'priority', 'urgent')}
-                        className={`px-3 py-1 text-xs font-[Cairo] transition-colors ${
+                        className={`px-3 py-1 text-xs font-cairo transition-colors ${
                           test.priority === 'urgent'
                             ? 'bg-red-500 text-white'
                             : 'bg-white text-gray-600 hover:bg-gray-50'
@@ -258,12 +258,12 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="text-sm font-[Cairo] text-gray-600">صايم مطلوب:</span>
+                    <span className="text-sm font-cairo text-gray-600">صايم مطلوب:</span>
                     <div className="flex rounded-lg border border-gray-300 overflow-hidden">
                       <button
                         type="button"
                         onClick={() => updateTest(test.id, 'fasting', true)}
-                        className={`px-3 py-1 text-xs font-[Cairo] transition-colors ${
+                        className={`px-3 py-1 text-xs font-cairo transition-colors ${
                           test.fasting
                             ? 'bg-teal-600 text-white'
                             : 'bg-white text-gray-600 hover:bg-gray-50'
@@ -274,7 +274,7 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
                       <button
                         type="button"
                         onClick={() => updateTest(test.id, 'fasting', false)}
-                        className={`px-3 py-1 text-xs font-[Cairo] transition-colors ${
+                        className={`px-3 py-1 text-xs font-cairo transition-colors ${
                           !test.fasting
                             ? 'bg-teal-600 text-white'
                             : 'bg-white text-gray-600 hover:bg-gray-50'
@@ -303,7 +303,7 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
             <button
               type="button"
               onClick={addEmptyTest}
-              className="text-teal-600 font-[Cairo] font-medium text-sm hover:text-teal-700"
+              className="text-teal-600 font-cairo font-medium text-sm hover:text-teal-700"
             >
               ➕ إضافة تحليل
             </button>
@@ -315,7 +315,7 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
               type="button"
               onClick={handlePreview}
               disabled={loading}
-              className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
+              className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-cairo font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
             >
               معاينة الطلب
             </button>
@@ -323,7 +323,7 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
               type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
+              className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-cairo font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
             >
               {loading ? 'جاري الحفظ...' : 'حفظ وإرسال للمريض'}
             </button>

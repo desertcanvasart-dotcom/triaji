@@ -1,10 +1,10 @@
 /* ─── Triajji Widget Styles (Shadow DOM Scoped) ─────────────────────────────── */
 
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&display=swap');
 
 :host {
   all: initial;
-  font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  font-family: 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
   direction: rtl;
   text-align: right;
   font-size: 14px;
@@ -35,7 +35,7 @@
   border: none;
   border-radius: 28px;
   cursor: pointer;
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Noto Sans Arabic', sans-serif;
   font-size: 14px;
   font-weight: 600;
   color: #fff;
@@ -257,7 +257,7 @@
   border-radius: 20px;
   padding: 8px 16px;
   font-size: 14px;
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Noto Sans Arabic', sans-serif;
   direction: rtl;
   outline: none;
   transition: border-color 0.15s;
@@ -447,7 +447,7 @@
   border: none;
   cursor: pointer;
   font-size: 13px;
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Noto Sans Arabic', sans-serif;
   color: #6b7280;
   padding: 4px 0;
   margin-bottom: 4px;
@@ -481,7 +481,7 @@
   padding: 6px 14px;
   border-radius: 20px;
   font-size: 13px;
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Noto Sans Arabic', sans-serif;
   border: 1px solid #d1d5db;
   background: #fff;
   cursor: pointer;
@@ -549,7 +549,7 @@
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 14px;
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Noto Sans Arabic', sans-serif;
   direction: rtl;
   outline: none;
   transition: border-color 0.15s;
@@ -575,7 +575,7 @@
   padding: 12px;
   font-size: 15px;
   font-weight: 700;
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Noto Sans Arabic', sans-serif;
   color: #fff;
   cursor: pointer;
   transition: opacity 0.15s;
@@ -633,7 +633,7 @@
   padding: 10px 24px;
   font-size: 14px;
   font-weight: 600;
-  font-family: 'Cairo', sans-serif;
+  font-family: 'Noto Sans Arabic', sans-serif;
   color: #fff;
   cursor: pointer;
   margin-top: 8px;

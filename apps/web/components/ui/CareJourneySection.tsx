@@ -204,10 +204,10 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
         <div className="bg-white pt-20 pb-8 px-4">
           <FadeInSection>
             <div className="max-w-5xl mx-auto text-center">
-              <h2 className="text-[26px] md:text-[32px] font-bold text-[#1A2F4A] font-[Cairo] leading-tight">
+              <h2 className="text-[26px] md:text-[32px] font-bold text-[#1A2F4A] font-cairo leading-tight">
                 {SECTION.heading[lang]}
               </h2>
-              <p className="text-[16px] text-[#6B7280] font-[Cairo] mt-3">
+              <p className="text-[16px] text-[#6B7280] font-cairo mt-3">
                 {SECTION.subheading[lang]}
               </p>
             </div>
@@ -232,10 +232,10 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                         <div className="w-14 h-14 rounded-full bg-[#0D7A7A] flex items-center justify-center mb-4 shadow-md">
                           {stepIcons[i]}
                         </div>
-                        <h3 className="text-[17px] font-bold text-[#1A2F4A] font-[Cairo] mb-2">
+                        <h3 className="text-[17px] font-bold text-[#1A2F4A] font-cairo mb-2">
                           {step.title[lang]}
                         </h3>
-                        <p className="text-[14px] text-[#6B7280] font-[Cairo] leading-relaxed whitespace-pre-line">
+                        <p className="text-[14px] text-[#6B7280] font-cairo leading-relaxed whitespace-pre-line">
                           {step.desc[lang]}
                         </p>
                       </div>
@@ -262,10 +262,10 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                           {stepIcons[i]}
                         </div>
                         <div className="pt-1">
-                          <h3 className="text-[17px] font-bold text-[#1A2F4A] font-[Cairo] mb-1">
+                          <h3 className="text-[17px] font-bold text-[#1A2F4A] font-cairo mb-1">
                             {step.title[lang]}
                           </h3>
-                          <p className="text-[14px] text-[#6B7280] font-[Cairo] leading-relaxed whitespace-pre-line">
+                          <p className="text-[14px] text-[#6B7280] font-cairo leading-relaxed whitespace-pre-line">
                             {step.desc[lang]}
                           </p>
                         </div>
@@ -282,7 +282,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
         <div className="bg-gradient-to-b from-white to-[#F0F4F8] py-10 px-4 text-center">
           <FadeInSection>
             <span className="text-[#0D7A7A] text-[32px] block mb-3">↓</span>
-            <h3 className="text-[22px] font-bold text-[#1A2F4A] font-[Cairo]">
+            <h3 className="text-[22px] font-bold text-[#1A2F4A] font-cairo">
               {TRANSITION.text[lang]}
             </h3>
           </FadeInSection>
@@ -304,7 +304,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                 <div className="bg-white border-[1.5px] border-[#E5E7EB] rounded-[20px] p-6 sm:p-8 h-full flex flex-col">
                   {/* Top label */}
                   <div className="flex justify-center mb-4">
-                    <span className="text-[12px] font-bold text-[#6B7280] bg-[#F3F4F6] px-4 py-1.5 rounded-full font-[Cairo]">
+                    <span className="text-[12px] font-bold text-[#6B7280] bg-[#F3F4F6] px-4 py-1.5 rounded-full font-cairo">
                       {STANDARD.topLabel[lang]}
                     </span>
                   </div>
@@ -313,10 +313,10 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                   <div className="text-center text-[48px] mb-3">🗓️</div>
 
                   {/* Title */}
-                  <h3 className="text-[22px] font-bold text-[#1A2F4A] font-[Cairo] text-center">
+                  <h3 className="text-[22px] font-bold text-[#1A2F4A] font-cairo text-center">
                     {STANDARD.title[lang]}
                   </h3>
-                  <p className="text-[14px] text-[#6B7280] font-[Cairo] text-center mt-1 mb-6">
+                  <p className="text-[14px] text-[#6B7280] font-cairo text-center mt-1 mb-6">
                     {STANDARD.subtitle[lang]}
                   </p>
 
@@ -344,7 +344,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                   {/* CTA */}
                   <Link
                     href={`/${lang}/chat`}
-                    className="block w-full text-center border-2 border-[#0D7A7A] text-[#0D7A7A] font-bold font-[Cairo] text-[15px] py-3 rounded-xl mt-6 hover:bg-[#0D7A7A] hover:text-white transition-colors duration-200"
+                    className="block w-full text-center border-2 border-[#0D7A7A] text-[#0D7A7A] font-bold font-cairo text-[15px] py-3 rounded-xl mt-6 hover:bg-[#0D7A7A] hover:text-white transition-colors duration-200"
                   >
                     {STANDARD.cta[lang]}
                   </Link>
@@ -358,7 +358,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                 <div className="relative">
                   {/* Recommended badge */}
                   <div className="flex justify-center mb-[-14px] relative z-10">
-                    <span className="text-[12px] font-bold text-white bg-[#0D7A7A] px-5 py-1.5 rounded-full font-[Cairo] shadow-lg">
+                    <span className="text-[12px] font-bold text-white bg-[#0D7A7A] px-5 py-1.5 rounded-full font-cairo shadow-lg">
                       {TRIO.recommended[lang]}
                     </span>
                   </div>
@@ -366,15 +366,15 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                   <div className="bg-[#1A2F4A] border-2 border-[#0D7A7A] rounded-[20px] p-6 sm:p-8 h-full flex flex-col">
                     {/* Brand */}
                     <h3
-                      className="text-[32px] font-bold text-white font-[Cairo] text-center mt-2"
+                      className="text-[32px] font-bold text-white font-cairo text-center mt-2"
                       style={{ letterSpacing: '0.02em' }}
                     >
                       Doctor Trio
                     </h3>
-                    <p className="text-[16px] font-bold text-[#0D7A7A] font-[Cairo] text-center mt-1">
+                    <p className="text-[16px] font-bold text-[#0D7A7A] font-cairo text-center mt-1">
                       دوكتور تريو
                     </p>
-                    <p className="text-[14px] text-white/80 font-[Cairo] text-center mt-2 mb-6">
+                    <p className="text-[14px] text-white/80 font-cairo text-center mt-2 mb-6">
                       {TRIO.tagline[lang]}
                     </p>
 
@@ -402,10 +402,10 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                           </div>
                           <div className={`${isRtl ? 'mr-2' : 'ml-2'}`}>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-white font-bold font-[Cairo] text-[14px]">
+                              <span className="text-white font-bold font-cairo text-[14px]">
                                 {session.title[lang]}
                               </span>
-                              <span className={`text-[11px] font-[Cairo] px-2 py-0.5 rounded-full ${
+                              <span className={`text-[11px] font-cairo px-2 py-0.5 rounded-full ${
                                 i === 1
                                   ? 'bg-white/20 text-white'
                                   : 'bg-[#0D7A7A]/30 text-[#0D7A7A]'
@@ -414,7 +414,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                               </span>
                               {i === 1 && <span className="text-[#0D7A7A] text-[11px]">★</span>}
                             </div>
-                            <p className="text-white/70 font-[Cairo] text-[12px] mt-0.5">
+                            <p className="text-white/70 font-cairo text-[12px] mt-0.5">
                               {session.desc[lang]}
                             </p>
                           </div>
@@ -425,10 +425,10 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                     {/* Pricing */}
                     <div className="mt-6">
                       <div className="w-full h-[1px] bg-[#0D7A7A]/40 mb-4" />
-                      <p className="text-[15px] font-bold text-white font-[Cairo] text-center">
+                      <p className="text-[15px] font-bold text-white font-cairo text-center">
                         {TRIO.pricing[lang]}
                       </p>
-                      <p className="text-[12px] text-white/70 font-[Cairo] text-center mt-1">
+                      <p className="text-[12px] text-white/70 font-cairo text-center mt-1">
                         {TRIO.pricingSub[lang]}
                       </p>
                     </div>
@@ -437,11 +437,11 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                     <button
                       type="button"
                       onClick={() => setModalOpen(true)}
-                      className="block w-full text-center bg-white text-[#1A2F4A] font-bold font-[Cairo] text-[15px] py-3 rounded-xl mt-6 hover:bg-[#0D7A7A] hover:text-white transition-colors duration-200"
+                      className="block w-full text-center bg-white text-[#1A2F4A] font-bold font-cairo text-[15px] py-3 rounded-xl mt-6 hover:bg-[#0D7A7A] hover:text-white transition-colors duration-200"
                     >
                       {TRIO.cta[lang]}
                     </button>
-                    <p className="text-[11px] text-white/50 font-[Cairo] text-center mt-3">
+                    <p className="text-[11px] text-white/50 font-cairo text-center mt-3">
                       {TRIO.ctaSub[lang]}
                     </p>
                   </div>

@@ -84,7 +84,7 @@ export default function PDFPreviewModal({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
-          <h2 className="font-[Cairo] font-bold text-lg text-gray-800">معاينة المستند</h2>
+          <h2 className="font-cairo font-bold text-lg text-gray-800">معاينة المستند</h2>
           <button
             type="button"
             onClick={onClose}
@@ -101,7 +101,7 @@ export default function PDFPreviewModal({
             <div className="flex items-center justify-center h-full min-h-[400px]">
               <div className="text-center space-y-3">
                 <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
-                <p className="font-[Cairo] text-gray-500 text-sm">جاري تجهيز المستند...</p>
+                <p className="font-cairo text-gray-500 text-sm">جاري تجهيز المستند...</p>
               </div>
             </div>
           ) : blobUrl ? (
@@ -119,7 +119,7 @@ export default function PDFPreviewModal({
             type="button"
             onClick={onClose}
             disabled={sending}
-            className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
+            className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-cairo font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
           >
             تعديل
           </button>
@@ -127,7 +127,7 @@ export default function PDFPreviewModal({
             type="button"
             onClick={handleSend}
             disabled={sending || !pdfBytes}
-            className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
+            className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-cairo font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
           >
             {sending ? 'جاري الإرسال...' : 'إرسال للمريض'}
           </button>
