@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Lang } from '@triaji/shared/i18n';
 import { formatSlotClock } from '@/lib/slots';
+import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { useDoctorView } from './DoctorViewContext';
 
 type RowState = 'expected' | 'waiting' | 'called' | 'completed' | 'no_show' | 'cancelled' | 'left';
@@ -119,7 +120,8 @@ const T = {
   },
   settings:      { ar: 'الإعدادات', en: 'Settings' },
   name:          { ar: 'اسم المريض', en: 'Patient name' },
-  phone:         { ar: 'رقم الموبايل (اختياري)', en: 'Mobile (optional)' },
+  phone:         { ar: 'رقم الموبايل *', en: 'Mobile *' },
+  phoneInvalid:  { ar: 'اكتب رقم موبايل صحيح للمريض (مثال: 01012345678)', en: 'Enter a valid phone number for the patient (e.g. 01012345678)' },
   complaint:     { ar: 'الشكوى (اختياري)', en: 'Complaint (optional)' },
   add:           { ar: 'إضافة للطابور', en: 'Add to queue' },
   cancel:        { ar: 'إلغاء', en: 'Cancel' },
@@ -244,9 +246,15 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
 
   async function submitWalkIn(e: React.FormEvent) {
     e.preventDefault();
+    // The phone is what tells two patients with the same name apart.
+    const phone = normalizePatientPhone(walkIn.phone);
+    if (!phone) {
+      setError(t('phoneInvalid'));
+      return;
+    }
     const ok = await run('walk_in', {
       patient_name: walkIn.name,
-      patient_phone: walkIn.phone,
+      patient_phone: phone,
       chief_complaint: walkIn.complaint,
       visit_type_id: walkInTypeId || undefined,
     });
@@ -483,6 +491,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
             onChange={(e) => setWalkIn({ ...walkIn, phone: e.target.value })}
             placeholder={t('phone')}
             inputMode="tel"
+            required
             dir="ltr"
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
