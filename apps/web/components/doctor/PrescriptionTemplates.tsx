@@ -154,7 +154,7 @@ export default function PrescriptionTemplates({ lang, getDraft, canSave, onApply
   return (
     <div className="rounded-lg border border-teal-100 bg-teal-50/40 p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-[Cairo] font-semibold text-gray-800 text-sm">📋 {t('title')}</h3>
+        <h3 className="font-cairo font-semibold text-gray-800 text-sm">📋 {t('title')}</h3>
         {!naming && (
           <button
             type="button"
@@ -166,7 +166,7 @@ export default function PrescriptionTemplates({ lang, getDraft, canSave, onApply
               setError('');
               setNaming(true);
             }}
-            className="text-xs font-[Cairo] font-semibold text-teal-700 hover:text-teal-800"
+            className="text-xs font-cairo font-semibold text-teal-700 hover:text-teal-800"
           >
             + {t('saveCurrent')}
           </button>
@@ -182,13 +182,13 @@ export default function PrescriptionTemplates({ lang, getDraft, canSave, onApply
             maxLength={80}
             required
             placeholder={t('namePh')}
-            className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm font-[Cairo] focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+            className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm font-cairo focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
           />
           <div className="flex gap-2">
             <button
               type="submit"
               disabled={saving || !name.trim()}
-              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-[Cairo] font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
+              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-cairo font-semibold text-white hover:bg-teal-700 disabled:opacity-50"
             >
               {t('save')}
             </button>
@@ -198,7 +198,7 @@ export default function PrescriptionTemplates({ lang, getDraft, canSave, onApply
                 setNaming(false);
                 setName('');
               }}
-              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-[Cairo] text-gray-600 hover:bg-gray-50"
+              className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-cairo text-gray-600 hover:bg-gray-50"
             >
               {t('cancel')}
             </button>
@@ -206,8 +206,8 @@ export default function PrescriptionTemplates({ lang, getDraft, canSave, onApply
         </form>
       )}
 
-      {error && <p className="text-xs text-red-600 font-[Cairo]">{error}</p>}
-      {notice && <p className="text-xs text-emerald-700 font-[Cairo]">✓ {notice}</p>}
+      {error && <p className="text-xs text-red-600 font-cairo">{error}</p>}
+      {notice && <p className="text-xs text-emerald-700 font-cairo">✓ {notice}</p>}
 
       {loading ? (
         <div className="flex gap-2 animate-pulse">
@@ -216,7 +216,7 @@ export default function PrescriptionTemplates({ lang, getDraft, canSave, onApply
           ))}
         </div>
       ) : templates.length === 0 ? (
-        <p className="text-xs text-gray-500 font-[Cairo]">{t('empty')}</p>
+        <p className="text-xs text-gray-500 font-cairo">{t('empty')}</p>
       ) : (
         <>
           {templates.length > SHOW_INLINE && (
@@ -224,14 +224,14 @@ export default function PrescriptionTemplates({ lang, getDraft, canSave, onApply
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('search')}
-              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-[Cairo] focus:border-teal-500 focus:outline-none"
+              className="w-full rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-cairo focus:border-teal-500 focus:outline-none"
             />
           )}
           <div className="flex flex-wrap gap-2">
             {visible.map((template) => (
               <span
                 key={template.id}
-                className="inline-flex items-center rounded-full border border-teal-200 bg-white text-sm font-[Cairo] overflow-hidden"
+                className="inline-flex items-center rounded-full border border-teal-200 bg-white text-sm font-cairo overflow-hidden"
               >
                 <button
                   type="button"
@@ -261,7 +261,7 @@ export default function PrescriptionTemplates({ lang, getDraft, canSave, onApply
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
-              className="text-xs font-[Cairo] text-teal-700 hover:underline"
+              className="text-xs font-cairo text-teal-700 hover:underline"
             >
               {expanded ? t('showLess') : `${t('showAll')} (${filtered.length})`}
             </button>

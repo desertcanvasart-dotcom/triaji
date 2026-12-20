@@ -29,8 +29,8 @@ const FOLLOW_UP_UNITS: { value: ConsultationSummaryFormData['followUpUnit']; lab
 ];
 
 const inputClass =
-  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-[Cairo] focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
-const labelClass = 'block text-sm font-medium text-gray-700 font-[Cairo] mb-1';
+  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-cairo focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
+const labelClass = 'block text-sm font-medium text-gray-700 font-cairo mb-1';
 const textareaClass = `${inputClass} min-h-[100px] resize-y`;
 
 export default function ConsultationSummaryForm({
@@ -113,7 +113,7 @@ export default function ConsultationSummaryForm({
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`w-full flex items-center justify-between px-5 py-4 text-right font-[Cairo] font-semibold text-base transition-colors ${
+        className={`w-full flex items-center justify-between px-5 py-4 text-right font-cairo font-semibold text-base transition-colors ${
           open ? 'bg-white text-teal-700' : 'bg-gray-50 text-gray-800 hover:bg-gray-100'
         }`}
       >
@@ -127,7 +127,7 @@ export default function ConsultationSummaryForm({
         <div className="p-5 space-y-6 bg-white">
           {/* History */}
           <div>
-            <h3 className="font-[Cairo] font-semibold text-gray-800 mb-3">
+            <h3 className="font-cairo font-semibold text-gray-800 mb-3">
               الشكوى والتاريخ / History
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -156,7 +156,7 @@ export default function ConsultationSummaryForm({
 
           {/* Examination */}
           <div>
-            <h3 className="font-[Cairo] font-semibold text-gray-800 mb-3">
+            <h3 className="font-cairo font-semibold text-gray-800 mb-3">
               نتائج الفحص / Examination Findings
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -185,7 +185,7 @@ export default function ConsultationSummaryForm({
 
           {/* Assessment */}
           <div>
-            <h3 className="font-[Cairo] font-semibold text-gray-800 mb-3">
+            <h3 className="font-cairo font-semibold text-gray-800 mb-3">
               التشخيص المبدئي / Assessment
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -216,7 +216,7 @@ export default function ConsultationSummaryForm({
 
           {/* Plan */}
           <div>
-            <h3 className="font-[Cairo] font-semibold text-gray-800 mb-3">
+            <h3 className="font-cairo font-semibold text-gray-800 mb-3">
               خطة العلاج / Plan
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -276,7 +276,7 @@ export default function ConsultationSummaryForm({
               type="button"
               onClick={handleSave}
               disabled={loading}
-              className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
+              className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-cairo font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
             >
               {saved ? 'تم الحفظ' : 'حفظ الملاحظات'}
             </button>
@@ -284,7 +284,7 @@ export default function ConsultationSummaryForm({
               type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
+              className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-cairo font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
             >
               {loading ? 'جاري الإرسال...' : 'إرسال نسخة للمريض'}
             </button>

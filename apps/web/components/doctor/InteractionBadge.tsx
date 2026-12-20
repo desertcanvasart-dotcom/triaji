@@ -51,7 +51,7 @@ export default function InteractionBadge({ severity, drugPair, lang }: Interacti
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium font-[Cairo] ${config.bg} ${config.text}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium font-cairo ${config.bg} ${config.text}`}
       title={drugPair}
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
     >

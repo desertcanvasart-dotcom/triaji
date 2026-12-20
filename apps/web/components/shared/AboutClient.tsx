@@ -536,7 +536,7 @@ export default function AboutClient({ lang }: { lang: Lang }) {
   return (
     <main
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="min-h-screen bg-white text-gray-900 font-[Cairo]"
+      className="min-h-screen bg-white text-gray-900 font-cairo"
     >
       <SiteNavbar lang={lang} />
 

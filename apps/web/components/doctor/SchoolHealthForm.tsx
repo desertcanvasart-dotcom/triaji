@@ -43,8 +43,8 @@ function getAcademicYears(): string[] {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-[Cairo] focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
-const labelClass = 'block text-sm font-medium text-gray-700 font-[Cairo] mb-1';
+  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-cairo focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
+const labelClass = 'block text-sm font-medium text-gray-700 font-cairo mb-1';
 
 // ─── Strings ────────────────────────────────────────────────────────────────
 
@@ -172,8 +172,8 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
       <div className="flex items-center gap-3">
         <span className="text-2xl">🏫</span>
         <div>
-          <h2 className="text-lg font-bold text-gray-900 font-[Cairo]">{s('title')}</h2>
-          <p className="text-sm text-gray-500 font-[Cairo]">
+          <h2 className="text-lg font-bold text-gray-900 font-cairo">{s('title')}</h2>
+          <p className="text-sm text-gray-500 font-cairo">
             {s('patientLabel')}: {patientName}
           </p>
         </div>
@@ -222,7 +222,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
 
       {/* Physical exam section */}
       <div>
-        <h3 className="text-base font-bold text-gray-800 font-[Cairo] mb-3">{s('physicalExam')}</h3>
+        <h3 className="text-base font-bold text-gray-800 font-cairo mb-3">{s('physicalExam')}</h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* Height */}
           <div>
@@ -288,7 +288,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
                 checked={hearingNormal === true}
                 onChange={() => setHearingNormal(true)}
               />
-              <span className="text-sm font-[Cairo]">{s('yes')}</span>
+              <span className="text-sm font-cairo">{s('yes')}</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -298,7 +298,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
                 checked={hearingNormal === false}
                 onChange={() => setHearingNormal(false)}
               />
-              <span className="text-sm font-[Cairo]">{s('no')}</span>
+              <span className="text-sm font-cairo">{s('no')}</span>
             </label>
           </div>
         </div>
@@ -328,7 +328,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
 
       {/* Fitness assessment */}
       <div>
-        <h3 className="text-base font-bold text-gray-800 font-[Cairo] mb-3">{s('fitnessAssessment')}</h3>
+        <h3 className="text-base font-bold text-gray-800 font-cairo mb-3">{s('fitnessAssessment')}</h3>
         <div className="space-y-3">
           <label className="flex items-center gap-3 cursor-pointer">
             <input
@@ -338,7 +338,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
               checked={fitnessStatus === 'fit'}
               onChange={() => setFitnessStatus('fit')}
             />
-            <span className="text-sm font-[Cairo] font-medium text-green-700">
+            <span className="text-sm font-cairo font-medium text-green-700">
               {t('paediatric.fitForSchool', lang)}
             </span>
           </label>
@@ -351,7 +351,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
               checked={fitnessStatus === 'fit_with_restrictions'}
               onChange={() => setFitnessStatus('fit_with_restrictions')}
             />
-            <span className="text-sm font-[Cairo] font-medium text-yellow-700">
+            <span className="text-sm font-cairo font-medium text-yellow-700">
               {t('paediatric.fitWithRestrictions', lang)}
             </span>
           </label>
@@ -376,7 +376,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
               checked={fitnessStatus === 'not_fit'}
               onChange={() => setFitnessStatus('not_fit')}
             />
-            <span className="text-sm font-[Cairo] font-medium text-red-700">
+            <span className="text-sm font-cairo font-medium text-red-700">
               {t('paediatric.notFit', lang)}
             </span>
           </label>
@@ -397,12 +397,12 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
 
       {/* Success / Error messages */}
       {success && (
-        <div className="rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700 font-[Cairo]">
+        <div className="rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700 font-cairo">
           {s('successMsg')}
         </div>
       )}
       {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-[Cairo]">
+        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-cairo">
           {error}
         </div>
       )}
@@ -413,7 +413,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
           type="button"
           onClick={() => handleSubmit(false)}
           disabled={loading || !schoolName}
-          className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
+          className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-cairo font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
         >
           {loading ? s('saving') : s('saveOnly')}
         </button>
@@ -421,7 +421,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
           type="button"
           onClick={() => handleSubmit(true)}
           disabled={loading || !schoolName}
-          className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
+          className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-cairo font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
         >
           {loading ? s('saving') : t('paediatric.issueCertificate', lang)}
         </button>

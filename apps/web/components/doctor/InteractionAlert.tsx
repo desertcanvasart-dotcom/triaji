@@ -129,16 +129,16 @@ function BlockingInteraction({
             d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
           />
         </svg>
-        <h3 className="text-sm font-bold text-red-800 font-[Cairo]">
+        <h3 className="text-sm font-bold text-red-800 font-cairo">
           {str('blockingWarningTitle', lang)}
         </h3>
-        <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white font-[Cairo]">
+        <span className="rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white font-cairo">
           {severityLabel(interaction.severity, lang)}
         </span>
       </div>
 
       {/* Drug pair */}
-      <p className="mb-2 text-sm font-semibold text-red-900 font-[Cairo]">
+      <p className="mb-2 text-sm font-semibold text-red-900 font-cairo">
         {str('interactionBetween', lang)}{' '}
         <span className="font-bold">{interaction.drugA}</span>{' '}
         {str('and', lang)}{' '}
@@ -146,7 +146,7 @@ function BlockingInteraction({
       </p>
 
       {/* Details */}
-      <div className="space-y-1.5 text-sm text-red-800 font-[Cairo]">
+      <div className="space-y-1.5 text-sm text-red-800 font-cairo">
         {mechanism && (
           <p>
             <span className="font-semibold">{str('mechanism', lang)}</span> {mechanism}
@@ -173,7 +173,7 @@ function BlockingInteraction({
       {/* Override reason */}
       <div className="mt-3">
         <textarea
-          className="w-full rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-[Cairo] placeholder-red-300 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500"
+          className="w-full rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-cairo placeholder-red-300 focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500"
           rows={2}
           placeholder={str('overridePlaceholder', lang)}
           value={overrideReason}
@@ -187,7 +187,7 @@ function BlockingInteraction({
         <button
           type="button"
           onClick={() => onRemoveDrug(interaction.drugB)}
-          className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white font-[Cairo] hover:bg-red-700 transition-colors"
+          className="flex-1 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white font-cairo hover:bg-red-700 transition-colors"
         >
           {str('removeDrug', lang)}
         </button>
@@ -195,7 +195,7 @@ function BlockingInteraction({
           type="button"
           onClick={handleOverride}
           disabled={overrideReason.trim().length === 0}
-          className="flex-1 rounded-lg border border-red-400 bg-white px-4 py-2 text-sm font-semibold text-red-700 font-[Cairo] hover:bg-red-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex-1 rounded-lg border border-red-400 bg-white px-4 py-2 text-sm font-semibold text-red-700 font-cairo hover:bg-red-50 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
         >
           {str('overrideWithNote', lang)}
         </button>
@@ -244,16 +244,16 @@ function ModerateInteraction({
             d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
           />
         </svg>
-        <h3 className="text-sm font-bold text-amber-800 font-[Cairo]">
+        <h3 className="text-sm font-bold text-amber-800 font-cairo">
           {str('moderateWarningTitle', lang)}
         </h3>
-        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white font-[Cairo]">
+        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white font-cairo">
           {severityLabel(interaction.severity, lang)}
         </span>
       </div>
 
       {/* Drug pair */}
-      <p className="mb-2 text-sm font-semibold text-amber-900 font-[Cairo]">
+      <p className="mb-2 text-sm font-semibold text-amber-900 font-cairo">
         {str('interactionBetween', lang)}{' '}
         <span className="font-bold">{interaction.drugA}</span>{' '}
         {str('and', lang)}{' '}
@@ -261,7 +261,7 @@ function ModerateInteraction({
       </p>
 
       {/* Details */}
-      <div className="space-y-1.5 text-sm text-amber-800 font-[Cairo]">
+      <div className="space-y-1.5 text-sm text-amber-800 font-cairo">
         {mechanism && (
           <p>
             <span className="font-semibold">{str('mechanism', lang)}</span> {mechanism}
@@ -284,7 +284,7 @@ function ModerateInteraction({
             disabled={acknowledged}
             className="h-4 w-4 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
           />
-          <span className="text-sm font-medium text-amber-800 font-[Cairo]">
+          <span className="text-sm font-medium text-amber-800 font-cairo">
             {str('acknowledge', lang)}
           </span>
         </label>
@@ -321,10 +321,10 @@ function MinorInteraction({
           d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"
         />
       </svg>
-      <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs font-medium text-gray-600 font-[Cairo]">
+      <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs font-medium text-gray-600 font-cairo">
         {severityLabel('minor', lang)}
       </span>
-      <span className="text-sm text-gray-700 font-[Cairo]">
+      <span className="text-sm text-gray-700 font-cairo">
         {interaction.drugA} + {interaction.drugB}
         {mechanism ? ` — ${mechanism}` : ''}
       </span>

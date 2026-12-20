@@ -96,7 +96,7 @@ function frequencyText(dosesPerDay: number, lang: Lang): { ar: string; en: strin
 }
 
 const inputClass =
-  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-[Cairo] focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
+  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-cairo focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
 
 // ─── Component ──────────────────────────────────────────────────────────────
 
@@ -186,18 +186,18 @@ export default function PaediatricDoseCalculator({
       {/* Header */}
       <div className="flex items-center gap-2">
         <span className="text-lg">🧮</span>
-        <h3 className="text-base font-bold text-teal-800 font-[Cairo]">
+        <h3 className="text-base font-bold text-teal-800 font-cairo">
           {t('paediatric.doseCalculator', lang)}
         </h3>
       </div>
 
       {/* Patient info bar */}
       <div className="flex items-center gap-4 text-xs text-teal-700 bg-teal-100/50 rounded-lg px-3 py-2">
-        <span className="font-[Cairo]">
+        <span className="font-cairo">
           {s('weightLabel')}: <strong>{weightKg} kg</strong>
         </span>
         <span className="text-teal-300">|</span>
-        <span className="font-[Cairo]">
+        <span className="font-cairo">
           {s('ageLabel')}: <strong>{ageMonths} {s('monthsLabel')}</strong>
         </span>
       </div>
@@ -229,10 +229,10 @@ export default function PaediatricDoseCalculator({
                 className="w-full text-right px-3 py-2 hover:bg-teal-50 transition-colors border-b border-gray-50 last:border-b-0"
                 onClick={() => handleSelectDrug(drug)}
               >
-                <p className="text-sm font-medium text-gray-900 font-[Cairo]">{drug.drug_name_ar}</p>
+                <p className="text-sm font-medium text-gray-900 font-cairo">{drug.drug_name_ar}</p>
                 <p className="text-xs text-gray-500" dir="ltr">{drug.drug_name_en}</p>
                 {drug.indication_ar && (
-                  <p className="text-xs text-teal-600 font-[Cairo]">{drug.indication_ar}</p>
+                  <p className="text-xs text-teal-600 font-cairo">{drug.indication_ar}</p>
                 )}
               </button>
             ))}
@@ -243,14 +243,14 @@ export default function PaediatricDoseCalculator({
       {/* Loading */}
       {calcLoading && (
         <div className="text-center py-4">
-          <div className="text-sm text-teal-600 animate-pulse font-[Cairo]">{s('loading')}</div>
+          <div className="text-sm text-teal-600 animate-pulse font-cairo">{s('loading')}</div>
         </div>
       )}
 
       {/* Results */}
       {!calcLoading && selectedDrug && calculated.length === 0 && (
         <div className="text-center py-4">
-          <p className="text-sm text-gray-500 font-[Cairo]">{s('noMatchingDrug')}</p>
+          <p className="text-sm text-gray-500 font-cairo">{s('noMatchingDrug')}</p>
         </div>
       )}
 
@@ -258,24 +258,24 @@ export default function PaediatricDoseCalculator({
         <div key={dose.drugId} className="bg-white rounded-lg border border-gray-200 overflow-hidden">
           {/* Drug header */}
           <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
-            <p className="text-sm font-bold text-gray-900 font-[Cairo]">{dose.drugNameAr}</p>
+            <p className="text-sm font-bold text-gray-900 font-cairo">{dose.drugNameAr}</p>
             <p className="text-xs text-gray-500" dir="ltr">{dose.drugNameEn}</p>
             {dose.indicationAr && (
-              <p className="text-xs text-teal-600 font-[Cairo] mt-0.5">{dose.indicationAr}</p>
+              <p className="text-xs text-teal-600 font-cairo mt-0.5">{dose.indicationAr}</p>
             )}
           </div>
 
           <div className="px-4 py-3 space-y-3">
             {/* Formula */}
             <div className="bg-blue-50 rounded-lg px-3 py-2">
-              <p className="text-xs text-blue-600 font-medium font-[Cairo] mb-0.5">{s('formula')}</p>
+              <p className="text-xs text-blue-600 font-medium font-cairo mb-0.5">{s('formula')}</p>
               <p className="text-sm font-mono text-blue-900" dir="ltr">{dose.formulaDescription}</p>
             </div>
 
             {/* Calculated doses */}
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-gray-50 rounded-lg p-2">
-                <p className="text-xs text-gray-500 font-[Cairo]">
+                <p className="text-xs text-gray-500 font-cairo">
                   {t('paediatric.minDose', lang)} ({s('perDose')})
                 </p>
                 <p className="text-sm font-bold text-gray-900">
@@ -286,7 +286,7 @@ export default function PaediatricDoseCalculator({
                 </p>
               </div>
               <div className="bg-gray-50 rounded-lg p-2">
-                <p className="text-xs text-gray-500 font-[Cairo]">
+                <p className="text-xs text-gray-500 font-cairo">
                   {t('paediatric.maxDose', lang)} ({s('perDose')})
                 </p>
                 <p className="text-sm font-bold text-gray-900">
@@ -299,19 +299,19 @@ export default function PaediatricDoseCalculator({
             </div>
 
             {/* Daily total */}
-            <div className="flex items-center justify-between text-xs text-gray-500 font-[Cairo]">
+            <div className="flex items-center justify-between text-xs text-gray-500 font-cairo">
               <span>{s('daily')}: {dose.cappedMinDaily}–{dose.cappedMaxDaily} mg</span>
               <span>{frequencyText(dose.dosesPerDay, lang)[lang]}</span>
             </div>
 
             {/* Caps info */}
             {dose.maxSingleDoseMg && (
-              <p className="text-xs text-amber-600 font-[Cairo]">
+              <p className="text-xs text-amber-600 font-cairo">
                 {s('maxSingleDose')}: {dose.maxSingleDoseMg} mg
               </p>
             )}
             {dose.maxDailyDoseMg && (
-              <p className="text-xs text-amber-600 font-[Cairo]">
+              <p className="text-xs text-amber-600 font-cairo">
                 {s('maxDailyDose')}: {dose.maxDailyDoseMg} mg
               </p>
             )}
@@ -319,7 +319,7 @@ export default function PaediatricDoseCalculator({
             {/* Formulations */}
             {dose.formulations.length > 0 && (
               <div>
-                <p className="text-xs font-semibold text-gray-700 font-[Cairo] mb-2">
+                <p className="text-xs font-semibold text-gray-700 font-cairo mb-2">
                   {t('paediatric.availableFormulations', lang)}
                 </p>
                 <div className="space-y-2">
@@ -345,16 +345,16 @@ export default function PaediatricDoseCalculator({
                                 : `${f.minVolumePerDose}–${f.maxVolumePerDose} ${f.volumeUnit}`
                               }
                             </p>
-                            <p className="text-xs text-green-600 font-[Cairo]">{s('perDose')}</p>
+                            <p className="text-xs text-green-600 font-cairo">{s('perDose')}</p>
                           </div>
                         ) : (
-                          <span className="text-xs text-red-600 font-[Cairo]">
+                          <span className="text-xs text-red-600 font-cairo">
                             {t('paediatric.notSuitableForWeight', lang)}
                           </span>
                         )}
                       </div>
                       {f.notesAr && (
-                        <p className="text-xs text-gray-500 font-[Cairo] mt-1">{f.notesAr}</p>
+                        <p className="text-xs text-gray-500 font-cairo mt-1">{f.notesAr}</p>
                       )}
 
                       {/* Copy to prescription */}
@@ -362,7 +362,7 @@ export default function PaediatricDoseCalculator({
                         <button
                           type="button"
                           onClick={() => handleCopy(dose, f)}
-                          className="mt-2 w-full text-center text-xs font-medium text-teal-700 bg-teal-100 hover:bg-teal-200 rounded-md py-1.5 transition-colors font-[Cairo]"
+                          className="mt-2 w-full text-center text-xs font-medium text-teal-700 bg-teal-100 hover:bg-teal-200 rounded-md py-1.5 transition-colors font-cairo"
                         >
                           {t('paediatric.copyToPrescription', lang)}
                         </button>
@@ -381,7 +381,7 @@ export default function PaediatricDoseCalculator({
             {/* Notes */}
             {dose.notesAr && (
               <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-                <p className="text-xs text-amber-800 font-[Cairo]">{dose.notesAr}</p>
+                <p className="text-xs text-amber-800 font-cairo">{dose.notesAr}</p>
               </div>
             )}
 
@@ -389,7 +389,7 @@ export default function PaediatricDoseCalculator({
             <button
               type="button"
               onClick={() => handleCopy(dose)}
-              className="w-full text-center text-sm font-semibold text-teal-600 border-2 border-teal-600 rounded-lg py-2 hover:bg-teal-50 transition-colors font-[Cairo]"
+              className="w-full text-center text-sm font-semibold text-teal-600 border-2 border-teal-600 rounded-lg py-2 hover:bg-teal-50 transition-colors font-cairo"
             >
               {t('paediatric.copyToPrescription', lang)}
             </button>

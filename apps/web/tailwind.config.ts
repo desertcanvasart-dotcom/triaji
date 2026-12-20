@@ -9,7 +9,11 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        cairo: ['var(--font-cairo)', 'Cairo', 'sans-serif'],
+        // The site font is Noto Sans Arabic. `font-cairo` is kept as the utility
+        // name (it is on <body> and across the doctor forms) so the font can
+        // change without touching every component.
+        cairo: ['var(--font-noto-arabic)', 'var(--font-noto-latin)', 'Tahoma', 'Arial', 'sans-serif'],
+        sans: ['var(--font-noto-arabic)', 'var(--font-noto-latin)', 'Tahoma', 'Arial', 'sans-serif'],
       },
       colors: {
         teal: {

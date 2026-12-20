@@ -71,8 +71,8 @@ function createEmptyImaging(): ImagingRow {
 }
 
 const inputClass =
-  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-[Cairo] focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
-const labelClass = 'block text-sm font-medium text-gray-700 font-[Cairo] mb-1';
+  'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-cairo focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
+const labelClass = 'block text-sm font-medium text-gray-700 font-cairo mb-1';
 
 export default function ImagingOrderForm({ onPreview, onSubmit, loading }: ImagingOrderFormProps) {
   const [open, setOpen] = useState(false);
@@ -124,7 +124,7 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className={`w-full flex items-center justify-between px-5 py-4 text-right font-[Cairo] font-semibold text-base transition-colors ${
+        className={`w-full flex items-center justify-between px-5 py-4 text-right font-cairo font-semibold text-base transition-colors ${
           open ? 'bg-white text-teal-700' : 'bg-gray-50 text-gray-800 hover:bg-gray-100'
         }`}
       >
@@ -161,21 +161,21 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
 
           {/* Imaging rows */}
           <div className="space-y-4">
-            <h3 className="font-[Cairo] font-semibold text-gray-800">طلبات الأشعة</h3>
+            <h3 className="font-cairo font-semibold text-gray-800">طلبات الأشعة</h3>
             {imagingRequests.map((req, index) => (
               <div
                 key={req.id}
                 className="bg-gray-50 rounded-lg p-4 border border-gray-200 space-y-3"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-[Cairo] font-medium text-gray-500">
+                  <span className="text-sm font-cairo font-medium text-gray-500">
                     طلب #{index + 1}
                   </span>
                   {imagingRequests.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeImaging(req.id)}
-                      className="text-red-500 text-sm font-[Cairo] hover:text-red-700"
+                      className="text-red-500 text-sm font-cairo hover:text-red-700"
                     >
                       🗑 حذف
                     </button>
@@ -244,12 +244,12 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
                 {/* Contrast toggle - only for MRI and CT */}
                 {CONTRAST_ELIGIBLE_TYPES.includes(req.imagingType) && (
                   <div className="flex items-center gap-3">
-                    <span className="text-sm font-[Cairo] text-gray-600">مع صبغة:</span>
+                    <span className="text-sm font-cairo text-gray-600">مع صبغة:</span>
                     <div className="flex rounded-lg border border-gray-300 overflow-hidden">
                       <button
                         type="button"
                         onClick={() => updateImaging(req.id, 'withContrast', true)}
-                        className={`px-3 py-1 text-xs font-[Cairo] transition-colors ${
+                        className={`px-3 py-1 text-xs font-cairo transition-colors ${
                           req.withContrast
                             ? 'bg-teal-600 text-white'
                             : 'bg-white text-gray-600 hover:bg-gray-50'
@@ -260,7 +260,7 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
                       <button
                         type="button"
                         onClick={() => updateImaging(req.id, 'withContrast', false)}
-                        className={`px-3 py-1 text-xs font-[Cairo] transition-colors ${
+                        className={`px-3 py-1 text-xs font-cairo transition-colors ${
                           !req.withContrast
                             ? 'bg-teal-600 text-white'
                             : 'bg-white text-gray-600 hover:bg-gray-50'
@@ -274,12 +274,12 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
 
                 {/* Priority */}
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-[Cairo] text-gray-600">الأولوية:</span>
+                  <span className="text-sm font-cairo text-gray-600">الأولوية:</span>
                   <div className="flex rounded-lg border border-gray-300 overflow-hidden">
                     <button
                       type="button"
                       onClick={() => updateImaging(req.id, 'priority', 'normal')}
-                      className={`px-3 py-1 text-xs font-[Cairo] transition-colors ${
+                      className={`px-3 py-1 text-xs font-cairo transition-colors ${
                         req.priority === 'normal'
                           ? 'bg-teal-600 text-white'
                           : 'bg-white text-gray-600 hover:bg-gray-50'
@@ -290,7 +290,7 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
                     <button
                       type="button"
                       onClick={() => updateImaging(req.id, 'priority', 'urgent')}
-                      className={`px-3 py-1 text-xs font-[Cairo] transition-colors ${
+                      className={`px-3 py-1 text-xs font-cairo transition-colors ${
                         req.priority === 'urgent'
                           ? 'bg-red-500 text-white'
                           : 'bg-white text-gray-600 hover:bg-gray-50'
@@ -318,7 +318,7 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
             <button
               type="button"
               onClick={addImaging}
-              className="text-teal-600 font-[Cairo] font-medium text-sm hover:text-teal-700"
+              className="text-teal-600 font-cairo font-medium text-sm hover:text-teal-700"
             >
               ➕ إضافة طلب أشعة
             </button>
@@ -330,7 +330,7 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
               type="button"
               onClick={handlePreview}
               disabled={loading}
-              className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
+              className="flex-1 rounded-lg border-2 border-teal-600 text-teal-600 py-2.5 font-cairo font-semibold text-sm hover:bg-teal-50 transition-colors disabled:opacity-50"
             >
               معاينة الطلب
             </button>
@@ -338,7 +338,7 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
               type="button"
               onClick={handleSubmit}
               disabled={loading}
-              className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-[Cairo] font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
+              className="flex-1 rounded-lg bg-teal-600 text-white py-2.5 font-cairo font-semibold text-sm hover:bg-teal-700 transition-colors disabled:opacity-50"
             >
               {loading ? 'جاري الحفظ...' : 'حفظ وإرسال للمريض'}
             </button>

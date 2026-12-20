@@ -6,7 +6,7 @@
   /* Direction comes from the <html dir> attribute (rtl by default, ltr on /en)
      — do not hardcode it here or the attribute can no longer switch it. */
   html {
-    font-family: var(--font-cairo, 'Cairo'), sans-serif;
+    font-family: var(--font-noto-arabic, 'Noto Sans Arabic'), var(--font-noto-latin, 'Noto Sans'), sans-serif;
   }
 
   body {

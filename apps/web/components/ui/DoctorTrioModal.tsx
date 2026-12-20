@@ -148,13 +148,13 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
         <div className="p-6 sm:p-8">
           {/* ─── Header ─── */}
           <div className="text-center mb-8">
-            <h2 className="text-[32px] font-bold text-[#0D7A7A] font-[Cairo] tracking-[0.02em]">
+            <h2 className="text-[32px] font-bold text-[#0D7A7A] font-cairo tracking-[0.02em]">
               Doctor Trio
             </h2>
-            <p className="text-[16px] font-bold text-[#1A2F4A] font-[Cairo] mt-1">
+            <p className="text-[16px] font-bold text-[#1A2F4A] font-cairo mt-1">
               دوكتور تريو
             </p>
-            <p className="text-[15px] text-gray-500 font-[Cairo] mt-3 leading-relaxed">
+            <p className="text-[15px] text-gray-500 font-cairo mt-3 leading-relaxed">
               {MODAL.tagline[lang]}
             </p>
           </div>
@@ -176,13 +176,13 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[24px]">🩺👂</span>
                 </div>
-                <h3 className="text-[16px] font-bold text-[#1A2F4A] font-[Cairo]">
+                <h3 className="text-[16px] font-bold text-[#1A2F4A] font-cairo">
                   {MODAL.session1.title[lang]}
                 </h3>
-                <p className="text-[12px] text-gray-400 font-[Cairo] mt-0.5">
+                <p className="text-[12px] text-gray-400 font-cairo mt-0.5">
                   {MODAL.session1.subtitle[lang]}
                 </p>
-                <p className="text-[14px] text-gray-600 font-[Cairo] mt-2 leading-relaxed">
+                <p className="text-[14px] text-gray-600 font-cairo mt-2 leading-relaxed">
                   {MODAL.session1.desc[lang]}
                 </p>
               </div>
@@ -197,13 +197,13 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[24px]">🩺</span>
                 </div>
-                <h3 className="text-[16px] font-bold text-[#1A2F4A] font-[Cairo]">
+                <h3 className="text-[16px] font-bold text-[#1A2F4A] font-cairo">
                   {MODAL.session2.title[lang]}
                 </h3>
-                <p className="text-[12px] text-gray-400 font-[Cairo] mt-0.5">
+                <p className="text-[12px] text-gray-400 font-cairo mt-0.5">
                   {MODAL.session2.subtitle[lang]}
                 </p>
-                <p className="text-[14px] text-gray-600 font-[Cairo] mt-2 leading-relaxed">
+                <p className="text-[14px] text-gray-600 font-cairo mt-2 leading-relaxed">
                   {MODAL.session2.desc[lang]}
                 </p>
                 <span className="inline-block mt-2 text-[11px] font-bold text-white bg-[#1A2F4A] px-2.5 py-0.5 rounded-full">
@@ -221,13 +221,13 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[24px]">📱</span>
                 </div>
-                <h3 className="text-[16px] font-bold text-[#1A2F4A] font-[Cairo]">
+                <h3 className="text-[16px] font-bold text-[#1A2F4A] font-cairo">
                   {MODAL.session3.title[lang]}
                 </h3>
-                <p className="text-[12px] text-gray-400 font-[Cairo] mt-0.5">
+                <p className="text-[12px] text-gray-400 font-cairo mt-0.5">
                   {MODAL.session3.subtitle[lang]}
                 </p>
-                <p className="text-[14px] text-gray-600 font-[Cairo] mt-2 leading-relaxed">
+                <p className="text-[14px] text-gray-600 font-cairo mt-2 leading-relaxed">
                   {MODAL.session3.desc[lang]}
                 </p>
               </div>
@@ -236,15 +236,15 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
 
           {/* ─── Pricing Section ─── */}
           <div className="mt-8 pt-6 border-t border-gray-200">
-            <h3 className="text-[18px] font-bold text-[#1A2F4A] font-[Cairo] text-center mb-3">
+            <h3 className="text-[18px] font-bold text-[#1A2F4A] font-cairo text-center mb-3">
               {MODAL.pricingTitle[lang]}
             </h3>
-            <p className="text-[14px] text-gray-500 font-[Cairo] text-center leading-relaxed mb-5">
+            <p className="text-[14px] text-gray-500 font-cairo text-center leading-relaxed mb-5">
               {MODAL.pricingDesc[lang]}
             </p>
 
             {/* Comparison */}
-            <div className="bg-gray-50 rounded-xl p-4 space-y-3 text-[13px] font-[Cairo]">
+            <div className="bg-gray-50 rounded-xl p-4 space-y-3 text-[13px] font-cairo">
               <div className="flex items-start gap-2 text-gray-500">
                 <span className="text-gray-400 mt-0.5">{MODAL.comparison.instead[lang]}</span>
                 <span>{MODAL.comparison.items[lang]}</span>
@@ -264,7 +264,7 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
           <div className="mt-8 space-y-3">
             <Link
               href={chatHref}
-              className="block w-full text-center bg-[#0D7A7A] text-white font-bold font-[Cairo] text-[16px] py-3.5 rounded-xl hover:bg-[#0a6565] transition-colors duration-200"
+              className="block w-full text-center bg-[#0D7A7A] text-white font-bold font-cairo text-[16px] py-3.5 rounded-xl hover:bg-[#0a6565] transition-colors duration-200"
               onClick={onClose}
             >
               {MODAL.ctaStart[lang]}
@@ -272,14 +272,14 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
             <button
               type="button"
               onClick={onClose}
-              className="block w-full text-center border border-gray-300 text-gray-500 font-[Cairo] text-[14px] py-3 rounded-xl hover:bg-gray-50 transition-colors duration-200"
+              className="block w-full text-center border border-gray-300 text-gray-500 font-cairo text-[14px] py-3 rounded-xl hover:bg-gray-50 transition-colors duration-200"
             >
               {MODAL.close[lang]}
             </button>
           </div>
 
           {/* Disclaimer */}
-          <p className="text-[11px] text-gray-400 font-[Cairo] text-center mt-4 leading-relaxed">
+          <p className="text-[11px] text-gray-400 font-cairo text-center mt-4 leading-relaxed">
             {MODAL.disclaimer[lang]}
           </p>
         </div>

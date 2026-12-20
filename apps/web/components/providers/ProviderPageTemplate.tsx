@@ -48,7 +48,7 @@ export default function ProviderPageTemplate({
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
 
   return (
-    <div dir={dir} className="min-h-screen font-[Cairo]">
+    <div dir={dir} className="min-h-screen font-cairo">
       <SiteNavbar lang={lang} />
 
       {/* Hero */}
