@@ -283,7 +283,9 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
                 )}
               </div>
             ) : (
-              <p className="text-sm text-gray-400 font-[Cairo]">{t('common.loading', lang)}</p>
+              <p className="text-sm text-gray-400 font-[Cairo]">
+                {lang === 'ar' ? 'لسه مفيش قياسات — سجّل أول وزن وطول من منحنيات النمو.' : 'No measurements yet — record the first weight and height from the growth charts.'}
+              </p>
             )}
           </section>
 

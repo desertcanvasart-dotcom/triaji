@@ -1,5 +1,5 @@
-import MedicalRecordDashboard from '@/components/medical-record/MedicalRecordDashboard';
+import MedicalRecordWithProfiles from '@/components/medical-record/MedicalRecordWithProfiles';
 
 export default function ArabicMedicalRecordPage() {
-  return <MedicalRecordDashboard lang="ar" />;
+  return <MedicalRecordWithProfiles lang="ar" />;
 }

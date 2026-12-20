@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { getAuthenticatedPatient } from '@/lib/auth/get-patient';
+import { patientIdsForPhone } from '@/lib/auth/patient-identity';
 import { floatingNow } from '@/lib/slots';
 import { CANCELLABLE_STATUSES, cancelBlock } from '@/lib/booking/patient-bookings';
 
@@ -32,6 +33,9 @@ export async function GET() {
 
   const supabase = createServerClient();
 
+  // Guest bookings and clinic-made bookings sit on sibling rows of the same phone.
+  const patientIds = await patientIdsForPhone(supabase, patient);
+
   const { data, error } = await supabase
     .from('bookings')
     .select(`
@@ -39,7 +43,7 @@ export async function GET() {
       doctors ( name_ar, title_ar, clinic_address_ar, specialties:specialty_id ( name_ar, name_en ) ),
       tenants ( name_ar, name_en, phone )
     `)
-    .eq('patient_id', patient.patientId)
+    .in('patient_id', patientIds)
     .order('appointment_datetime', { ascending: false })
     .limit(60);
 
