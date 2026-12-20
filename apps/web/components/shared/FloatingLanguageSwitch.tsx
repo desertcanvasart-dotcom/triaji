@@ -35,6 +35,7 @@ const HAS_OWN_SWITCH = [
   'doctor/exam-fields',
   'doctor/visit-types',
   'doctor/reports',
+  'doctor/expenses',
   'doctor/assistants',
   'doctor/settings',
   'doctor/consultation',

@@ -1,7 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import type { Lang } from '@triaji/shared/i18n';
+import { expenseCategoryLabel } from '@/lib/doctor/expenses';
 
 const T = {
   title:       { ar: 'التقارير', en: 'Reports' },
@@ -39,6 +41,14 @@ const T = {
   type:        { ar: 'النوع', en: 'Type' },
   noType:      { ar: 'بدون نوع', en: 'No type' },
   byMethod:    { ar: 'طرق الدفع', en: 'How patients paid' },
+  spent:       { ar: 'المصروفات', en: 'Expenses' },
+  netProfit:   { ar: 'صافي الربح', en: 'Net profit' },
+  netLoss:     { ar: 'صافي الخسارة', en: 'Net loss' },
+  profitHint:  { ar: 'اللي اتحصّل ناقص كل المصروفات (المدفوع وغير المدفوع)', en: 'Collected minus all expenses, paid or not' },
+  noExpenses:  { ar: 'مفيش مصروفات متسجّلة', en: 'No expenses recorded' },
+  unpaidPart:  { ar: 'منها لسه متدفعش', en: 'of which not yet paid' },
+  addExpenses: { ar: 'سجّل المصروفات', en: 'Record expenses' },
+  bySpend:     { ar: 'المصروفات حسب الفئة', en: 'Expenses by category' },
   egp:         { ar: 'ج.م', en: 'EGP' },
   empty:       { ar: 'مفيش بيانات في الفترة دي.', en: 'Nothing recorded in this period.' },
   noProfile:   {
@@ -80,6 +90,8 @@ interface Report {
   by_day: { date: string; seen: number; billed_egp: number; collected_egp: number }[];
   by_visit_type: { name: string; invoices: number; billed_egp: number }[];
   by_method: { method: string; collected_egp: number }[];
+  expenses?: { total_egp: number; unpaid_egp?: number; by_category: { category: string; total_egp: number }[] } | null;
+  net_profit_egp?: number | null;
 }
 
 /** Today on the clinic's (Cairo) calendar, as YYYY-MM-DD. */
@@ -182,7 +194,12 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
       : new Date(`${key}T00:00:00Z`).toLocaleDateString(numLocale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 
   const isEmpty =
-    !!report && report.visits.seen === 0 && report.appointments.total === 0 && report.income.invoices === 0 && report.income.collected_egp === 0;
+    !!report &&
+    report.visits.seen === 0 &&
+    report.appointments.total === 0 &&
+    report.income.invoices === 0 &&
+    report.income.collected_egp === 0 &&
+    (report.expenses?.total_egp ?? 0) === 0;
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="max-w-5xl mx-auto p-4 sm:p-6 font-cairo">
@@ -262,6 +279,28 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
               tone={report.income.outstanding_egp > 0 ? 'warn' : undefined}
             />
           </div>
+          {report.expenses && report.net_profit_egp != null && (
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <Card
+                label={t('spent')}
+                value={money(report.expenses.total_egp)}
+                hint={
+                  report.expenses.total_egp === 0
+                    ? t('noExpenses')
+                    : (report.expenses.unpaid_egp ?? 0) > 0
+                      ? `${t('unpaidPart')}: ${money(report.expenses.unpaid_egp ?? 0)}`
+                      : undefined
+                }
+                action={{ href: `/${lang}/doctor/expenses`, label: t('addExpenses') }}
+              />
+              <Card
+                label={report.net_profit_egp < 0 ? t('netLoss') : t('netProfit')}
+                value={money(Math.abs(report.net_profit_egp))}
+                hint={t('profitHint')}
+                tone={report.net_profit_egp < 0 ? 'bad' : 'good'}
+              />
+            </div>
+          )}
           <div className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-3">
             <Card label={t('insurance')} value={money(report.income.insurance_egp)} hint={`${pct(report.income.insurance_share)} ${t('insShare')}`} small />
             <Card label={t('discounts')} value={money(report.income.discount_egp)} small />
@@ -332,6 +371,19 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
                     </ul>
                   </section>
                 )}
+                {report.expenses && report.expenses.by_category.length > 0 && (
+                  <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                    <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('bySpend')}</h2>
+                    <ul className="divide-y divide-gray-50 text-sm">
+                      {report.expenses.by_category.map((c) => (
+                        <li key={c.category} className="px-4 py-2 flex items-center justify-between gap-3">
+                          <span className="text-gray-900">{expenseCategoryLabel(c.category, lang)}</span>
+                          <span className="font-medium text-gray-900 whitespace-nowrap">{money(c.total_egp)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
                 {report.by_method.length > 0 && (
                   <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
                     <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('byMethod')}</h2>
@@ -360,19 +412,27 @@ function Card({
   hint,
   tone,
   small,
+  action,
 }: {
   label: string;
   value: string;
   hint?: string;
-  tone?: 'good' | 'warn';
+  tone?: 'good' | 'warn' | 'bad';
   small?: boolean;
+  action?: { href: string; label: string };
 }) {
-  const color = tone === 'good' ? 'text-[#0D7A7A]' : tone === 'warn' ? 'text-amber-600' : 'text-[#1A2F4A]';
+  const color =
+    tone === 'good' ? 'text-[#0D7A7A]' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-[#1A2F4A]';
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
       <p className="text-xs text-gray-500">{label}</p>
       <p className={`mt-1 font-bold ${small ? 'text-lg' : 'text-2xl'} ${color}`}>{value}</p>
       {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
+      {action && (
+        <Link href={action.href} className="mt-1 inline-block text-xs font-medium text-teal-700 hover:text-teal-800">
+          {action.label} ←
+        </Link>
+      )}
     </div>
   );
 }
