@@ -652,6 +652,7 @@ export async function POST(request: NextRequest) {
             .from('bookings')
             .update({
               status: body.action === 'complete' ? 'completed' : 'no_show',
+              ...(body.action === 'complete' ? {} : { no_show_at: now, no_show_by: 'doctor' }),
               updated_at: now,
             })
             .eq('id', booking.id);

@@ -3,6 +3,7 @@ import { createServerClient } from '@triaji/shared/supabase';
 import { getAuthenticatedPatient } from '@/lib/auth/get-patient';
 import { patientIdsForPhone } from '@/lib/auth/patient-identity';
 import { CANCELLABLE_STATUSES, cancelBlock, type CancelBlock } from '@/lib/booking/patient-bookings';
+import { PATIENT_CANCEL_REASONS, cleanCancelNote, isCancelReason } from '@triaji/shared/constants/cancellation';
 
 const BLOCK_MESSAGE: Record<CancelBlock, string> = {
   status: 'الحجز ده مينفعش يتلغي.',
@@ -16,7 +17,7 @@ const BLOCK_MESSAGE: Record<CancelBlock, string> = {
  * slot. Bookings already paid online are left to the clinic.
  */
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ bookingId: string }> },
 ) {
   const { bookingId } = await params;
@@ -25,6 +26,14 @@ export async function POST(
   if (!patient) {
     return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });
   }
+
+  // The patient says why, from a fixed list, so the clinic can see and count reasons.
+  const body = (await request.json().catch(() => ({}))) as { reason?: unknown; note?: unknown };
+  if (!isCancelReason(PATIENT_CANCEL_REASONS, body.reason)) {
+    return NextResponse.json({ error: 'اختار سبب الإلغاء.', code: 'reason' }, { status: 400 });
+  }
+  const reason = body.reason;
+  const note = cleanCancelNote(body.note);
 
   const supabase = createServerClient();
 
@@ -59,7 +68,14 @@ export async function POST(
   // Guard on status again so two requests cannot both cancel (and both free the slot).
   const { data: updated, error: updateError } = await supabase
     .from('bookings')
-    .update({ status: 'cancelled', updated_at: new Date().toISOString() })
+    .update({
+      status: 'cancelled',
+      cancelled_at: new Date().toISOString(),
+      cancelled_by: 'patient',
+      cancellation_reason: reason,
+      cancellation_note: note,
+      updated_at: new Date().toISOString(),
+    })
     .eq('id', bookingId)
     .in('status', [...CANCELLABLE_STATUSES])
     .select('id');
