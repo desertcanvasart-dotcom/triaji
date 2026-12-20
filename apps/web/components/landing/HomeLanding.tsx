@@ -300,6 +300,7 @@ export default function HomeLanding({ lang }: { lang: Lang }) {
               <ul className="space-y-2 text-sm">
                 <li><Link href={`/${lang}`} className="hover:text-white transition-colors">{lang === 'ar' ? 'الرئيسية' : 'Home'}</Link></li>
                 <li><Link href={`/${lang}/about`} className="hover:text-white transition-colors">{lang === 'ar' ? 'من نحن' : 'About Us'}</Link></li>
+                <li><Link href={`/${lang}/docs`} className="hover:text-white transition-colors">{lang === 'ar' ? 'مركز المساعدة' : 'Help Centre'}</Link></li>
                 <li><Link href={`/${lang}/privacy`} className="hover:text-white transition-colors">{lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}</Link></li>
                 <li><Link href={`/${lang}/terms`} className="hover:text-white transition-colors">{lang === 'ar' ? 'شروط الاستخدام' : 'Terms of Use'}</Link></li>
                 <li><Link href={`/${lang}/contact`} className="hover:text-white transition-colors">{lang === 'ar' ? 'تواصل معنا' : 'Contact Us'}</Link></li>
