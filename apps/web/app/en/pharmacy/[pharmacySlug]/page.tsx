@@ -47,7 +47,6 @@ export default async function PharmacyProfilePage({ params }: Props) {
   const displayName = tenant.name_en || tenant.name_ar;
   const displayAddress = tenant.address_en || tenant.address_ar;
   const pharmacistName = config?.pharmacist_name_en || config?.pharmacist_name_ar;
-  const hasPendingPrescriptions = true;
 
   const DAY_NAMES_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -162,17 +161,6 @@ export default async function PharmacyProfilePage({ params }: Props) {
           </div>
         )}
 
-        {/* Send Prescription Button */}
-        {hasPendingPrescriptions && (
-          <div className="sticky bottom-4">
-            <a
-              href={`/en/pharmacy/${tenant.slug}/send`}
-              className="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 rounded-xl shadow-lg transition-colors"
-            >
-              Send prescription to this pharmacy
-            </a>
-          </div>
-        )}
       </div>
     </div>
   );

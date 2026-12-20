@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { fetchTimeOff, isSlotBlocked } from '@/lib/time-off';
+import { floatingNow } from '@/lib/slots';
 
 const ARABIC_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as const;
 const ARABIC_MONTHS = [
@@ -51,8 +52,10 @@ export async function GET(
 
   const supabase = createServerClient();
 
-  const now = new Date();
-  const endDate = new Date();
+  // slot_datetime is a floating clinic wall clock, so "now" must be too —
+  // a real UTC now would still offer slots that passed 2–3 hours ago.
+  const now = floatingNow();
+  const endDate = new Date(now);
   endDate.setDate(endDate.getDate() + days);
 
   const { data, error } = await supabase

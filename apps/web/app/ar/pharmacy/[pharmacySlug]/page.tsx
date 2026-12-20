@@ -44,9 +44,6 @@ export default async function PharmacyProfilePage({ params }: Props) {
     .eq('tenant_id', tenant.id)
     .single();
 
-  // Check if patient has pending prescriptions (via cookie or session)
-  // For now, show the button always — the send flow handles auth
-  const hasPendingPrescriptions = true;
 
   return (
     <div className="min-h-screen bg-gray-50" dir="rtl">
@@ -159,17 +156,6 @@ export default async function PharmacyProfilePage({ params }: Props) {
           </div>
         )}
 
-        {/* Send Prescription Button */}
-        {hasPendingPrescriptions && (
-          <div className="sticky bottom-4">
-            <a
-              href={`/ar/pharmacy/${tenant.slug}/send`}
-              className="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3.5 rounded-xl shadow-lg transition-colors"
-            >
-              إرسال روشتة لهذه الصيدلية
-            </a>
-          </div>
-        )}
       </div>
     </div>
   );
