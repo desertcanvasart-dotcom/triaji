@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { getAuthenticatedPatient } from '@/lib/auth/get-patient';
+import { patientIdsForPhone } from '@/lib/auth/patient-identity';
 import { CANCELLABLE_STATUSES, cancelBlock, type CancelBlock } from '@/lib/booking/patient-bookings';
 
 const BLOCK_MESSAGE: Record<CancelBlock, string> = {
@@ -33,7 +34,9 @@ export async function POST(
     .eq('id', bookingId)
     .maybeSingle();
 
-  if (!booking || booking.patient_id !== patient.patientId) {
+  // The booking may sit on a sibling row of the same verified phone (guest or clinic-made).
+  const ownIds = booking ? await patientIdsForPhone(supabase, patient) : [];
+  if (!booking || !ownIds.includes(booking.patient_id as string)) {
     return NextResponse.json({ error: 'الحجز غير موجود' }, { status: 404 });
   }
 
