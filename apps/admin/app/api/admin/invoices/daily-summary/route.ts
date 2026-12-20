@@ -33,15 +33,27 @@ export async function GET(request: NextRequest) {
   }
 
   const allInvoices = invoices ?? [];
-  const paidInvoices = allInvoices.filter((i) => i.status === 'paid');
+
+  // Money is counted on the day it was taken, payment by payment: a part
+  // payment counts today, and the rest counts on the day it is paid.
+  let paymentsQuery = supabase
+    .from('clinic_invoice_payments')
+    .select('amount_egp, payment_method, clinic_invoices!inner(status)')
+    .eq('payment_date', date)
+    .neq('clinic_invoices.status', 'cancelled');
+  if (tenant) paymentsQuery = paymentsQuery.eq('tenant_id', tenant);
+  const { data: payments, error: paymentsError } = await paymentsQuery;
+  if (paymentsError) {
+    return NextResponse.json({ error: paymentsError.message }, { status: 500 });
+  }
 
   // Group by payment method
   const byMethod = new Map<string, { count: number; total: number }>();
-  for (const inv of paidInvoices) {
-    const method = inv.payment_method ?? 'cash';
+  for (const p of payments ?? []) {
+    const method = p.payment_method ?? 'cash';
     const existing = byMethod.get(method) ?? { count: 0, total: 0 };
     existing.count++;
-    existing.total += Number(inv.patient_pays_egp);
+    existing.total += Number(p.amount_egp);
     byMethod.set(method, existing);
   }
 
@@ -54,7 +66,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     date,
     totalInvoices: allInvoices.length,
-    totalRevenue: paidInvoices.reduce((sum, i) => sum + Number(i.patient_pays_egp), 0),
+    totalRevenue: (payments ?? []).reduce((sum, p) => sum + Number(p.amount_egp), 0),
     byPaymentMethod,
     pendingInvoices: allInvoices.filter((i) => i.status !== 'paid' && i.status !== 'cancelled').length,
   });

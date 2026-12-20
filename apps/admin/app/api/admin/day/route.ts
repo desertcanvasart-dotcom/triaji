@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireClinicAccess } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { clinicToday } from '@/lib/clinic/today';
+import { openInvoices, paidTotals } from '@/lib/clinic/balances';
+import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import {
   APPOINTMENT_ROLES,
   COLLECT_ROLES,
@@ -89,19 +91,39 @@ export async function GET(request: NextRequest) {
     ]),
   );
 
+  const todayInvoiceIds = (invoicesRes.data ?? []).map((i) => i.id as string);
+  const [paid, open, paymentsToday] = await Promise.all([
+    paidTotals(supabase, todayInvoiceIds),
+    openInvoices(supabase, tenantId),
+    // Cash actually taken today for this doctor, whichever day the visit was.
+    supabase
+      .from('clinic_invoice_payments')
+      .select('amount_egp, clinic_invoices!inner(doctor_id, status)')
+      .eq('tenant_id', tenantId)
+      .eq('payment_date', today)
+      .eq('clinic_invoices.doctor_id', doctorId)
+      .neq('clinic_invoices.status', 'cancelled'),
+  ]);
+  const collected =
+    Math.round((paymentsToday.data ?? []).reduce((sum, p) => sum + Number(p.amount_egp), 0) * 100) / 100;
+
   // A paid invoice wins over a draft one for the same visit.
   const invoiceByQueue = new Map<string, DayRowInvoice>();
   const invoiceByBooking = new Map<string, DayRowInvoice>();
-  let collected = 0;
+  let remainingToday = 0;
   for (const inv of invoicesRes.data ?? []) {
+    const due = Number(inv.patient_pays_egp ?? 0);
+    const paidSoFar = inv.status === 'paid' ? Math.max(due, paid.get(inv.id as string) ?? 0) : (paid.get(inv.id as string) ?? 0);
     const row: DayRowInvoice = {
       id: inv.id as string,
       invoice_number: (inv.invoice_number as string | null) ?? null,
       status: inv.status as string,
-      amount_egp: Number(inv.patient_pays_egp ?? 0),
+      amount_egp: due,
+      paid_egp: paidSoFar,
+      remaining_egp: Math.max(0, Math.round((due - paidSoFar) * 100) / 100),
       payment_method: (inv.payment_method as string | null) ?? null,
     };
-    if (row.status === 'paid') collected += row.amount_egp;
+    if (row.status !== 'draft') remainingToday += row.remaining_egp;
     const put = (map: Map<string, DayRowInvoice>, key: string | null) => {
       if (!key) return;
       const current = map.get(key);
@@ -148,6 +170,7 @@ export async function GET(request: NextRequest) {
         invoiceByQueue.get(q.id as string) ??
         (q.booking_id ? invoiceByBooking.get(q.booking_id as string) : undefined) ??
         null,
+      balance_before_egp: 0,
       prior_no_shows: 0,
       cancelled_by: null,
       cancellation_reason: null,
@@ -176,10 +199,27 @@ export async function GET(request: NextRequest) {
       visit_type_name: null,
       expected_egp: doctorFee,
       invoice: invoiceByBooking.get(b.id as string) ?? null,
+      balance_before_egp: 0,
       prior_no_shows: 0,
       cancelled_by: (b.cancelled_by as string | null) ?? null,
       cancellation_reason: (b.cancellation_reason as string | null) ?? null,
     });
+  }
+
+  // What each of today's patients still owes from other visits. Matched by
+  // phone, since a walk-in often has no patient record.
+  const owedByPhone = new Map<string, Array<{ id: string; remaining: number }>>();
+  for (const inv of open) {
+    if (!inv.phone) continue;
+    const list = owedByPhone.get(inv.phone) ?? [];
+    list.push({ id: inv.id, remaining: inv.remaining_egp });
+    owedByPhone.set(inv.phone, list);
+  }
+  for (const r of rows) {
+    if (!r.patient_phone) continue;
+    const phone = normalizePatientPhone(r.patient_phone) ?? r.patient_phone;
+    const owed = (owedByPhone.get(phone) ?? []).filter((o) => o.id !== r.invoice?.id);
+    r.balance_before_egp = Math.round(owed.reduce((sum, o) => sum + o.remaining, 0) * 100) / 100;
   }
 
   // How often each of today's patients did not show up at this clinic before.
@@ -212,6 +252,7 @@ export async function GET(request: NextRequest) {
       completed: count('completed'),
       cancelled: count('cancelled', 'no_show', 'left', 'skipped'),
       collected_egp: collected,
+      remaining_egp: Math.round(remainingToday * 100) / 100,
       unpaid_completed: rows.filter((r) => r.status === 'completed' && r.invoice?.status !== 'paid').length,
     },
     can: {

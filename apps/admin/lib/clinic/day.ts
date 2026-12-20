@@ -14,7 +14,11 @@ export interface DayRowInvoice {
   id: string;
   invoice_number: string | null;
   status: string;
+  /** What the patient owes on this invoice. */
   amount_egp: number;
+  /** What has been paid on it so far, over one or more payments. */
+  paid_egp: number;
+  remaining_egp: number;
   payment_method: string | null;
 }
 
@@ -38,6 +42,8 @@ export interface DayRow {
   /** What this visit is expected to cost: the visit type's price, else the doctor's fee. */
   expected_egp: number | null;
   invoice: DayRowInvoice | null;
+  /** Left unpaid on this patient's other visits at this clinic (matched by phone). */
+  balance_before_egp: number;
   prior_no_shows: number;
   cancelled_by: string | null;
   cancellation_reason: string | null;
@@ -50,8 +56,11 @@ export interface DaySummary {
   in_progress: number;
   completed: number;
   cancelled: number;
+  /** Money actually taken today for this doctor, part payments included. */
   collected_egp: number;
-  /** Finished visits with no paid invoice yet. */
+  /** Left unpaid on today's invoices. */
+  remaining_egp: number;
+  /** Finished visits not paid in full yet. */
   unpaid_completed: number;
 }
 
