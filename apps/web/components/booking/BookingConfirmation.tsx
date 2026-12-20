@@ -357,6 +357,12 @@ export default function BookingConfirmation(props: BookingConfirmationProps) {
         >
           {t.bookAnother[lang]}
         </button>
+        <a
+          href={`/${lang}/appointments`}
+          className="block w-full text-center text-teal-700 py-2 font-medium hover:text-teal-900 transition-colors"
+        >
+          {lang === 'ar' ? 'مواعيدي — شوف الحجز أو الغيه' : 'My appointments — view or cancel'}
+        </a>
         <button
           onClick={props.onGoHome}
           className="w-full text-gray-500 py-2 font-medium hover:text-gray-700 transition-colors"
