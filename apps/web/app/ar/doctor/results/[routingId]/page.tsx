@@ -1,5 +1,7 @@
 import { createServerClient } from '@triaji/shared/supabase';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { authenticateDoctorToken } from '@/lib/auth/doctor-account';
 
 // ─── Arabic Doctor Results View (Clinical Format) ───────────────────────────
 
@@ -21,6 +23,16 @@ interface Props {
 
 export default async function DoctorResultsPage({ params }: Props) {
   const { routingId } = await params;
+
+  // This view shows the patient's name, phone and results, and the page reads
+  // with the service role — so the caller must be the verified doctor who
+  // ordered the tests. (The patient's own view is /ar/lab/results/[id].)
+  const accessToken = (await cookies()).get('sb-access-token')?.value;
+  const account = accessToken
+    ? await authenticateDoctorToken(accessToken, { requireVerified: true })
+    : null;
+  if (!account) redirect('/ar/doctor/login');
+
   const supabase = createServerClient();
 
   // Fetch routing with all related data
@@ -48,7 +60,7 @@ export default async function DoctorResultsPage({ params }: Props) {
     .eq('id', routingId)
     .single();
 
-  if (!routing) notFound();
+  if (!routing || !account.doctor_id || routing.doctor_id !== account.doctor_id) notFound();
 
   // Fetch result health record
   let resultRecord = null;

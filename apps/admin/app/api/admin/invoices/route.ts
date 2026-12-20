@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireClinicAccess, tenantScope } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
+import { clinicToday } from '@/lib/clinic/today';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,6 +110,8 @@ export async function POST(request: NextRequest) {
       patient_id: patient_id ?? null,
       notes_ar: notes_ar ?? null,
       created_by: admin.id,
+      // Not the column default: CURRENT_DATE is UTC and lags Cairo after midnight
+      invoice_date: clinicToday(),
     })
     .select()
     .single();

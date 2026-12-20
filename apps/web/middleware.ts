@@ -39,6 +39,9 @@ const DOCTOR_PROTECTED_ROUTES = [
   '/ar/doctor/consultation',
   '/ar/doctor/quick-intake',
   '/ar/doctor/settings',
+  // Lab results with patient details; the page also checks it is the ordering doctor
+  '/ar/doctor/results',
+  '/en/doctor/results',
 ];
 
 /** Doctor routes that only need login (any status) */

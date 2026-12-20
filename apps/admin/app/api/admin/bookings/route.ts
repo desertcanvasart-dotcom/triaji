@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { authenticateAdmin, tenantScope } from '@/lib/auth/api-auth';
 import { canTakeBookings } from '@/lib/auth/types';
 import { sendManualBookingConfirmation } from '@triaji/shared/lib/booking/manual-confirmation';
@@ -98,17 +99,19 @@ export async function POST(request: NextRequest) {
   const doctorId: string = body['doctor_id'];
   const slotId: string = body['slot_id'];
   const patientName = (body['patient_name'] ?? '').toString().trim();
-  const patientPhone = (body['patient_phone'] ?? '').toString().trim();
+  const rawPhone = (body['patient_phone'] ?? '').toString().trim();
   const notes = (body['notes'] ?? '').toString().trim() || null;
 
-  if (!doctorId || !slotId || !patientName || !patientPhone) {
+  if (!doctorId || !slotId || !patientName || !rawPhone) {
     return NextResponse.json(
       { error: 'doctor_id, slot_id, patient_name and patient_phone are required.' },
       { status: 400 }
     );
   }
-  if (!/^01[0-9]{9}$/.test(patientPhone)) {
-    return NextResponse.json({ error: 'Enter a valid Egyptian mobile number.' }, { status: 400 });
+  // Same clean-up as the walk-in forms, so one patient is stored one way.
+  const patientPhone = normalizePatientPhone(rawPhone);
+  if (!patientPhone) {
+    return NextResponse.json({ error: 'Enter a valid Egyptian phone number.' }, { status: 400 });
   }
 
   // Verify the doctor is in the admin's scope.

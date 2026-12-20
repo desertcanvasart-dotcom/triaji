@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireClinicAccess, tenantScope } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { sendCalledNotification, sendAlmostNextNotification } from '@/lib/clinic/queue-notifications';
+import { clinicToday } from '@/lib/clinic/today';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'doctor_id is required' }, { status: 400 });
   }
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = clinicToday();
 
   // Find next waiting patient (lowest queue_number with status 'waiting')
   let query = supabase

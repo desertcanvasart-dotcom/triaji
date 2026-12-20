@@ -26,7 +26,6 @@ const C = {
           ]},
           { heading: '\u062e\u062f\u0645\u0627\u062a \u0645\u062a\u0642\u062f\u0645\u0629', items: [
             { icon: '\u{1F468}\u200D\u2695\uFE0F', title: '\u0637\u0628\u064a\u0628\u0643 \u0627\u0644\u0623\u0633\u0627\u0633\u064a', description: 'GP \u0645\u062e\u0635\u0635 \u0648\u0645\u0643\u0627\u0644\u0645\u0627\u062a \u0641\u064a\u062f\u064a\u0648', href: '/ar/patients' },
-            { icon: '\u{1F6A8}', title: '\u0627\u0644\u0628\u062d\u062b \u0639\u0646 \u0633\u0631\u064a\u0631 \u0639\u0646\u0627\u064a\u0629', description: '\u0627\u0644\u0623\u0648\u0644 \u0645\u0646 \u0646\u0648\u0639\u0647 \u0641\u064a \u0645\u0635\u0631', href: '/ar/icu', badge: '\u0627\u0644\u0623\u0648\u0644 \u0641\u064a \u0645\u0635\u0631', badgeColor: 'red' },
             { icon: '\u{1F476}', title: '\u0645\u0644\u0641\u0627\u062a \u0627\u0644\u0623\u0637\u0641\u0627\u0644', description: '\u0646\u0645\u0648\u060c \u062a\u0637\u0639\u064a\u0645\u0627\u062a\u060c \u0648\u0645\u0631\u0627\u062d\u0644 \u062a\u0637\u0648\u0631', href: '/ar/patients' },
             { icon: '\u{1F916}', title: '\u062f\u0643\u062a\u0648\u0631 \u062a\u0631\u064a\u0648 \u064a\u0633\u0623\u0644\u0643', description: '\u0645\u0633\u0627\u0639\u062f\u0643 \u0627\u0644\u0635\u062d\u064a \u0627\u0644\u0634\u062e\u0635\u064a \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a', href: '/ar/health-assistant', badge: '\u062c\u062f\u064a\u062f', badgeColor: 'teal' },
           ]},
@@ -67,7 +66,7 @@ const C = {
         ctaNote: '\u0645\u062c\u0627\u0646\u064a \u0644\u0644\u062a\u0633\u062c\u064a\u0644 \u2014 \u0646\u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0627\u0643 \u062e\u0644\u0627\u0644 24 \u0633\u0627\u0639\u0629',
       } as MegaMenu,
     ],
-    simpleLinks: [{ label: '\u0645\u0646 \u0646\u062d\u0646', href: '/ar/about' }],
+    simpleLinks: [{ label: '\u0645\u0646 \u0646\u062d\u0646', href: '/ar/about' }, { label: '\u0645\u0631\u0643\u0632 \u0627\u0644\u0645\u0633\u0627\u0639\u062f\u0629', href: '/ar/docs' }],
     auth: { doctorLogin: { label: '\u062f\u062e\u0648\u0644 \u0627\u0644\u0623\u0637\u0628\u0627\u0621', href: '/ar/doctor/login' }, login: { label: '\u062f\u062e\u0648\u0644', href: '/ar/login' }, signup: { label: '\u0627\u0628\u062f\u0623 \u0627\u0644\u0622\u0646', href: '/ar/chat' } },
     learnMore: '\u0627\u0639\u0631\u0641 \u0623\u0643\u062a\u0631',
   },
@@ -86,7 +85,6 @@ const C = {
           ]},
           { heading: 'Advanced Services', items: [
             { icon: '\u{1F468}\u200D\u2695\uFE0F', title: 'Your Primary Doctor', description: 'Dedicated GP and video calls', href: '/en/patients' },
-            { icon: '\u{1F6A8}', title: 'ICU Bed Finder', description: 'First of its kind in Egypt', href: '/en/icu', badge: 'First in Egypt', badgeColor: 'red' },
             { icon: '\u{1F476}', title: 'Paediatric Profiles', description: 'Growth, vaccines, and milestones', href: '/en/patients' },
             { icon: '\u{1F916}', title: 'Ask DoctorTrio', description: 'Your personal AI health companion', href: '/en/health-assistant', badge: 'New', badgeColor: 'teal' },
           ]},
@@ -127,7 +125,7 @@ const C = {
         ctaNote: 'Free to register \u2014 we contact you within 24 hours',
       } as MegaMenu,
     ],
-    simpleLinks: [{ label: 'About Us', href: '/en/about' }],
+    simpleLinks: [{ label: 'About Us', href: '/en/about' }, { label: 'Help Centre', href: '/en/docs' }],
     auth: { doctorLogin: { label: 'Doctor Login', href: '/en/doctor/login' }, login: { label: 'Sign In', href: '/en/login' }, signup: { label: 'Get Started', href: '/en/chat' } },
     learnMore: 'Learn more',
   },

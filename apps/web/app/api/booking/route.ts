@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createBooking, createBookingPaymentPending, SlotTakenError, SlotNotFoundError } from '@/lib/booking/engine';
+import { allowBookingAttempt } from '@/lib/booking/throttle';
 
 interface BookingRequestBody {
   sessionId: string;
@@ -45,6 +46,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'من فضلك أدخل اسمك بالكامل' },
         { status: 400 }
+      );
+    }
+
+    // Guests book here (chat flow and the embeddable widget), so there is no
+    // sign-in to lean on: throttle per IP and per phone instead.
+    const cleanedPhone = phoneNumber.replace(/[\s\-()]/g, '');
+    if (!(await allowBookingAttempt('triage-book', request, cleanedPhone))) {
+      return NextResponse.json(
+        { error: 'محاولات كتير، استنى شوية وحاول تاني' },
+        { status: 429 }
       );
     }
 

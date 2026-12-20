@@ -130,6 +130,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // A patient may only route their own prescription.
+    if (authenticatedAs === 'patient' && healthRecord.patient_id !== authenticatedId) {
+      return NextResponse.json(
+        { error: 'Health record not found' },
+        { status: 404 }
+      );
+    }
+
     const recordPatient = healthRecord.patient as unknown as
       { name_ar: string | null; phone_number: string | null } | null;
 

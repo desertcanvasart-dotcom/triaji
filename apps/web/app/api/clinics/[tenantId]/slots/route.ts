@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { fetchTimeOff, isSlotBlocked } from '@/lib/time-off';
 import { allowsSlotBooking, doctorBelongsToClinic, loadClinic } from '@/lib/clinic/public-clinic';
-import { DEFAULT_SLOT_DURATION_MIN } from '@/lib/slots';
+import { DEFAULT_SLOT_DURATION_MIN, floatingNow } from '@/lib/slots';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +27,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'الطبيب غير موجود في العيادة دي' }, { status: 404 });
   }
 
-  const now = new Date();
+  // slot_datetime is a floating clinic wall clock, so "now" must be too —
+  // a real UTC now would still offer slots that passed 2–3 hours ago.
+  const now = floatingNow();
   const until = new Date(now.getTime() + days * 86_400_000);
 
   const { data, error } = await supabase

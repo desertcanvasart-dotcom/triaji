@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireClinicAccess, tenantScope } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
+import { clinicDaysAgo, clinicToday } from '@/lib/clinic/today';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,18 +19,13 @@ export async function GET(request: NextRequest) {
   const period = searchParams.get('period') ?? 'today';
 
   // Determine date range
-  const now = new Date();
-  const today = now.toISOString().split('T')[0];
+  const today = clinicToday();
   let dateFrom = today;
 
   if (period === 'week') {
-    const weekAgo = new Date(now);
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    dateFrom = weekAgo.toISOString().split('T')[0];
+    dateFrom = clinicDaysAgo(7);
   } else if (period === 'month') {
-    const monthAgo = new Date(now);
-    monthAgo.setMonth(monthAgo.getMonth() - 1);
-    dateFrom = monthAgo.toISOString().split('T')[0];
+    dateFrom = clinicDaysAgo(30);
   }
 
   // Queue stats (queue_date rides along for the daily breakdown below,
@@ -51,10 +47,21 @@ export async function GET(request: NextRequest) {
 
   if (tenant) revenueQuery = revenueQuery.eq('tenant_id', tenant);
 
+  // Money taken in the period, payment by payment (part payments included).
+  let paymentsQuery = supabase
+    .from('clinic_invoice_payments')
+    .select('amount_egp, clinic_invoices!inner(status)')
+    .gte('payment_date', dateFrom)
+    .lte('payment_date', today)
+    .neq('clinic_invoices.status', 'cancelled');
+
+  if (tenant) paymentsQuery = paymentsQuery.eq('tenant_id', tenant);
+
   // Independent — run in parallel.
-  const [{ data: queueData }, { data: invoiceData }] = await Promise.all([
+  const [{ data: queueData }, { data: invoiceData }, { data: paymentData }] = await Promise.all([
     queueQuery,
     revenueQuery,
+    paymentsQuery,
   ]);
   const entries = queueData ?? [];
 
@@ -72,9 +79,7 @@ export async function GET(request: NextRequest) {
 
   const invoices = invoiceData ?? [];
 
-  const totalRevenue = invoices
-    .filter((i) => i.status === 'paid')
-    .reduce((sum, i) => sum + Number(i.patient_pays_egp), 0);
+  const totalRevenue = (paymentData ?? []).reduce((sum, p) => sum + Number(p.amount_egp), 0);
 
   const totalInvoices = invoices.length;
 

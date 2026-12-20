@@ -151,6 +151,11 @@ export default function DoctorLandingPage() {
       {/* Footer */}
       <footer className="py-8 px-4 bg-navy-500">
         <p className="text-center text-sm text-gray-300">
+          <Link href="/ar/docs/doctor" className="underline underline-offset-4 hover:text-white transition-colors">
+            دليل استخدام بوابة الطبيب
+          </Link>
+        </p>
+        <p className="mt-3 text-center text-sm text-gray-300">
           © 2026 دكتور تريو — جميع الحقوق محفوظة
         </p>
       </footer>

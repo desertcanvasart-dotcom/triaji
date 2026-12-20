@@ -27,6 +27,12 @@ const CLINIC_NAV_ITEMS: ClinicNavItem[] = [
     roles: ['clinic_owner', 'platform_admin'],
   },
   {
+    label: 'يوم العيادة',
+    href: '/clinic/day',
+    icon: '🗓️',
+    roles: ['clinic_owner', 'clinic_receptionist', 'clinic_billing', 'platform_admin'],
+  },
+  {
     label: 'الاستقبال',
     href: '/clinic/reception',
     icon: '👥',

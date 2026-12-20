@@ -3,6 +3,8 @@ import { createAdminClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { canTakeBookings } from '@/lib/auth/types';
 import NewAppointmentButton from '@/components/clinic/NewAppointmentButton';
+import AppointmentActions from '@/components/clinic/AppointmentActions';
+import { CANCELLED_BY_LABEL, cancelReasonLabel, type CancelledBy } from '@triaji/shared/constants/cancellation';
 
 export default async function AppointmentsPage() {
   const admin = await requireAdmin();
@@ -33,7 +35,7 @@ export default async function AppointmentsPage() {
   // (joined via patient_id), not on `bookings` — embed and flatten.
   const { data: rawBookings } = await supabase
     .from('bookings')
-    .select('id, doctor_id, appointment_datetime, status, patients:patient_id(name_ar, phone_number)')
+    .select('id, doctor_id, patient_id, appointment_datetime, status, cancelled_by, cancellation_reason, patients:patient_id(name_ar, phone_number)')
     .eq('tenant_id', tenantId)
     .gte('appointment_datetime', `${today}T00:00:00`)
     .lte('appointment_datetime', `${today}T23:59:59`)
@@ -49,6 +51,9 @@ export default async function AppointmentsPage() {
       doctor_id: b.doctor_id,
       appointment_datetime: b.appointment_datetime,
       status: b.status,
+      patient_id: b.patient_id as string,
+      cancelled_by: (b.cancelled_by as string | null) ?? null,
+      cancellation_reason: (b.cancellation_reason as string | null) ?? null,
       patient_name: p?.name_ar ?? null,
       patient_phone: p?.phone_number ?? null,
     };
@@ -90,6 +95,22 @@ export default async function AppointmentsPage() {
       booked_by: b.booked_by_role ? ((b.booked_by_name as string | null) ?? 'العيادة') : null,
     };
   });
+
+  // How many times each of today's patients did not show up at this clinic before.
+  const noShowCounts = new Map<string, number>();
+  const todayPatientIds = [...new Set(todayBookings.map((b) => b.patient_id).filter(Boolean))];
+  if (todayPatientIds.length > 0) {
+    const { data: noShows } = await supabase
+      .from('bookings')
+      .select('patient_id')
+      .eq('tenant_id', tenantId)
+      .eq('status', 'no_show')
+      .in('patient_id', todayPatientIds);
+    for (const row of noShows ?? []) {
+      const id = row.patient_id as string;
+      noShowCounts.set(id, (noShowCounts.get(id) ?? 0) + 1);
+    }
+  }
 
   const bookingsByDoctor = new Map<string, typeof todayBookings>();
   for (const b of todayBookings ?? []) {
@@ -144,7 +165,7 @@ export default async function AppointmentsPage() {
                   <div className="divide-y divide-gray-100">
                     {bookings.map((booking) => {
                       const time = new Date(booking.appointment_datetime as string)
-                        .toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                        .toLocaleTimeString('ar-EG', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
                       const statusMap: Record<string, { label: string; className: string }> = {
                         pending: { label: 'قادم', className: 'bg-yellow-100 text-yellow-700' },
                         confirmed: { label: 'مؤكد', className: 'bg-blue-100 text-blue-700' },
@@ -169,11 +190,32 @@ export default async function AppointmentsPage() {
                                   {booking.patient_phone}
                                 </p>
                               )}
+                              {(noShowCounts.get(booking.patient_id) ?? 0) > 0 && (
+                                <p className="text-xs text-red-600">
+                                  ⚠ مرات عدم الحضور قبل كده: {noShowCounts.get(booking.patient_id)}
+                                </p>
+                              )}
                             </div>
                           </div>
-                          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${badge.className}`}>
-                            {badge.label}
-                          </span>
+                          <div className="flex flex-col items-end gap-1.5">
+                            <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${badge.className}`}>
+                              {badge.label}
+                            </span>
+                            {booking.status === 'cancelled' && (booking.cancelled_by || booking.cancellation_reason) && (
+                              <span className="text-xs text-gray-500">
+                                {booking.cancelled_by && booking.cancelled_by in CANCELLED_BY_LABEL
+                                  ? `من ${CANCELLED_BY_LABEL[booking.cancelled_by as CancelledBy].ar}`
+                                  : ''}
+                                {booking.cancelled_by && booking.cancellation_reason ? ' — ' : ''}
+                                {cancelReasonLabel(booking.cancellation_reason, 'ar')}
+                              </span>
+                            )}
+                            <AppointmentActions
+                              bookingId={booking.id as string}
+                              status={booking.status as string}
+                              appointmentDatetime={booking.appointment_datetime as string}
+                            />
+                          </div>
                         </div>
                       );
                     })}

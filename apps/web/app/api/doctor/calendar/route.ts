@@ -26,6 +26,8 @@ export interface CalendarBooking {
   status: BookingStatus;
   patient_name: string | null;
   appointment_type: 'in_person' | 'telehealth';
+  cancelled_by: string | null;
+  cancellation_reason: string | null;
 }
 
 export interface CalendarDay {
@@ -87,7 +89,7 @@ export async function GET(request: NextRequest) {
         .order('slot_datetime', { ascending: true }),
       supabase
         .from('bookings')
-        .select('id, appointment_datetime, appointment_type, status, patients(name_ar)')
+        .select('id, appointment_datetime, appointment_type, status, cancelled_by, cancellation_reason, patients(name_ar)')
         .eq('doctor_id', doctorId)
         .gte('appointment_datetime', fromIso)
         .lt('appointment_datetime', toIso)
@@ -128,6 +130,8 @@ export async function GET(request: NextRequest) {
       id: string;
       appointment_datetime: string;
       appointment_type: 'in_person' | 'telehealth' | null;
+      cancelled_by: string | null;
+      cancellation_reason: string | null;
       status: BookingStatus;
       patients: PatientEmbed | PatientEmbed[] | null;
     }[];
@@ -140,6 +144,8 @@ export async function GET(request: NextRequest) {
         status: b.status,
         patient_name: first(b.patients)?.name_ar ?? null,
         appointment_type: b.appointment_type ?? 'in_person',
+        cancelled_by: b.cancelled_by ?? null,
+        cancellation_reason: b.cancellation_reason ?? null,
       });
     }
 

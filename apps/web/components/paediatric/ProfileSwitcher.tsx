@@ -7,6 +7,8 @@ import type { ChildProfile } from '@triaji/shared/types/paediatric';
 
 interface ProfileSwitcherProps {
   lang: Lang;
+  /** Told which profile is active: a child's patient id, or null for the guardian. */
+  onChange?: (childId: string | null) => void;
 }
 
 function formatAge(ageMonths: number, lang: Lang): string {
@@ -17,7 +19,7 @@ function formatAge(ageMonths: number, lang: Lang): string {
   return `${years} ${t('paediatric.years', lang)}`;
 }
 
-export default function ProfileSwitcher({ lang }: ProfileSwitcherProps) {
+export default function ProfileSwitcher({ lang, onChange }: ProfileSwitcherProps) {
   const router = useRouter();
   const [children, setChildren] = useState<ChildProfile[]>([]);
   const [activeChildId, setActiveChildId] = useState<string | null>(null);
@@ -31,26 +33,36 @@ export default function ProfileSwitcher({ lang }: ProfileSwitcherProps) {
       if (key && val) acc[key] = val;
       return acc;
     }, {} as Record<string, string>);
-    setActiveChildId(cookies['active_child_id'] ?? null);
+    const saved = cookies['active_child_id'] ?? null;
+    setActiveChildId(saved);
 
     fetch('/api/patient/children')
       .then((res) => res.json())
       .then((data) => {
-        setChildren(data.children ?? []);
+        const list: ChildProfile[] = data.children ?? [];
+        setChildren(list);
+        // A saved child that is not (or no longer) this guardian's: fall back to the guardian.
+        if (saved && !list.some((c) => c.patientId === saved)) {
+          document.cookie = 'active_child_id=; path=/; max-age=0';
+          setActiveChildId(null);
+          onChange?.(null);
+        }
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [onChange]);
 
   const handleSelectSelf = () => {
     document.cookie = 'active_child_id=; path=/; max-age=0';
     setActiveChildId(null);
+    onChange?.(null);
     router.refresh();
   };
 
   const handleSelectChild = (childId: string) => {
     document.cookie = `active_child_id=${childId}; path=/; max-age=${60 * 60 * 24 * 365}`;
     setActiveChildId(childId);
+    onChange?.(childId);
     router.refresh();
   };
 
@@ -104,9 +116,8 @@ export default function ProfileSwitcher({ lang }: ProfileSwitcherProps) {
       <button
         onClick={handleAddChild}
         className="shrink-0 rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-teal-600 hover:bg-teal-50 transition-colors"
-        aria-label={t('paediatric.addChild', lang)}
       >
-        +
+        + {t('paediatric.addChild', lang)}
       </button>
     </div>
   );

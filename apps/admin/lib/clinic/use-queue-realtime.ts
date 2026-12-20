@@ -1,18 +1,27 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
-import { getSupabaseBrowser } from '../supabase/browser';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import type { QueueEntry } from '@triaji/shared/types';
 
 interface UseQueueRealtimeReturn {
   entries: QueueEntry[];
   loading: boolean;
   error: string | null;
+  /** Re-fetch now (call after an action that changes the queue). */
+  refresh: () => Promise<void>;
 }
 
+/** How often the queue is re-fetched while the page is visible. */
+const POLL_MS = 5000;
+
 /**
- * React hook that subscribes to real-time queue changes via Supabase Realtime.
- * Fetches today's queue for a given tenant + doctor and keeps it in sync.
+ * React hook that keeps today's queue for a doctor in sync.
+ *
+ * Reads through GET /api/admin/queue rather than querying `clinic_queue` from
+ * the browser: the table is service-role only under RLS (migration 033), so a
+ * signed-in clinic user's direct query — and a Realtime subscription — returns
+ * nothing. The route authenticates the user and scopes to their tenant, and it
+ * picks the same "today" the POST route files new entries under.
  */
 export function useQueueRealtime(
   tenantId: string,
@@ -21,61 +30,58 @@ export function useQueueRealtime(
   const [entries, setEntries] = useState<QueueEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const today = new Date().toISOString().split('T')[0];
+  // Ignore a response that arrives after the doctor tab changed
+  const requestRef = useRef(0);
 
   const fetchQueue = useCallback(async () => {
+    if (!doctorId) {
+      setEntries([]);
+      setLoading(false);
+      return;
+    }
+    const requestId = ++requestRef.current;
     try {
-      const supabase = getSupabaseBrowser();
-      const { data, error: fetchError } = await supabase
-        .from('clinic_queue')
-        .select('*')
-        .eq('tenant_id', tenantId)
-        .eq('doctor_id', doctorId)
-        .eq('queue_date', today)
-        .order('queue_number', { ascending: true });
+      const res = await fetch(
+        `/api/admin/queue?doctor_id=${encodeURIComponent(doctorId)}`,
+        { cache: 'no-store' }
+      );
+      const data = await res.json().catch(() => ({}));
+      if (requestId !== requestRef.current) return;
 
-      if (fetchError) {
-        setError(fetchError.message);
+      if (!res.ok) {
+        setError(data.error || 'Failed to fetch queue');
         return;
       }
 
-      setEntries((data as QueueEntry[]) ?? []);
+      setEntries((data.entries as QueueEntry[]) ?? []);
       setError(null);
     } catch (err) {
+      if (requestId !== requestRef.current) return;
       setError(err instanceof Error ? err.message : 'Failed to fetch queue');
     } finally {
-      setLoading(false);
+      if (requestId === requestRef.current) setLoading(false);
     }
-  }, [tenantId, doctorId, today]);
+    // tenantId is part of the key so a tenant switch re-fetches
+  }, [tenantId, doctorId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    // Initial fetch
+    setLoading(true);
+    setEntries([]);
     fetchQueue();
 
-    // Subscribe to real-time changes
-    const supabase = getSupabaseBrowser();
-    const channel = supabase
-      .channel(`queue:${tenantId}:${doctorId}:${today}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'clinic_queue',
-          filter: `tenant_id=eq.${tenantId}`,
-        },
-        () => {
-          // Re-fetch the full queue on any change (simpler than incremental updates)
-          fetchQueue();
-        }
-      )
-      .subscribe();
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') fetchQueue();
+    }, POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') fetchQueue();
+    };
+    document.addEventListener('visibilitychange', onVisible);
 
     return () => {
-      supabase.removeChannel(channel);
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [tenantId, doctorId, today, fetchQueue]);
+  }, [fetchQueue]);
 
-  return { entries, loading, error };
+  return { entries, loading, error, refresh: fetchQueue };
 }

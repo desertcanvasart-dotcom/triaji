@@ -1,5 +1,7 @@
 'use client';
 
+import { clinicNowFloating } from '@/lib/clinic/today';
+import { CLINIC_CANCEL_REASONS, cancelReasonLabel } from '@triaji/shared/constants/cancellation';
 import { useState, useEffect, useCallback } from 'react';
 import { showToast } from '@/components/ui/Toast';
 import { TableSkeleton } from '@/components/ui/LoadingSkeleton';
@@ -15,6 +17,10 @@ interface BookingRow {
   patient_phone: string;
   appointment_datetime: string;
   status: string;
+  patient_id?: string;
+  cancelled_by?: string | null;
+  cancellation_reason?: string | null;
+  cancellation_note?: string | null;
   created_at: string;
   confirmation_channel: string | null;
   booked_by_role: string | null;
@@ -51,6 +57,10 @@ export default function BookingsPage() {
   const [selectedBooking, setSelectedBooking] = useState<BookingRow | null>(null);
   const [actionBooking, setActionBooking] = useState<{ booking: BookingRow; action: string } | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [cancelNote, setCancelNote] = useState('');
+  // Past no-shows per patient at this clinic, shown next to the name.
+  const [noShowCounts, setNoShowCounts] = useState<Record<string, number>>({});
   const [showNewBooking, setShowNewBooking] = useState(false);
 
   const fetchBookings = useCallback(async () => {
@@ -71,6 +81,17 @@ export default function BookingsPage() {
         return;
       }
       setBookings(data.bookings ?? []);
+      const patientIds = [...new Set(((data.bookings ?? []) as BookingRow[]).map((b) => b.patient_id).filter(Boolean))];
+      if (patientIds.length > 0) {
+        fetch('/api/admin/bookings/no-show-counts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ patient_ids: patientIds }),
+        })
+          .then((r) => (r.ok ? r.json() : { counts: {} }))
+          .then((j) => setNoShowCounts(j.counts ?? {}))
+          .catch(() => undefined);
+      }
       setTotal(data.total ?? 0);
     } catch {
       setLoadError('Could not reach the server.');
@@ -90,7 +111,11 @@ export default function BookingsPage() {
     const res = await fetch(`/api/admin/bookings/${bookingId}/status`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: newStatus }),
+      body: JSON.stringify(
+        newStatus === 'cancelled'
+          ? { status: newStatus, reason: cancelReason, note: cancelNote }
+          : { status: newStatus },
+      ),
     });
     if (res.ok) {
       showToast(`Booking ${newStatus}.`, 'success');
@@ -159,7 +184,8 @@ export default function BookingsPage() {
                 </thead>
                 <tbody>
                   {bookings.map((b) => {
-                    const isPast = new Date(b.appointment_datetime) < new Date();
+                    // Appointment times are a floating clinic wall clock, not browser-local.
+                    const isPast = new Date(b.appointment_datetime) < clinicNowFloating();
                     const canCancel = !isPast && (b.status === 'pending' || b.status === 'confirmed');
                     const canComplete = isPast && b.status === 'confirmed';
                     const canNoShow = isPast && b.status === 'confirmed';
@@ -172,6 +198,11 @@ export default function BookingsPage() {
                       >
                         <td className="px-6 py-4 text-sm">
                           {b.patient_name ?? maskPhone(b.patient_phone)}
+                          {b.patient_id && (noShowCounts[b.patient_id] ?? 0) > 0 && (
+                            <span className="block text-xs text-red-600" title="Times this patient did not show up at this clinic">
+                              ⚠ {noShowCounts[b.patient_id]} no-show{noShowCounts[b.patient_id] === 1 ? '' : 's'}
+                            </span>
+                          )}
                         </td>
                         <td className="px-6 py-4 text-sm" dir="rtl">
                           {b.doctors?.name_ar}
@@ -189,6 +220,13 @@ export default function BookingsPage() {
                           <span className={`badge ${STATUS_COLORS[b.status] ?? 'badge-gray'}`}>
                             {b.status}
                           </span>
+                          {b.status === 'cancelled' && (b.cancelled_by || b.cancellation_reason) && (
+                            <span className="block mt-1 text-xs text-gray-500" title={b.cancellation_note ?? undefined}>
+                              {b.cancelled_by ? `by ${b.cancelled_by}` : ''}
+                              {b.cancelled_by && b.cancellation_reason ? ' — ' : ''}
+                              {cancelReasonLabel(b.cancellation_reason, 'en')}
+                            </span>
+                          )}
                         </td>
                         <td className="px-6 py-4 text-sm text-gray-500">
                           {new Date(b.created_at).toLocaleDateString('en-US', {
@@ -205,7 +243,11 @@ export default function BookingsPage() {
                           <div className="flex gap-2">
                             {canCancel && (
                               <button
-                                onClick={() => setActionBooking({ booking: b, action: 'cancelled' })}
+                                onClick={() => {
+                                  setCancelReason('');
+                                  setCancelNote('');
+                                  setActionBooking({ booking: b, action: 'cancelled' });
+                                }}
                                 className="text-red-600 hover:text-red-800 text-xs font-medium"
                               >
                                 Cancel
@@ -353,7 +395,37 @@ export default function BookingsPage() {
         }
         danger={actionBooking?.action === 'cancelled'}
         loading={actionLoading}
-      />
+        confirmDisabled={actionBooking?.action === 'cancelled' && !cancelReason}
+      >
+        {actionBooking?.action === 'cancelled' && (
+          <div className="space-y-3">
+            <div>
+              <label htmlFor="cancel-reason" className="block text-sm font-medium text-gray-700 mb-1">
+                Reason <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="cancel-reason"
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                className="input-field w-full"
+              >
+                <option value="">Choose a reason…</option>
+                {CLINIC_CANCEL_REASONS.map((r) => (
+                  <option key={r.code} value={r.code}>{r.en}</option>
+                ))}
+              </select>
+            </div>
+            <textarea
+              value={cancelNote}
+              onChange={(e) => setCancelNote(e.target.value)}
+              placeholder="Note (optional)"
+              maxLength={300}
+              rows={2}
+              className="input-field w-full"
+            />
+          </div>
+        )}
+      </ConfirmDialog>
 
       <NewBookingModal
         open={showNewBooking}

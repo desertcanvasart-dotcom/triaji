@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
 import InvoiceForm from './InvoiceForm';
+import { clinicToday } from '@/lib/clinic/today';
+import { BILLING_CHANGED_EVENT } from '@/components/clinic/PaymentStatsPanel';
 
 interface Doctor {
   id: string;
@@ -50,9 +52,9 @@ function formatDate(dateStr: string) {
   });
 }
 
-function todayISO() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Tells the payment cards above (a sibling component) to reload their totals. */
+function notifyBillingChanged() {
+  window.dispatchEvent(new Event(BILLING_CHANGED_EVENT));
 }
 
 export default function BillingView({
@@ -62,12 +64,14 @@ export default function BillingView({
   tenantId: string;
   doctors: Doctor[];
 }) {
-  const [selectedDate, setSelectedDate] = useState(todayISO());
+  const [selectedDate, setSelectedDate] = useState(clinicToday());
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [summary, setSummary] = useState<DailySummary | null>(null);
   const [showSummary, setShowSummary] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [collectingId, setCollectingId] = useState<string | null>(null);
+  const [collectError, setCollectError] = useState<string | null>(null);
 
   const getHeaders = useCallback(async (): Promise<Record<string, string>> => {
     const supabase = getSupabaseBrowser();
@@ -126,19 +130,27 @@ export default function BillingView({
   }, [fetchInvoices, fetchSummary]);
 
   async function markAsPaid(invoiceId: string) {
+    setCollectingId(invoiceId);
+    setCollectError(null);
     try {
       const headers = await getHeaders();
+      // The invoice route updates with PUT (it has no PATCH handler)
       const res = await fetch(`/api/admin/invoices/${invoiceId}`, {
-        method: 'PATCH',
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...headers },
         body: JSON.stringify({ status: 'paid' }),
       });
-      if (res.ok) {
-        fetchInvoices();
-        fetchSummary();
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'تعذّر تسجيل التحصيل');
       }
-    } catch {
-      // Silently fail
+      fetchInvoices();
+      fetchSummary();
+      notifyBillingChanged();
+    } catch (err) {
+      setCollectError(err instanceof Error ? err.message : 'تعذّر تسجيل التحصيل');
+    } finally {
+      setCollectingId(null);
     }
   }
 
@@ -179,10 +191,17 @@ export default function BillingView({
                 setShowForm(false);
                 fetchInvoices();
                 fetchSummary();
+                notifyBillingChanged();
               }}
               onCancel={() => setShowForm(false)}
             />
           </div>
+        </div>
+      )}
+
+      {collectError && (
+        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">
+          {collectError}
         </div>
       )}
 
@@ -243,9 +262,10 @@ export default function BillingView({
                             <button
                               type="button"
                               onClick={() => markAsPaid(inv.id)}
-                              className="text-green-600 hover:text-green-700 text-xs font-medium"
+                              disabled={collectingId === inv.id}
+                              className="text-green-600 hover:text-green-700 text-xs font-medium disabled:opacity-50"
                             >
-                              تحصيل
+                              {collectingId === inv.id ? '...' : 'تحصيل'}
                             </button>
                           )}
                         </div>

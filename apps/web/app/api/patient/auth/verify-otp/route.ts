@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyOTP } from '@/lib/auth/otp-store';
+import { resolveLoginPatient } from '@/lib/auth/patient-identity';
 import { createServerClient } from '@triaji/shared/supabase';
 import { createPatientToken } from '@/lib/auth/patient-token';
 
@@ -22,11 +23,9 @@ export async function POST(request: NextRequest) {
 
   // Find or create patient
   const supabase = createServerClient();
-  let { data: patient } = await supabase
-    .from('patients')
-    .select('id, name_ar')
-    .eq('phone_number', phone)
-    .single();
+  // Not a plain .single(): a phone can own several rows (clinic visits, guest
+  // bookings, children), and that would create a fresh empty account each login.
+  let patient: { id: string; name_ar: string | null } | null = await resolveLoginPatient(supabase, phone);
 
   if (!patient) {
     const { data: newPatient, error } = await supabase

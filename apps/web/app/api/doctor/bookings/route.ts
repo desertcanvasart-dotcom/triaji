@@ -1,3 +1,4 @@
+import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { createDirectBooking, SlotNotFoundError, SlotTakenError } from '@/lib/booking/engine';
@@ -18,7 +19,6 @@ export const dynamic = 'force-dynamic';
  * POST → { slot_id, patient_name, patient_phone, notes?, locale? }
  */
 
-const PHONE_RE = /^(010|011|012|015)\d{8}$/;
 /** How far ahead the slot picker looks. */
 const LOOKAHEAD_DAYS = 60;
 
@@ -116,13 +116,15 @@ export async function POST(request: NextRequest) {
 
     const slotId = typeof body.slot_id === 'string' ? body.slot_id : '';
     const name = typeof body.patient_name === 'string' ? body.patient_name.trim() : '';
-    const phone = typeof body.patient_phone === 'string' ? body.patient_phone.replace(/[\s\-()]/g, '') : '';
+    const rawPhone = typeof body.patient_phone === 'string' ? body.patient_phone.trim() : '';
     const notes = typeof body.notes === 'string' ? body.notes.trim() : '';
 
-    if (!slotId || !name || !phone) {
+    if (!slotId || !name || !rawPhone) {
       return NextResponse.json({ error: T.missing[locale] }, { status: 400 });
     }
-    if (!PHONE_RE.test(phone)) {
+    // Same clean-up as the walk-in forms, so one patient is stored one way.
+    const phone = normalizePatientPhone(rawPhone);
+    if (!phone) {
       return NextResponse.json({ error: T.phone[locale] }, { status: 400 });
     }
     if (name.length < 2 || name.length > 100) {

@@ -1,5 +1,6 @@
 'use client';
 
+import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { showToast } from '@/components/ui/Toast';
 
@@ -96,6 +97,14 @@ export default function FastAddForm({ doctorId, tenantId, onAdded }: FastAddForm
       return;
     }
 
+    // The phone is what tells two patients with the same name apart.
+    const cleanPhone = normalizePatientPhone(phone);
+    if (!cleanPhone) {
+      showToast('اكتب رقم هاتف صحيح للمريض (مثال: 01012345678)', 'error');
+      phoneRef.current?.focus();
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await fetch('/api/admin/queue', {
@@ -104,7 +113,7 @@ export default function FastAddForm({ doctorId, tenantId, onAdded }: FastAddForm
         body: JSON.stringify({
           doctor_id: doctorId,
           patient_name_ar: trimmedName,
-          patient_phone: phone.trim() || null,
+          patient_phone: cleanPhone,
           chief_complaint_ar: chiefComplaint.trim() || null,
         }),
       });
@@ -141,8 +150,7 @@ export default function FastAddForm({ doctorId, tenantId, onAdded }: FastAddForm
       {/* Phone */}
       <div>
         <label htmlFor="fast-phone" className="block text-sm font-medium text-gray-700 mb-1">
-          رقم الهاتف
-          <span className="text-gray-400 text-xs mr-1">(اختياري)</span>
+          رقم الهاتف <span className="text-red-500">*</span>
         </label>
         <div className="relative">
           <input
@@ -151,6 +159,7 @@ export default function FastAddForm({ doctorId, tenantId, onAdded }: FastAddForm
             type="tel"
             dir="ltr"
             placeholder="01xxxxxxxxx"
+            required
             value={phone}
             onChange={(e) => handlePhoneChange(e.target.value)}
             className="w-full h-12 px-4 rounded-lg border border-gray-300 text-base focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-colors"
@@ -206,7 +215,7 @@ export default function FastAddForm({ doctorId, tenantId, onAdded }: FastAddForm
       {/* Submit */}
       <button
         type="submit"
-        disabled={submitting || !patientName.trim()}
+        disabled={submitting || !patientName.trim() || !phone.trim()}
         className="w-full h-14 rounded-lg bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-lg font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {submitting ? 'جارٍ الإضافة...' : 'إضافة للطابور ➕'}

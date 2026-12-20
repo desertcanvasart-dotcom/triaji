@@ -5,6 +5,31 @@ const PUBLIC_PATHS = ['/login', '/set-password', '/forgot-password', '/api/admin
 
 const CLINIC_ROLES = ['clinic_owner', 'clinic_receptionist', 'clinic_billing', 'clinic_doctor'];
 
+// Which clinic roles may open each clinic page and the APIs behind it. Mirrors
+// the menu in components/layout/ClinicSidebar.tsx, so a page hidden from a
+// role's menu cannot be opened by typing its address either. First match wins.
+const CLINIC_PATH_ROLES: Array<[prefix: string, roles: string[]]> = [
+  ['/clinic/dashboard', ['clinic_owner']],
+  ['/clinic/settings', ['clinic_owner']],
+  ['/api/admin/clinic', ['clinic_owner']],
+  // Day view: queue, appointments and money on one screen. What each role may
+  // do on it is decided per action (see lib/clinic/day.ts and the routes it calls).
+  ['/clinic/day', ['clinic_owner', 'clinic_receptionist', 'clinic_billing']],
+  ['/api/admin/day', ['clinic_owner', 'clinic_receptionist', 'clinic_billing']],
+  ['/clinic/reception', ['clinic_owner', 'clinic_receptionist', 'clinic_doctor']],
+  ['/api/admin/queue', ['clinic_owner', 'clinic_receptionist', 'clinic_doctor']],
+  ['/clinic/appointments', ['clinic_owner', 'clinic_receptionist']],
+  ['/clinic/billing', ['clinic_owner', 'clinic_billing']],
+  ['/api/admin/invoices', ['clinic_owner', 'clinic_billing']],
+];
+
+const CLINIC_HOME: Record<string, string> = {
+  clinic_owner: '/clinic/dashboard',
+  clinic_receptionist: '/clinic/reception',
+  clinic_billing: '/clinic/billing',
+  clinic_doctor: '/clinic/reception',
+};
+
 const LAB_ROLES = ['lab_owner', 'lab_receptionist', 'lab_technician', 'lab_billing'];
 
 const PHARMACY_ROLES = ['pharmacy_owner', 'pharmacy_staff', 'pharmacy_billing'];
@@ -323,6 +348,25 @@ export async function middleware(request: NextRequest) {
     );
   }
 
+  // Per-page clinic roles: a receptionist must not reach settings or billing,
+  // nor a billing clerk the queue, just because both are "clinic" users.
+  if (isClinicRoute && isClinicUser) {
+    const rule = CLINIC_PATH_ROLES.find(
+      ([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    );
+    if (rule && !rule[1].includes(adminUser.role)) {
+      if (pathname.startsWith('/api/')) {
+        return NextResponse.json(
+          { error: 'Forbidden. Your role cannot access this.' },
+          { status: 403 }
+        );
+      }
+      return NextResponse.redirect(
+        new URL(CLINIC_HOME[adminUser.role] ?? '/clinic/reception', request.url)
+      );
+    }
+  }
+
   // Lab route access control
   const isLabRoute =
     pathname.startsWith('/lab') ||
@@ -395,13 +439,7 @@ export async function middleware(request: NextRequest) {
 
   // Redirect clinic roles from tenant-only routes to their clinic dashboard
   if (isClinicUser && TENANT_ONLY_PREFIXES.some((p) => pathname.startsWith(p))) {
-    const clinicRedirects: Record<string, string> = {
-      clinic_owner: '/clinic/dashboard',
-      clinic_receptionist: '/clinic/reception',
-      clinic_billing: '/clinic/billing',
-      clinic_doctor: '/clinic/reception',
-    };
-    const target = clinicRedirects[adminUser.role] ?? '/clinic/dashboard';
+    const target = CLINIC_HOME[adminUser.role] ?? '/clinic/dashboard';
     return NextResponse.redirect(new URL(target, request.url));
   }
 
