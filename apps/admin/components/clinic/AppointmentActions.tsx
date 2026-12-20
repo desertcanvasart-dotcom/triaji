@@ -9,13 +9,15 @@ interface AppointmentActionsProps {
   bookingId: string;
   status: string;
   appointmentDatetime: string;
+  /** Called after a change instead of refreshing the route (for client-fetched lists). */
+  onDone?: () => void;
 }
 
 /**
  * Cancel (with a reason) or mark a no-show from the clinic's appointments list.
  * A booking can be cancelled until its time, and marked no-show once it has passed.
  */
-export default function AppointmentActions({ bookingId, status, appointmentDatetime }: AppointmentActionsProps) {
+export default function AppointmentActions({ bookingId, status, appointmentDatetime, onDone }: AppointmentActionsProps) {
   const router = useRouter();
   const [mode, setMode] = useState<'idle' | 'cancel' | 'no_show'>('idle');
   const [reason, setReason] = useState('');
@@ -43,7 +45,8 @@ export default function AppointmentActions({ bookingId, status, appointmentDatet
         return;
       }
       setMode('idle');
-      router.refresh();
+      if (onDone) onDone();
+      else router.refresh();
     } catch {
       setError('تعذّر الاتصال، حاول تاني.');
     } finally {

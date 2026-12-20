@@ -12,6 +12,10 @@ const CLINIC_PATH_ROLES: Array<[prefix: string, roles: string[]]> = [
   ['/clinic/dashboard', ['clinic_owner']],
   ['/clinic/settings', ['clinic_owner']],
   ['/api/admin/clinic', ['clinic_owner']],
+  // Day view: queue, appointments and money on one screen. What each role may
+  // do on it is decided per action (see lib/clinic/day.ts and the routes it calls).
+  ['/clinic/day', ['clinic_owner', 'clinic_receptionist', 'clinic_billing']],
+  ['/api/admin/day', ['clinic_owner', 'clinic_receptionist', 'clinic_billing']],
   ['/clinic/reception', ['clinic_owner', 'clinic_receptionist', 'clinic_doctor']],
   ['/api/admin/queue', ['clinic_owner', 'clinic_receptionist', 'clinic_doctor']],
   ['/clinic/appointments', ['clinic_owner', 'clinic_receptionist']],
