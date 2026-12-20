@@ -26,7 +26,7 @@ export function getRole(slug: string): RoleDoc | undefined {
 export const GROUPS: { id: RoleDoc['group']; title: string; text: string }[] = [
   { id: 'patients', title: 'للمرضى وأهاليهم', text: 'احكي أعراضك، احجز، وتابع سجلك الطبي وسجل أطفالك.' },
   { id: 'doctors', title: 'للأطباء وفريقهم', text: 'بوابة الطبيب: يوم العمل، الكشف، الروشتة، والمساعدين.' },
-  { id: 'clinic', title: 'للعيادات', text: 'لوحة العيادة: الإعدادات، الفواتير، وصفحة العيادة عند المرضى.' },
+  { id: 'clinic', title: 'للعيادات', text: 'لوحة العيادة: الاستقبال، الفواتير، الإعدادات، وصفحة العيادة عند المرضى.' },
   { id: 'providers', title: 'لمقدمي الخدمة', text: 'المعامل ومراكز الأشعة، الصيدليات، ووحدات العناية المركزة.' },
 ];
 
@@ -40,7 +40,7 @@ export const POPULAR: { icon: string; title: string; href: string }[] = [
   { icon: '🏷️', title: 'إزاي أحدد أنواع الكشف وأسعارها؟', href: '/ar/docs/doctor#visit-types' },
   { icon: '🧑‍💼', title: 'إزاي أضيف مساعد وأحدد صلاحياته؟', href: '/ar/docs/doctor#assistants' },
   { icon: '📺', title: 'إزاي أشغّل شاشة الانتظار على التليفزيون؟', href: '/ar/docs/doctor#display' },
-  { icon: '🛎️', title: 'إزاي أضيف مريض للطابور وأنادي بالدور؟', href: '/ar/docs/assistant#today' },
+  { icon: '🛎️', title: 'إزاي أضيف مريض للطابور من الاستقبال؟', href: '/ar/docs/receptionist#reception' },
   { icon: '🧾', title: 'إزاي أصدر فاتورة من لوحة العيادة؟', href: '/ar/docs/clinic-billing#billing' },
   { icon: '⚙️', title: 'إزاي أختار بين الحجز بالدور وبالمواعيد؟', href: '/ar/docs/clinic-owner#settings' },
 ];
