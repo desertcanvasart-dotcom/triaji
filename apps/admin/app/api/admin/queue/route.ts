@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { assignQueueNumber } from '@/lib/clinic/queue-number';
 import { sendQueueRegisteredNotification } from '@/lib/clinic/queue-notifications';
 import { estimateWaitMinutes } from '@/lib/clinic/estimate-wait';
+import { clinicToday } from '@/lib/clinic/today';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
 
   const doctorId = searchParams.get('doctor_id');
-  const date = searchParams.get('date') ?? new Date().toISOString().split('T')[0];
+  const date = searchParams.get('date') ?? clinicToday();
   const status = searchParams.get('status');
 
   if (!doctorId) {
@@ -84,6 +85,8 @@ export async function POST(request: NextRequest) {
       source: source ?? 'walk_in',
       booking_id: booking_id ?? null,
       chief_complaint_ar: chief_complaint_ar ?? null,
+      // Not the column default: CURRENT_DATE is UTC and lags Cairo after midnight
+      queue_date: clinicToday(),
     })
     .select()
     .single();
@@ -104,6 +107,7 @@ export async function POST(request: NextRequest) {
           source: source ?? 'walk_in',
           booking_id: booking_id ?? null,
           chief_complaint_ar: chief_complaint_ar ?? null,
+          queue_date: clinicToday(),
         })
         .select()
         .single();
@@ -125,7 +129,7 @@ export async function POST(request: NextRequest) {
       .select('*', { count: 'exact', head: true })
       .eq('tenant_id', tenantId)
       .eq('doctor_id', doctor_id)
-      .eq('queue_date', new Date().toISOString().split('T')[0])
+      .eq('queue_date', clinicToday())
       .eq('status', 'waiting')
       .lt('queue_number', queueNumber);
 

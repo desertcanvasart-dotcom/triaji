@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { showToast } from '@/components/ui/Toast';
 import type { Booking } from '@triaji/shared/types';
+import { clinicToday } from '@/lib/clinic/today';
+import { formatSlotClock } from '@/lib/slots';
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 
@@ -23,8 +25,12 @@ export default function TodayBookings({ doctorId, tenantId, onCheckIn }: TodayBo
 
   const fetchBookings = useCallback(async () => {
     try {
-      const today = new Date().toISOString().split('T')[0] ?? '';
-      const res = await fetch(`/api/admin/bookings?doctor=${doctorId}&dateFrom=${today}&dateTo=${today}`);
+      // Whole clinic day: a bare date as dateTo means midnight, which excluded
+      // every booking later than 00:00 today.
+      const today = clinicToday();
+      const res = await fetch(
+        `/api/admin/bookings?doctor=${doctorId}&dateFrom=${today}T00:00:00&dateTo=${today}T23:59:59`
+      );
       if (!res.ok) throw new Error('Failed to fetch bookings');
 
       const data = await res.json();
@@ -74,14 +80,11 @@ export default function TodayBookings({ doctorId, tenantId, onCheckIn }: TodayBo
 
   // ─── Helpers ──────────────────────────────────────────────────────────────
 
+  // Appointment times are a floating clinic wall clock, so format them in UTC
+  // (formatSlotClock) — the browser's timezone would shift them by hours.
   const formatTime = (datetime: string) => {
     try {
-      const date = new Date(datetime);
-      return date.toLocaleTimeString('ar-EG', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      });
+      return formatSlotClock(datetime, 'ar-EG');
     } catch {
       return '--:--';
     }
@@ -133,7 +136,7 @@ export default function TodayBookings({ doctorId, tenantId, onCheckIn }: TodayBo
               {/* Patient Name */}
               <div className="flex-1 min-w-0">
                 <span className="text-sm font-medium text-gray-900 truncate block">
-                  {booking.patient_name_ar ?? booking.patient_id?.slice(0, 8) ?? '---'}
+                  {booking.patient_name ?? booking.patient_name_ar ?? '---'}
                 </span>
                 {booking.notes_ar && (
                   <span className="text-xs text-gray-400 truncate block">
@@ -161,6 +164,7 @@ export default function TodayBookings({ doctorId, tenantId, onCheckIn }: TodayBo
 // ─── Internal Types ─────────────────────────────────────────────────────────
 
 interface BookingRow extends Booking {
-  // May be joined from the patients table
+  /** GET /api/admin/bookings flattens the joined patient's name onto the row */
+  patient_name?: string | null;
   patient_name_ar?: string;
 }

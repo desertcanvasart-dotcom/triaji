@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireClinicAccess } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { assignQueueNumber } from '@/lib/clinic/queue-number';
+import { clinicToday } from '@/lib/clinic/today';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
     .from('clinic_queue')
     .select('id')
     .eq('booking_id', booking_id)
-    .eq('queue_date', new Date().toISOString().split('T')[0])
+    .eq('queue_date', clinicToday())
     .single();
 
   if (existing) {
@@ -66,6 +67,7 @@ export async function POST(request: NextRequest) {
       queue_number: queueNumber,
       source: 'online_booking',
       booking_id,
+      queue_date: clinicToday(),
     })
     .select()
     .single();

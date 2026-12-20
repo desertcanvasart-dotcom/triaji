@@ -1,4 +1,5 @@
 import { createAdminClient } from '../supabase/server';
+import { clinicToday } from './today';
 
 export async function assignQueueNumber(
   tenantId: string,
@@ -6,7 +7,7 @@ export async function assignQueueNumber(
   date?: string
 ): Promise<number> {
   const supabase = createAdminClient();
-  const queueDate = date ?? new Date().toISOString().split('T')[0];
+  const queueDate = date ?? clinicToday();
 
   // Get next number via RPC
   const { data, error } = await supabase.rpc('next_queue_number', {
