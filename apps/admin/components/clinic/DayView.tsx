@@ -5,6 +5,7 @@ import { showToast } from '@/components/ui/Toast';
 import { PAYMENT_METHODS, type DayResponse, type DayRow, type DayRowStatus } from '@/lib/clinic/day';
 import { CANCELLED_BY_LABEL, cancelReasonLabel, type CancelledBy } from '@triaji/shared/constants/cancellation';
 import AppointmentActions from './AppointmentActions';
+import PatientBalance from './PatientBalance';
 import FastAddForm from './FastAddForm';
 
 interface DayViewProps {
@@ -47,6 +48,8 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [collectKey, setCollectKey] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
+  const [due, setDue] = useState('');
+  const [balanceFor, setBalanceFor] = useState<DayRow | null>(null);
   const [method, setMethod] = useState('cash');
   const [showAdd, setShowAdd] = useState(false);
   const requestId = useRef(0);
@@ -116,9 +119,19 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
   const checkIn = (row: DayRow) =>
     act(row.key, '/api/admin/queue/check-in', 'POST', { booking_id: row.booking_id }, (j) => `اتسجّل الحضور — رقم ${j.queueNumber ?? ''}`);
 
+  /** A visit that already has an invoice only takes a payment; a new one also sets what is due. */
+  const hasInvoice = (row: DayRow) => Boolean(row.invoice && row.invoice.status !== 'draft');
+
   const openCollect = (row: DayRow) => {
     setCollectKey(row.key);
-    setAmount(row.expected_egp != null ? String(row.expected_egp) : '');
+    if (hasInvoice(row) && row.invoice) {
+      setDue(String(row.invoice.amount_egp));
+      setAmount(String(row.invoice.remaining_egp));
+    } else {
+      const expected = row.expected_egp != null ? String(row.expected_egp) : '';
+      setDue(expected);
+      setAmount(expected);
+    }
     setMethod('cash');
   };
 
@@ -127,8 +140,20 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
       row.key,
       '/api/admin/day/collect',
       'POST',
-      { queue_entry_id: row.queue_entry_id, booking_id: row.queue_entry_id ? null : row.booking_id, amount_egp: Number(amount), payment_method: method },
-      () => `تم تحصيل ${money(Number(amount))} ج.م`,
+      {
+        queue_entry_id: row.queue_entry_id,
+        booking_id: row.queue_entry_id ? null : row.booking_id,
+        amount_egp: Number(amount),
+        due_egp: hasInvoice(row) ? undefined : Number(due),
+        payment_method: method,
+      },
+      (j) => {
+        const inv = j.invoice as { remaining_egp?: number } | undefined;
+        const left = inv?.remaining_egp ?? 0;
+        return left > 0
+          ? `تم تحصيل ${money(Number(amount))} ج.م — الباقي ${money(left)} ج.م`
+          : `تم تحصيل ${money(Number(amount))} ج.م`;
+      },
     );
     if (ok) setCollectKey(null);
   };
@@ -245,7 +270,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
           { label: 'في الانتظار', value: summary?.waiting, className: 'text-amber-700' },
           { label: 'خلصوا', value: summary?.completed, className: 'text-green-700' },
           { label: 'ملغي / لم يحضر', value: summary?.cancelled, className: 'text-red-600' },
-          { label: 'المحصّل (ج.م)', value: summary ? money(summary.collected_egp) : undefined, className: 'text-teal-700' },
+          { label: 'المحصّل النهارده (ج.م)', value: summary ? money(summary.collected_egp) : undefined, className: 'text-teal-700' },
         ].map((c) => (
           <div key={c.label} className="rounded-xl border border-gray-200 bg-white p-3">
             <p className="text-xs text-gray-500">{c.label}</p>
@@ -257,8 +282,8 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
       {summary && summary.unpaid_completed > 0 && (
         <div className="rounded-lg border border-orange-200 bg-orange-50 px-4 py-2.5 text-sm text-orange-800">
           {summary.unpaid_completed === 1
-            ? 'في مريض خلص الكشف ولسه ما اتحصّلش منه.'
-            : `في ${summary.unpaid_completed} مرضى خلصوا الكشف ولسه ما اتحصّلش منهم.`}
+            ? 'في مريض خلص الكشف ولسه ما دفعش كل اللي عليه.'
+            : `في ${summary.unpaid_completed} مرضى خلصوا الكشف ولسه ما دفعوش كل اللي عليهم.`}
         </div>
       )}
 
@@ -296,6 +321,15 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                     <td className="px-3 py-3">
                       <p className="font-medium text-gray-900">{row.patient_name}</p>
                       {row.patient_phone && <p className="text-xs text-gray-400" dir="ltr">{row.patient_phone}</p>}
+                      {row.balance_before_egp > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setBalanceFor(row)}
+                          className="mt-0.5 block text-xs font-medium text-orange-700 underline decoration-dotted hover:text-orange-900"
+                        >
+                          عليه {money(row.balance_before_egp)} ج.م من زيارات قبل كده
+                        </button>
+                      )}
                       {row.prior_no_shows > 0 && (
                         <p className="text-xs text-red-600">⚠ مرات عدم الحضور قبل كده: {row.prior_no_shows}</p>
                       )}
@@ -319,7 +353,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                     <td className="px-3 py-3">
                       {paid && row.invoice ? (
                         <>
-                          <p className="font-semibold text-green-700">✔ {money(row.invoice.amount_egp)} ج.م</p>
+                          <p className="font-semibold text-green-700">✔ {money(row.invoice.paid_egp)} ج.م</p>
                           <p className="text-[11px] text-gray-400">
                             {PAYMENT_METHODS.find((m) => m.code === row.invoice?.payment_method)?.ar ?? 'مدفوع'}
                             {row.invoice.invoice_number ? ` · ${row.invoice.invoice_number}` : ''}
@@ -327,19 +361,35 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                         </>
                       ) : collectKey === row.key ? (
                         <div className="space-y-2">
-                          <div className="flex gap-2">
-                            <input
-                              type="number"
-                              inputMode="decimal"
-                              min="0"
-                              step="any"
-                              value={amount}
-                              onChange={(e) => setAmount(e.target.value)}
-                              aria-label="المبلغ"
-                              placeholder="المبلغ"
-                              className="w-24 rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-                              dir="ltr"
-                            />
+                          <div className="flex flex-wrap items-end gap-2">
+                            {!hasInvoice(row) && (
+                              <label className="text-[11px] text-gray-500">
+                                المطلوب
+                                <input
+                                  type="number"
+                                  inputMode="decimal"
+                                  min="0"
+                                  step="any"
+                                  value={due}
+                                  onChange={(e) => setDue(e.target.value)}
+                                  className="block w-20 rounded-md border border-gray-300 px-2 py-1.5 text-sm text-gray-900"
+                                  dir="ltr"
+                                />
+                              </label>
+                            )}
+                            <label className="text-[11px] text-gray-500">
+                              {hasInvoice(row) ? `المدفوع دلوقتي (الباقي ${money(row.invoice?.remaining_egp ?? 0)})` : 'المدفوع دلوقتي'}
+                              <input
+                                type="number"
+                                inputMode="decimal"
+                                min="0"
+                                step="any"
+                                value={amount}
+                                onChange={(e) => setAmount(e.target.value)}
+                                className="block w-20 rounded-md border border-gray-300 px-2 py-1.5 text-sm text-gray-900"
+                                dir="ltr"
+                              />
+                            </label>
                             <select
                               value={method}
                               onChange={(e) => setMethod(e.target.value)}
@@ -353,7 +403,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                             <button
                               type="button"
                               onClick={() => void collect(row)}
-                              disabled={busy || !(Number(amount) > 0)}
+                              disabled={busy || !(Number(amount) > 0) || Number(amount) > Number(due)}
                               className="rounded-md bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50"
                             >
                               {busy ? 'جاري التحصيل…' : 'تأكيد التحصيل'}
@@ -370,12 +420,25 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                         </div>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <div>
-                            <p className="text-gray-700">
-                              {row.expected_egp != null ? `${money(row.expected_egp)} ج.م` : 'السعر مش محدد'}
-                            </p>
-                            {!closed && <p className="text-[11px] text-orange-600">غير مدفوع</p>}
-                          </div>
+                          {hasInvoice(row) && row.invoice ? (
+                            <div>
+                              <p className="text-gray-700">
+                                <span className="font-semibold text-gray-900">{money(row.invoice.paid_egp)}</span>
+                                {' / '}
+                                {money(row.invoice.amount_egp)} ج.م
+                              </p>
+                              <p className="text-[11px] font-medium text-orange-600">
+                                الباقي {money(row.invoice.remaining_egp)} ج.م
+                              </p>
+                            </div>
+                          ) : (
+                            <div>
+                              <p className="text-gray-700">
+                                {row.expected_egp != null ? `${money(row.expected_egp)} ج.م` : 'السعر مش محدد'}
+                              </p>
+                              {!closed && <p className="text-[11px] text-orange-600">غير مدفوع</p>}
+                            </div>
+                          )}
                           {can.collect && !closed && (
                             <button
                               type="button"
@@ -383,7 +446,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                               disabled={busyKey !== null}
                               className="rounded-md border border-green-300 px-2.5 py-1 text-xs font-medium text-green-700 hover:bg-green-50 disabled:opacity-50"
                             >
-                              تحصيل
+                              {hasInvoice(row) ? 'تحصيل الباقي' : 'تحصيل'}
                             </button>
                           )}
                         </div>
@@ -433,6 +496,17 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
           </table>
         )}
       </div>
+
+      {balanceFor && balanceFor.patient_phone && (
+        <PatientBalance
+          name={balanceFor.patient_name}
+          phone={balanceFor.patient_phone}
+          excludeInvoiceId={balanceFor.invoice?.id ?? null}
+          canCollect={can.collect}
+          onClose={() => setBalanceFor(null)}
+          onChanged={() => void load()}
+        />
+      )}
     </div>
   );
 }
