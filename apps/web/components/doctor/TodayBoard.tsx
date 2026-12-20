@@ -6,6 +6,7 @@ import type { Lang } from '@triaji/shared/i18n';
 import { formatSlotClock } from '@/lib/slots';
 import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { useDoctorView } from './DoctorViewContext';
+import BookAppointmentForm from './BookAppointmentForm';
 
 type RowState = 'expected' | 'waiting' | 'called' | 'completed' | 'no_show' | 'cancelled' | 'left';
 
@@ -75,6 +76,7 @@ const T = {
   refresh:       { ar: 'تحديث', en: 'Refresh' },
   callNext:      { ar: 'نداء المريض التالي', en: 'Call next patient' },
   addWalkIn:     { ar: 'إضافة مريض بدون حجز', en: 'Add walk-in' },
+  bookAppt:      { ar: '📅 حجز موعد', en: '📅 Book appointment' },
   screen:        { ar: 'شاشة الانتظار', en: 'Waiting-room screen' },
   inRoom:        { ar: 'داخل الكشف الآن', en: 'In the room now' },
   noneInRoom:    { ar: 'مفيش مريض داخل الكشف دلوقتي', en: 'No patient in the room right now' },
@@ -179,6 +181,8 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [walkInOpen, setWalkInOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
+  const [notice, setNotice] = useState('');
   const [walkIn, setWalkIn] = useState({ name: '', phone: '', complaint: '', typeId: '' });
   const [billing, setBilling] = useState<{ row: Row; mode: 'new' | 'pay' } | null>(null);
 
@@ -430,6 +434,17 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
           >
             {t('refresh')}
           </button>
+          {/* Not tied to a linked clinic: an independent doctor books too. */}
+          <button
+            type="button"
+            onClick={() => {
+              setNotice('');
+              setBookOpen((v) => !v);
+            }}
+            className="px-4 py-2 border border-teal-600 text-teal-700 rounded-lg text-sm font-medium hover:bg-teal-50 transition-colors"
+          >
+            {t('bookAppt')}
+          </button>
           {data.has_clinic && (
             <>
               <button
@@ -461,6 +476,21 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
       </div>
 
       {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
+      {notice && <div className="bg-green-50 text-green-800 text-sm rounded-lg p-3">{notice}</div>}
+
+      {/* Book a later appointment for a patient */}
+      {bookOpen && (
+        <BookAppointmentForm
+          lang={lang}
+          canManageSlots={(view?.role ?? data.viewer_role) !== 'assistant'}
+          onClose={() => setBookOpen(false)}
+          onBooked={async (message) => {
+            setBookOpen(false);
+            setNotice(message);
+            await load();
+          }}
+        />
+      )}
 
       {!data.has_clinic && (
         <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-800 flex flex-wrap items-center justify-between gap-3">

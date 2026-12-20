@@ -72,6 +72,22 @@ export function isTenantLevel(role: AdminRole): boolean {
   return role === 'tenant_admin' || role === 'tenant_manager';
 }
 
+/**
+ * Roles allowed to book an appointment on a patient's behalf: whoever runs the
+ * front desk or the facility. Billing, lab, pharmacy, insurance and ICU staff
+ * can see bookings but not take them.
+ */
+export function canTakeBookings(role: string): boolean {
+  return [
+    'platform_admin',
+    'tenant_admin',
+    'tenant_manager',
+    'clinic_owner',
+    'clinic_receptionist',
+    'clinic_doctor',
+  ].includes(role);
+}
+
 export function isClinicRole(role: string): boolean {
   return ['clinic_owner', 'clinic_receptionist', 'clinic_billing', 'clinic_doctor'].includes(role);
 }

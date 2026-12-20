@@ -242,12 +242,16 @@ async function nativeBooking(
  * created) by phone within the clinic, as the admin booking flow does.
  */
 export async function createDirectBooking(input: {
-  tenantId: string;
+  /** null for an independent doctor with no clinic attached. */
+  tenantId: string | null;
   doctorId: string;
   slotId: string;
   patientName: string;
   phoneNumber: string;
   notes?: string;
+  /** Set when staff (the doctor or their assistant) took the booking for the
+   *  patient; left out when the patient booked on the clinic's public page. */
+  bookedBy?: { role: string; userId: string; name: string };
 }): Promise<BookingResult> {
   const supabase = createServerClient();
 
@@ -255,12 +259,11 @@ export async function createDirectBooking(input: {
     throw new Error('الموعد ده مبقاش متاح، اختار موعد تاني.');
   }
 
-  const { data: existing } = await supabase
-    .from('patients')
-    .select('id')
-    .eq('phone_number', input.phoneNumber)
-    .eq('tenant_id', input.tenantId)
-    .maybeSingle();
+  const patientLookup = supabase.from('patients').select('id').eq('phone_number', input.phoneNumber);
+  const { data: existing } = await (input.tenantId
+    ? patientLookup.eq('tenant_id', input.tenantId)
+    : patientLookup.is('tenant_id', null)
+  ).maybeSingle();
 
   let patientId = existing?.id as string | undefined;
   if (!patientId) {
@@ -298,7 +301,19 @@ export async function createDirectBooking(input: {
   const bookingId = reservation.booking_id as string;
   // reserve_slot doesn't know the clinic — attach it so the booking shows up
   // in the clinic's reception views.
-  await supabase.from('bookings').update({ tenant_id: input.tenantId }).eq('id', bookingId);
+  await supabase
+    .from('bookings')
+    .update({
+      tenant_id: input.tenantId,
+      ...(input.bookedBy
+        ? {
+            booked_by_role: input.bookedBy.role,
+            booked_by_user_id: input.bookedBy.userId,
+            booked_by_name: input.bookedBy.name,
+          }
+        : {}),
+    })
+    .eq('id', bookingId);
 
   return finalizeBooking(input, bookingId, 'native');
 }

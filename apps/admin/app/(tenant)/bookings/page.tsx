@@ -23,6 +23,8 @@ interface BookingRow {
   cancellation_note?: string | null;
   created_at: string;
   confirmation_channel: string | null;
+  booked_by_role: string | null;
+  booked_by_name: string | null;
   doctors: {
     id: string;
     name_ar: string;
@@ -230,6 +232,12 @@ export default function BookingsPage() {
                           {new Date(b.created_at).toLocaleDateString('en-US', {
                             month: 'short', day: 'numeric',
                           })}
+                          {/* Set only when staff took the booking for the patient. */}
+                          {b.booked_by_role && (
+                            <div className="text-xs text-gray-400">
+                              by {b.booked_by_name ?? b.booked_by_role.replace(/_/g, ' ')}
+                            </div>
+                          )}
                         </td>
                         <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                           <div className="flex gap-2">

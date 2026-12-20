@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { authenticateAdmin, tenantScope } from '@/lib/auth/api-auth';
+import { canTakeBookings } from '@/lib/auth/types';
+import { sendManualBookingConfirmation } from '@triaji/shared/lib/booking/manual-confirmation';
 import { createAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -72,12 +75,23 @@ export async function GET(request: NextRequest) {
 /**
  * POST /api/admin/bookings — create a booking manually (receptionist/admin
  * booking a patient into an open slot, no triage session required).
+ *
+ * Only front-desk and facility-management roles may do this. The booking is
+ * stamped with who took it (booked_by_*) and the patient gets a WhatsApp/SMS
+ * confirmation, since they never saw a booking screen themselves.
  */
 export async function POST(request: NextRequest) {
   const authResult = await authenticateAdmin(request);
   if (authResult instanceof NextResponse) return authResult;
 
   const { admin } = authResult;
+  if (!canTakeBookings(admin.role)) {
+    return NextResponse.json(
+      { error: 'Your role cannot create bookings.' },
+      { status: 403 }
+    );
+  }
+
   const supabase = createAdminClient();
   const tenant = tenantScope(admin);
 
@@ -85,28 +99,32 @@ export async function POST(request: NextRequest) {
   const doctorId: string = body['doctor_id'];
   const slotId: string = body['slot_id'];
   const patientName = (body['patient_name'] ?? '').toString().trim();
-  const patientPhone = (body['patient_phone'] ?? '').toString().trim();
+  const rawPhone = (body['patient_phone'] ?? '').toString().trim();
   const notes = (body['notes'] ?? '').toString().trim() || null;
 
-  if (!doctorId || !slotId || !patientName || !patientPhone) {
+  if (!doctorId || !slotId || !patientName || !rawPhone) {
     return NextResponse.json(
       { error: 'doctor_id, slot_id, patient_name and patient_phone are required.' },
       { status: 400 }
     );
   }
-  if (!/^01[0-9]{9}$/.test(patientPhone)) {
-    return NextResponse.json({ error: 'Enter a valid Egyptian mobile number.' }, { status: 400 });
+  // Same clean-up as the walk-in forms, so one patient is stored one way.
+  const patientPhone = normalizePatientPhone(rawPhone);
+  if (!patientPhone) {
+    return NextResponse.json({ error: 'Enter a valid Egyptian phone number.' }, { status: 400 });
   }
 
   // Verify the doctor is in the admin's scope.
-  let doctorQuery = supabase.from('doctors').select('id, tenant_id').eq('id', doctorId);
+  let doctorQuery = supabase
+    .from('doctors')
+    .select('id, tenant_id, name_ar, title_ar, clinic_address_ar')
+    .eq('id', doctorId);
   if (tenant) doctorQuery = doctorQuery.eq('tenant_id', tenant);
   const { data: doctor } = await doctorQuery.single();
   if (!doctor) {
     return NextResponse.json({ error: 'Doctor not found in your scope.' }, { status: 404 });
   }
-
-  const bookingTenant = tenant ?? (doctor.tenant_id as string | null) ?? null;
+  const bookingTenant = (doctor.tenant_id as string | null) ?? tenant;
 
   // The slot must belong to this doctor and still be open.
   const { data: slot } = await supabase
@@ -120,6 +138,24 @@ export async function POST(request: NextRequest) {
   }
   if (slot.is_booked) {
     return NextResponse.json({ error: 'That slot is already booked.' }, { status: 409 });
+  }
+
+  // Refuse a slot inside the doctor's day off / time off — online booking
+  // already does, and a slot can outlive the time off added on top of it.
+  const slotStart = new Date(slot.slot_datetime as string).getTime();
+  const slotEnd = slotStart + ((slot.duration_minutes as number | null) ?? 30) * 60_000;
+  const { data: timeOff } = await supabase
+    .from('doctor_time_off')
+    .select('id')
+    .eq('doctor_id', doctorId)
+    .lt('starts_at', new Date(slotEnd).toISOString())
+    .gt('ends_at', new Date(slotStart).toISOString())
+    .limit(1);
+  if (timeOff && timeOff.length > 0) {
+    return NextResponse.json(
+      { error: 'The doctor is off at that time. Pick another slot.' },
+      { status: 409 }
+    );
   }
 
   // Find or create the patient (unique on phone_number + tenant_id).
@@ -166,6 +202,9 @@ export async function POST(request: NextRequest) {
       status: 'confirmed',
       booking_source: 'native',
       notes_ar: notes,
+      booked_by_role: admin.role,
+      booked_by_user_id: admin.id,
+      booked_by_name: admin.name,
     })
     .select()
     .single();
@@ -176,5 +215,33 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: bookingError.message }, { status: 500 });
   }
 
-  return NextResponse.json({ booking }, { status: 201 });
+  // Tell the patient. Best-effort: the booking stands even if nothing sends.
+  let clinicName: string | null = null;
+  if (bookingTenant) {
+    const { data: clinic } = await supabase
+      .from('tenants')
+      .select('name_ar')
+      .eq('id', bookingTenant)
+      .maybeSingle();
+    clinicName = (clinic?.name_ar as string | null) ?? null;
+  }
+
+  const { channel } = await sendManualBookingConfirmation({
+    phone: patientPhone,
+    patientName,
+    doctorTitle: doctor.title_ar as string | null,
+    doctorName: doctor.name_ar as string,
+    appointmentIso: slot.slot_datetime as string,
+    clinicName,
+    clinicAddress: doctor.clinic_address_ar as string | null,
+  });
+
+  if (channel) {
+    await supabase
+      .from('bookings')
+      .update({ confirmation_sent_at: new Date().toISOString(), confirmation_channel: channel })
+      .eq('id', booking.id);
+  }
+
+  return NextResponse.json({ booking, confirmation_channel: channel }, { status: 201 });
 }
