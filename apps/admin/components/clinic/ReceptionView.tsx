@@ -29,8 +29,8 @@ export default function ReceptionView({
   const [selectedDoctorId, setSelectedDoctorId] = useState(doctors[0]?.id ?? '');
   const [bookingsKey, setBookingsKey] = useState(0);
 
-  // Real-time queue data for selected doctor
-  const { entries, loading, error } = useQueueRealtime(tenantId, selectedDoctorId);
+  // Live queue data for selected doctor (polled; refreshed after every action)
+  const { entries, loading, error, refresh } = useQueueRealtime(tenantId, selectedDoctorId);
 
   // Count waiting per doctor (only for the selected doctor since hook is per-doctor)
   const waitingCount = entries.filter((e) => e.status === 'waiting').length;
@@ -55,13 +55,14 @@ export default function ReceptionView({
         `تم استدعاء المريض رقم ${data.queue_number ?? ''}`,
         'success'
       );
+      await refresh();
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : 'حدث خطأ',
         'error'
       );
     }
-  }, [selectedDoctorId]);
+  }, [selectedDoctorId, refresh]);
 
   const handleUpdateStatus = useCallback(async (id: string, status: string) => {
     try {
@@ -75,24 +76,25 @@ export default function ReceptionView({
         const data = await res.json().catch(() => ({}));
         throw new Error(data.error || 'فشل في تحديث الحالة');
       }
+      await refresh();
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : 'حدث خطأ',
         'error'
       );
     }
-  }, []);
+  }, [refresh]);
 
   const handleAdded = useCallback(() => {
-    // Queue refreshes automatically via realtime
+    refresh();
     // Also refresh bookings in case check-in was done
     setBookingsKey((k) => k + 1);
-  }, []);
+  }, [refresh]);
 
   const handleCheckIn = useCallback(() => {
-    // Queue refreshes automatically via realtime
+    refresh();
     setBookingsKey((k) => k + 1);
-  }, []);
+  }, [refresh]);
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
