@@ -40,6 +40,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'حقول الكشف', icon: '🧾', href: '/ar/doctor/exam-fields' },
   { label: 'أنواع الكشف والأسعار', icon: '🏷️', href: '/ar/doctor/visit-types' },
   { label: 'التقارير', icon: '📊', href: '/ar/doctor/reports' },
+  { label: 'المصروفات', icon: '💸', href: '/ar/doctor/expenses' },
   { label: 'المساعدون', icon: '🧑‍💼', href: '/ar/doctor/assistants' },
   { label: 'إعداداتي', icon: '⚙️', href: '/ar/doctor/settings' },
 ];

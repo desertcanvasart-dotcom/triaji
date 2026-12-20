@@ -41,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Exam fields', icon: '🧾', href: '/en/doctor/exam-fields' },
   { label: 'Visit types & prices', icon: '🏷️', href: '/en/doctor/visit-types' },
   { label: 'Reports', icon: '📊', href: '/en/doctor/reports' },
+  { label: 'Expenses', icon: '💸', href: '/en/doctor/expenses' },
   { label: 'Assistants', icon: '🧑‍💼', href: '/en/doctor/assistants' },
   { label: 'Settings', icon: '⚙️', href: '/en/doctor/settings' },
 ];

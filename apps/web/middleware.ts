@@ -32,6 +32,8 @@ const DOCTOR_PROTECTED_ROUTES = [
   '/en/doctor/invoice',
   '/ar/doctor/reports',
   '/en/doctor/reports',
+  '/ar/doctor/expenses',
+  '/en/doctor/expenses',
   '/ar/doctor/assistants',
   '/en/doctor/assistants',
   '/ar/doctor/exam-fields',

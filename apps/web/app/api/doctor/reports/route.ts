@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { expensesTableMissing, generateDueExpenses } from '@/lib/doctor/expenses';
 
 export const dynamic = 'force-dynamic';
 
@@ -94,6 +95,9 @@ export async function GET(request: NextRequest) {
       by_day: [] as DayBucket[],
       by_visit_type: [] as { name: string; invoices: number; billed_egp: number }[],
       by_method: [] as { method: string; collected_egp: number }[],
+      // null when expenses are not switched on (migration 086 missing): no profit figure then.
+      expenses: null as { total_egp: number; unpaid_egp: number; by_category: { category: string; total_egp: number }[] } | null,
+      net_profit_egp: null as number | null,
     };
     if (!account.doctor_id) return NextResponse.json(empty);
 
@@ -230,10 +234,41 @@ export async function GET(request: NextRequest) {
     const gross = income.billed_egp + income.insurance_egp;
     income.insurance_share = gross > 0 ? round(income.insurance_egp / gross) : null;
 
+    // What was spent in the same period (migration 086). Profit is cash in
+    // minus cash out: collected, not billed, so unpaid invoices never inflate it.
+    let expenses: { total_egp: number; unpaid_egp: number; by_category: { category: string; total_egp: number }[] } | null = null;
+    {
+      // Recurring expenses that fell due are written first, so the period is complete.
+      await generateDueExpenses(supabase, doctorId);
+      const { data: spent, error: spentError } = await supabase
+        .from('doctor_expenses')
+        .select('category, amount_egp, paid_egp')
+        .eq('doctor_id', doctorId)
+        .gte('expense_date', from)
+        .lte('expense_date', to)
+        .limit(MAX_ROWS);
+      if (spentError && !expensesTableMissing(spentError)) throw new Error(spentError.message);
+      if (!spentError) {
+        const sums = new Map<string, number>();
+        let unpaid = 0;
+        for (const e of spent ?? []) {
+          sums.set(e.category as string, (sums.get(e.category as string) ?? 0) + num(e.amount_egp));
+          unpaid += num(e.amount_egp) - num(e.paid_egp);
+        }
+        expenses = {
+          unpaid_egp: round(unpaid),
+          total_egp: round([...sums.values()].reduce((a, b) => a + b, 0)),
+          by_category: [...sums.entries()].map(([category, total]) => ({ category, total_egp: round(total) })).sort((a, b) => b.total_egp - a.total_egp),
+        };
+      }
+    }
+
     return NextResponse.json({
       from,
       to,
       has_profile: true,
+      expenses,
+      net_profit_egp: expenses ? round(income.collected_egp - expenses.total_egp) : null,
       visits,
       appointments,
       income,
