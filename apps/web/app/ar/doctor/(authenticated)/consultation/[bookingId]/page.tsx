@@ -7,6 +7,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import ExamFieldsCard from '@/components/doctor/ExamFieldsCard';
 import LabResultsCard, { type ExamLabResult } from '@/components/doctor/LabResultsCard';
+import { ExamBillingCard, ExamFlowStrip, useExamFlow, type JumpItem } from '@/components/doctor/ExamFlow';
 
 // The documents workflow (and its PDF preview) is behind a non-default tab, so
 // these heavy forms are code-split out of the consultation route's initial JS.
@@ -309,6 +310,7 @@ export default function ConsultationPage() {
   }, []);
 
   const [completing, setCompleting] = useState(false);
+  const { flow, reload: reloadFlow } = useExamFlow(bookingId, 'ar');
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   // Tab system
@@ -376,14 +378,36 @@ export default function ConsultationPage() {
     debounceRef.current = setTimeout(() => saveNotes(value), 2000);
   }
 
-  async function handleComplete() {
+  /**
+   * Finish this exam. With callNext, the next waiting patient is called in the
+   * same step and their exam page opens, so the doctor never leaves the room's
+   * flow for the Today screen.
+   */
+  async function handleComplete(callNext = false) {
     setCompleting(true);
     try {
       const res = await fetch(`/api/doctor/consultation/${bookingId}/complete`, {
         method: 'POST',
       });
       if (res.ok) {
-        router.push('/ar/doctor/dashboard');
+        let nextBookingId: string | null = null;
+        if (callNext) {
+          try {
+            const called = await fetch('/api/doctor/today', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'call_next', locale: 'ar' }),
+            });
+            if (called.ok) {
+              const json = (await called.json()) as { entry?: { booking_id?: string | null } };
+              nextBookingId = json.entry?.booking_id ?? null;
+            }
+          } catch {
+            // The exam is closed either way; the Today screen shows the queue.
+          }
+        }
+        // A walk-in has no exam page of its own, so the Today screen takes over.
+        router.push(nextBookingId ? `/ar/doctor/consultation/${nextBookingId}` : '/ar/doctor/dashboard');
       } else {
         setError('تعذر إنهاء الموعد');
         setCompleting(false);
@@ -512,6 +536,28 @@ export default function ConsultationPage() {
   const { booking, patient, profile, summary, images, healthRecords, hasConsent } = data;
   const typeBadge = getAppointmentTypeBadge(booking.appointment_type);
 
+  const jumpItems: JumpItem[] = [
+    ...(profile ? [{ id: 'exam-patient', icon: '👤', label: 'بيانات المريض' }] : []),
+    ...(summary ? [{ id: 'exam-complaint', icon: '🩺', label: 'الشكوى' }] : []),
+    ...(profile ? [{ id: 'exam-history', icon: '📋', label: 'التاريخ الطبي' }] : []),
+    { id: 'exam-records', icon: '🗂', label: 'السجل الصحي' },
+    ...(images.length > 0 ? [{ id: 'exam-images', icon: '🖼', label: 'الصور' }] : []),
+    { id: 'exam-fields', icon: '🧾', label: 'حقول الكشف' },
+    ...((data.labResults ?? []).length > 0 ? [{ id: 'exam-labs', icon: '🔬', label: 'التحاليل' }] : []),
+    { id: 'exam-notes', icon: '📝', label: 'الملاحظات' },
+    { id: 'exam-billing', icon: '💰', label: 'المبالغ' },
+    { id: 'exam-documents', icon: '💊', label: 'الروشتة والوثائق' },
+  ];
+
+  function jumpTo(id: string) {
+    const tab: TabKey = id === 'exam-documents' ? 'documents' : 'summary';
+    setActiveTab(tab);
+    // Wait for the tab to render before scrolling to a section inside it.
+    setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
+
   return (
     <div className="p-6 sm:p-8 max-w-4xl mx-auto space-y-6 pb-32">
       {/* Lightbox */}
@@ -576,6 +622,9 @@ export default function ConsultationPage() {
         </button>
       </div>
 
+      {/* Queue position, next patient and jump bar */}
+      <ExamFlowStrip flow={flow} lang="ar" items={jumpItems} onJump={jumpTo} />
+
       {/* Error banner */}
       {error && (
         <div className="bg-red-50 text-red-700 rounded-xl p-3 text-sm">{error}</div>
@@ -586,7 +635,7 @@ export default function ConsultationPage() {
 
       {/* Card 1: Patient basic info */}
       {profile && (
-        <section className="bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-5">
+        <section id="exam-patient" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-5">
           <h2 className="text-lg font-bold text-[#1A2F4A]">معلومات المريض الأساسية</h2>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
@@ -665,7 +714,7 @@ export default function ConsultationPage() {
 
       {/* Card 2: Chief complaint & symptoms */}
       {summary && (
-        <section className="bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
+        <section id="exam-complaint" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
           <h2 className="text-lg font-bold text-[#1A2F4A]">الشكوى الرئيسية والأعراض</h2>
 
           <p className="text-xl font-bold text-[#1A2F4A] leading-relaxed">
@@ -704,7 +753,7 @@ export default function ConsultationPage() {
 
       {/* Card 3: Medical history */}
       {profile && (
-        <section className="bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
+        <section id="exam-history" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
           <h2 className="text-lg font-bold text-[#1A2F4A]">التاريخ الطبي</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
@@ -755,7 +804,7 @@ export default function ConsultationPage() {
       )}
 
       {/* Card 4: Health records (consent-gated) */}
-      <section className="bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
+      <section id="exam-records" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
         <h2 className="text-lg font-bold text-[#1A2F4A]">السجل الصحي</h2>
 
         {hasConsent ? (
@@ -809,7 +858,7 @@ export default function ConsultationPage() {
 
       {/* Card 5: Triage images */}
       {images.length > 0 && (
-        <section className="bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
+        <section id="exam-images" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
           <h2 className="text-lg font-bold text-[#1A2F4A]">الصور المرفوعة في جلسة الفرز</h2>
           <div className="grid grid-cols-3 gap-3">
             {images.map((src) => (
@@ -833,15 +882,19 @@ export default function ConsultationPage() {
       )}
 
       {/* Custom exam fields (migration 078) */}
-      <ExamFieldsCard bookingId={bookingId} lang="ar" />
+      <div id="exam-fields" className="scroll-mt-28">
+        <ExamFieldsCard bookingId={bookingId} lang="ar" />
+      </div>
 
 
       {/* Structured lab results */}
 
-      <LabResultsCard results={data.labResults ?? []} lang="ar" />
+      <div id="exam-labs" className="scroll-mt-28">
+        <LabResultsCard results={data.labResults ?? []} lang="ar" />
+      </div>
 
       {/* Card 6: Doctor notes */}
-      <section className="bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
+      <section id="exam-notes" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
         <h2 className="text-lg font-bold text-[#1A2F4A]">ملاحظات الطبيب</h2>
 
         <textarea
@@ -869,12 +922,15 @@ export default function ConsultationPage() {
         </div>
       </section>
 
+      {/* What the patient owes: visit price plus extras from the saved price list */}
+      <ExamBillingCard bookingId={bookingId} flow={flow} lang="ar" onChanged={reloadFlow} />
+
       {/* Close summary tab fragment */}
       </>)}
 
       {/* ═══════════ TAB: Documents ═══════════ */}
       {activeTab === 'documents' && (
-        <div className="space-y-4">
+        <div id="exam-documents" className="space-y-4 scroll-mt-28">
           {/* Document success/error banners */}
           {docSuccess && (
             <div className="bg-green-50 text-green-700 rounded-xl p-3 text-sm font-medium">
@@ -1009,14 +1065,27 @@ export default function ConsultationPage() {
               ابدأ مكالمة الفيديو
             </Link>
           ) : (
-            <button
-              type="button"
-              onClick={handleComplete}
-              disabled={completing}
-              className="flex-1 bg-teal-600 text-white font-semibold py-3 rounded-xl hover:bg-teal-700 transition-colors disabled:opacity-50"
-            >
-              {completing ? 'جارٍ الإنهاء...' : 'تم الكشف — أنهِ الموعد'}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => handleComplete(false)}
+                disabled={completing}
+                className="flex-1 bg-teal-600 text-white font-semibold py-3 rounded-xl hover:bg-teal-700 transition-colors disabled:opacity-50"
+              >
+                {completing ? 'جارٍ الإنهاء...' : 'تم الكشف — أنهِ الموعد'}
+              </button>
+              {flow?.next && (
+                <button
+                  type="button"
+                  onClick={() => handleComplete(true)}
+                  disabled={completing}
+                  className="flex-1 bg-amber-500 text-white font-semibold py-3 rounded-xl hover:bg-amber-600 transition-colors disabled:opacity-50"
+                >
+                  ⏭ {'أنهِ ونادِ التالي'} — #{flow.next.queue_number}
+                  {flow.next.name ? ` ${flow.next.name}` : ''}
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
