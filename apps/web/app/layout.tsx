@@ -3,14 +3,19 @@ import { headers } from 'next/headers';
 import MarketingAnalytics from '@/components/MarketingAnalytics';
 import { measurementId } from '@/lib/marketing-analytics';
 import { SITE_ORIGIN } from '@/lib/seo';
-import { Cairo } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 
-const cairo = Cairo({
-  subsets: ['arabic', 'latin'],
-  weight: ['400', '500', '600', '700'],
+// Cairo ships with the repo (variable weight 400–700, SIL OFL) instead of
+// coming from next/font/google: that fetches the font from Google on every
+// build, and a failed download fails the whole build.
+const cairo = localFont({
+  src: './fonts/Cairo-Variable.woff2',
+  weight: '400 700',
+  style: 'normal',
   display: 'swap',
   variable: '--font-cairo',
+  fallback: ['Tahoma', 'Arial', 'sans-serif'],
 });
 
 export const metadata: Metadata = {
