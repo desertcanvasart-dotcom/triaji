@@ -10,6 +10,7 @@ const TYPES: { value: ExamFieldType; ar: string; en: string }[] = [
   { value: 'number', ar: 'رقم', en: 'Number' },
   { value: 'select', ar: 'اختيار من قائمة', en: 'Choice list' },
   { value: 'boolean', ar: 'نعم / لا', en: 'Yes / No' },
+  { value: 'file', ar: 'ملف أو صورة', en: 'File or image' },
 ];
 
 const T = {

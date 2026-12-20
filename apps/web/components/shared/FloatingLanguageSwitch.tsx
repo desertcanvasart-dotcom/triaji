@@ -34,6 +34,7 @@ const HAS_OWN_SWITCH = [
   'doctor/quick-intake',
   'doctor/exam-fields',
   'doctor/visit-types',
+  'doctor/reports',
   'doctor/assistants',
   'doctor/settings',
   'doctor/consultation',
@@ -43,6 +44,7 @@ const HAS_OWN_SWITCH = [
 const NO_SWITCH = [
   'display', // waiting-room TV screen
   'telehealth', // video call
+  'doctor/invoice', // printable receipt
 ];
 
 function matches(rest: string, prefixes: string[]): boolean {

@@ -90,7 +90,13 @@ export async function authenticateDoctorWorkspace(
     request.cookies.get('sb-access-token')?.value ??
     request.headers.get('Authorization')?.replace('Bearer ', '');
   if (!accessToken) return null;
+  return authenticateWorkspaceToken(accessToken);
+}
 
+/** Same check from a bare access token, for server components. */
+export async function authenticateWorkspaceToken(
+  accessToken: string
+): Promise<(DoctorAccountRow & { actor: WorkspaceActor }) | null> {
   const {
     data: { user },
     error,

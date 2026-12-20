@@ -108,8 +108,99 @@ export function drawArabicText(
   size: number,
   color = DARK_GRAY
 ): void {
-  const textWidth = font.widthOfTextAtSize(text, size);
-  page.drawText(text, { x: x - textWidth, y, size, font, color });
+  drawDirectedText(page, text, x, y, font, size, color, 'rtl');
+}
+
+/**
+ * Draws a left-aligned line that may contain Arabic (a patient's name after
+ * "Patient:", Arabic typed into an English field).
+ */
+export function drawLatinText(
+  page: PDFPage,
+  text: string,
+  x: number,
+  y: number,
+  font: PDFFont,
+  size: number,
+  color = DARK_GRAY
+): void {
+  drawDirectedText(page, text, x, y, font, size, color, 'ltr');
+}
+
+// Arabic letters and marks. The Arabic-Indic digits (U+0660–0669, U+06F0–06F9)
+// are left out on purpose: like 0–9 they read left to right.
+const ARABIC_CHAR = /[\u0600-\u065F\u066A-\u06EF\u06FA-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const LTR_CHAR = /[A-Za-z0-9\u00C0-\u024F\u0660-\u0669\u06F0-\u06F9]/;
+
+/**
+ * Split a line into runs that each read in one direction. Spaces and
+ * punctuation between two characters of the same direction stay with them
+ * ("500 mg", "12/05/2026"); anything else belongs to the line's base direction.
+ */
+export function directionalRuns(text: string, base: 'rtl' | 'ltr'): { text: string; rtl: boolean }[] {
+  const chars = Array.from(text);
+  const kind = chars.map((c) => (ARABIC_CHAR.test(c) ? 'rtl' : LTR_CHAR.test(c) ? 'ltr' : null));
+  const resolved: ('rtl' | 'ltr')[] = [];
+  for (let i = 0; i < chars.length; i++) {
+    const own = kind[i];
+    if (own) {
+      resolved.push(own);
+      continue;
+    }
+    let before: 'rtl' | 'ltr' | null = null;
+    for (let j = i - 1; j >= 0 && !before; j--) before = kind[j] ?? null;
+    let after: 'rtl' | 'ltr' | null = null;
+    for (let j = i + 1; j < chars.length && !after; j++) after = kind[j] ?? null;
+    resolved.push(before && before === after ? before : base);
+  }
+  const runs: { text: string; rtl: boolean }[] = [];
+  chars.forEach((c, i) => {
+    const rtl = resolved[i] === 'rtl';
+    const last = runs[runs.length - 1];
+    if (last && last.rtl === rtl) last.text += c;
+    else runs.push({ text: c, rtl });
+  });
+  return runs;
+}
+
+/**
+ * The font engine lays a whole string out in the direction of its first
+ * letter, so an Arabic line drawn in one call comes out with its numbers and
+ * Latin words mirrored ("500" printed as "005"). Drawing each directional run
+ * on its own keeps every number and drug name the right way round.
+ */
+function drawDirectedText(
+  page: PDFPage,
+  text: string,
+  x: number,
+  y: number,
+  font: PDFFont,
+  size: number,
+  color: ReturnType<typeof rgb>,
+  base: 'rtl' | 'ltr'
+): void {
+  const runs = directionalRuns(text, base).map((run) => {
+    // A run with no Arabic letter in it (only spaces/punctuation) is not
+    // reversed by the font engine, so mirror it here.
+    const neutralOnly = run.rtl && !ARABIC_CHAR.test(run.text);
+    // The opposite case: the engine counts Arabic-Indic digits as Arabic
+    // script, so a left-to-right run that starts with them ("٣٥", "٣٥ / ٤٠")
+    // would be reversed — mirror it first so it comes out as written.
+    const firstStrong = run.rtl ? null : run.text.match(/[A-Za-z\u00C0-\u024F\u0660-\u0669\u06F0-\u06F9]/)?.[0];
+    const engineReverses = !!firstStrong && /[\u0660-\u0669\u06F0-\u06F9]/.test(firstStrong);
+    const str = neutralOnly || engineReverses ? Array.from(run.text).reverse().join('') : run.text;
+    return { str, width: font.widthOfTextAtSize(str, size) };
+  });
+  let cursor = x;
+  for (const run of runs) {
+    if (base === 'rtl') {
+      cursor -= run.width;
+      page.drawText(run.str, { x: cursor, y, size, font, color });
+    } else {
+      page.drawText(run.str, { x: cursor, y, size, font, color });
+      cursor += run.width;
+    }
+  }
 }
 
 /**
@@ -167,7 +258,7 @@ export function drawBilingualText(
   if (textEn) {
     const lines = wrapText(textEn, fonts.regular, fontSize, colWidth);
     for (const line of lines) {
-      page.drawText(line, { x: MARGIN, y: currentY, size: fontSize, font: fonts.regular, color: DARK_GRAY });
+      drawLatinText(page, line, MARGIN, currentY, fonts.regular, fontSize, DARK_GRAY);
       currentY -= lineHeight;
     }
   }
@@ -307,13 +398,7 @@ function drawHeader(
 
   // Patient info
   if (meta.patient_name) {
-    page.drawText(`Patient: ${meta.patient_name}`, {
-      x: MARGIN,
-      y,
-      size: 9,
-      font: fonts.regular,
-      color: DARK_GRAY,
-    });
+    drawLatinText(page, `Patient: ${meta.patient_name}`, MARGIN, y, fonts.regular, 9, DARK_GRAY);
     drawArabicText(page, `المريض: ${meta.patient_name}`, PAGE_WIDTH - MARGIN, y, fonts.regular, 9, DARK_GRAY);
     y -= 14;
   }

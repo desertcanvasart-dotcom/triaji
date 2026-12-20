@@ -184,6 +184,65 @@ export async function GET(request: NextRequest, context: RouteContext) {
       doctor_name: n.doctor_name_ar ?? '',
     }));
 
+    // Structured lab results (health_records.lab_values), newest first, flat —
+    // one row per test. Results of tests this doctor ordered are always theirs
+    // to see; results the patient uploaded follow the same consent gate as the
+    // other health records.
+    const labResults: {
+      test_name: string;
+      value: string;
+      unit: string;
+      reference_range: string | null;
+      is_abnormal: boolean;
+      date: string;
+      lab_name: string | null;
+      record_id: string;
+    }[] = [];
+    {
+      const { data: ordered } = await supabase
+        .from('lab_order_routing')
+        .select('result_health_record_id')
+        .eq('doctor_account_id', doctorAccount.id)
+        .eq('patient_id', booking.patient_id)
+        .not('result_health_record_id', 'is', null);
+      const orderedIds = (ordered ?? []).map((r) => r.result_health_record_id as string);
+
+      let labQuery = supabase
+        .from('health_records')
+        .select('id, lab_values, lab_date, lab_name, uploaded_at')
+        .eq('patient_id', booking.patient_id)
+        .eq('record_type', 'lab_result')
+        .is('deleted_at', null)
+        .order('uploaded_at', { ascending: false })
+        .limit(15);
+      if (!consent) labQuery = labQuery.in('id', orderedIds);
+
+      const { data: labRecords } = !consent && orderedIds.length === 0 ? { data: [] } : await labQuery;
+      for (const rec of (labRecords ?? []) as {
+        id: string;
+        lab_values: unknown;
+        lab_date: string | null;
+        lab_name: string | null;
+        uploaded_at: string;
+      }[]) {
+        const date = (rec.lab_date ?? rec.uploaded_at ?? '').slice(0, 10);
+        for (const item of Array.isArray(rec.lab_values) ? (rec.lab_values as Record<string, unknown>[]) : []) {
+          if (!item || typeof item.test_name !== 'string' || item.value == null) continue;
+          labResults.push({
+            test_name: item.test_name,
+            value: String(item.value),
+            unit: typeof item.unit === 'string' ? item.unit : '',
+            reference_range: typeof item.reference_range === 'string' ? item.reference_range : null,
+            is_abnormal: item.is_abnormal === true,
+            date,
+            lab_name: rec.lab_name,
+            record_id: rec.id,
+          });
+        }
+      }
+      labResults.sort((a, b) => b.date.localeCompare(a.date));
+    }
+
     // The web consultation page reads `profile` / `summary` / `images` /
     // `hasConsent`; the original keys stay for any older client.
     const profile = patientProfile
@@ -197,6 +256,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       booking,
       patient,
       profile,
+      labResults: labResults.slice(0, 60),
       summary: summaryOut,
       images: triageImages.flatMap((m) => m.image_urls),
       hasConsent: !!consent,

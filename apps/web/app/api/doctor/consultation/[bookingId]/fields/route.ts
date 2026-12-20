@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
-import { EXAM_FIELD_COLUMNS, normaliseValue, type ExamField } from '@/lib/doctor/exam-fields';
+import { EXAM_FIELD_COLUMNS, normaliseValue, publicFileValue, type ExamField } from '@/lib/doctor/exam-fields';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +45,11 @@ async function load(accountId: string, bookingId: string) {
   const values: Record<string, string> = {};
   for (const v of (valuesRes.data ?? []) as { field_id: string; value: string }[]) values[v.field_id] = v.value;
   const fields = ((fieldsRes.data ?? []) as ExamField[]).filter((f) => f.is_active || f.id in values);
+  // A file field's stored value holds its storage path; the browser only gets
+  // the file's name and size and opens it through the file route.
+  for (const f of fields) {
+    if (f.field_type === 'file' && f.id in values) values[f.id] = publicFileValue(values[f.id]);
+  }
   return { fields, values, error: fieldsRes.error ?? valuesRes.error };
 }
 
@@ -88,6 +93,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     for (const [fieldId, raw] of Object.entries(body.values ?? {})) {
       const field = byId.get(fieldId);
       if (!field) continue; // not this doctor's field
+      if (field.field_type === 'file') continue; // uploaded and removed through fields/[fieldId]/file
       const { value, invalid } = normaliseValue(field, raw);
       if (invalid) return NextResponse.json({ error: T.invalid[locale], field_id: fieldId }, { status: 400 });
       if (value === null) clears.push(fieldId);

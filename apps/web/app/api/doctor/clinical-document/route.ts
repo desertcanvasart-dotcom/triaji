@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import type { DocumentType, DoctorAssets, DocumentMeta, DocumentData } from '@/lib/pdf/generator';
+import type { ConsultationSummaryData } from '@/lib/pdf/consultation-summary';
 import { clinicalDocumentPdfUrl } from '@/lib/clinical-documents/storage';
 import { checkDrugInteractions } from '@/lib/interactions/checker';
 import type { InteractionOverride, InteractionResult } from '@triaji/shared/types';
@@ -314,8 +315,16 @@ export async function POST(request: NextRequest) {
     };
 
     // 7. Generate PDF
+    // The visit summary also carries the doctor's own exam fields (migration
+    // 078), read from what was saved for this visit, not from the request.
+    let pdfData: DocumentData = data;
+    if (documentType === 'consultation_summary') {
+      const { printableFieldValues } = await import('@/lib/doctor/exam-fields');
+      const customFields = await printableFieldValues(supabase, doctorAccount.id, bookingId).catch(() => []);
+      pdfData = { ...(data as ConsultationSummaryData), custom_fields: customFields };
+    }
     const { generateClinicalPDF } = await import('@/lib/pdf/generator');
-    const pdfBytes = await generateClinicalPDF(documentType, data, doctorAssets, meta);
+    const pdfBytes = await generateClinicalPDF(documentType, pdfData, doctorAssets, meta);
 
     // 8. Upload PDF to Supabase Storage
     const storagePath = `${typedBooking.patient_id}/${docNumber}.pdf`;

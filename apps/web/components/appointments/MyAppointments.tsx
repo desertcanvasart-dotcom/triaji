@@ -32,7 +32,8 @@ const COPY = {
   ar: {
     title: 'مواعيدي',
     history: 'سجلّي',
-    newBooking: 'حجز جديد',
+    newBooking: 'فرز وحجز',
+    bookDoctor: 'احجز عند دكتور',
     signOut: 'خروج',
     loading: 'جاري التحميل…',
     loadError: 'تعذّر تحميل المواعيد. حاول تاني.',
@@ -67,7 +68,8 @@ const COPY = {
   en: {
     title: 'My appointments',
     history: 'My history',
-    newBooking: 'New booking',
+    newBooking: 'Triage & book',
+    bookDoctor: 'Book a doctor',
     signOut: 'Sign out',
     loading: 'Loading…',
     loadError: 'Could not load your appointments. Please try again.',
@@ -321,6 +323,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
           <h1 className="text-xl font-bold">{c.title}</h1>
           <div className="flex gap-2 flex-wrap">
             <a href={`/${lang}/history`} className={headerLink}>{c.history}</a>
+            <a href={`/${lang}/appointments/new`} className={headerLink}>{c.bookDoctor}</a>
             <a href={`/${lang}/chat`} className={headerLink}>{c.newBooking}</a>
             <button type="button" onClick={() => void signOut()} className={headerLink}>{c.signOut}</button>
           </div>
