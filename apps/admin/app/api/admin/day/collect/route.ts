@@ -101,10 +101,10 @@ export async function POST(request: NextRequest) {
   if (visitTypeId) {
     const { data: type } = await supabase
       .from('doctor_visit_types')
-      .select('name_ar')
+      .select('name')
       .eq('id', visitTypeId)
       .maybeSingle();
-    if (type?.name_ar) description = type.name_ar as string;
+    if (type?.name) description = type.name as string;
   }
 
   const { data: invoiceNumber, error: rpcError } = await supabase.rpc('next_invoice_number', {

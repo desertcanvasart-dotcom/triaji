@@ -74,18 +74,18 @@ export async function GET(request: NextRequest) {
       .eq('invoice_date', today)
       .neq('status', 'cancelled')
       .order('created_at', { ascending: true }),
-    supabase.from('doctor_visit_types').select('id, name_ar, price_egp').eq('doctor_id', doctorId),
+    supabase.from('doctor_visit_types').select('id, name, price_egp').eq('doctor_id', doctorId),
   ]);
 
   if (!doctorRes.data) return NextResponse.json({ error: 'Doctor not found' }, { status: 404 });
-  const firstError = queueRes.error ?? bookingsRes.error ?? invoicesRes.error;
+  const firstError = queueRes.error ?? bookingsRes.error ?? invoicesRes.error ?? typesRes.error;
   if (firstError) return NextResponse.json({ error: firstError.message }, { status: 500 });
 
   const doctorFee = doctorRes.data.consultation_fee_egp == null ? null : Number(doctorRes.data.consultation_fee_egp);
   const types = new Map(
     (typesRes.data ?? []).map((t) => [
       t.id as string,
-      { name: t.name_ar as string, price: t.price_egp == null ? null : Number(t.price_egp) },
+      { name: t.name as string, price: t.price_egp == null ? null : Number(t.price_egp) },
     ]),
   );
 
