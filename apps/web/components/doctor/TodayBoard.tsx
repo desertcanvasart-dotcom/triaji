@@ -17,6 +17,7 @@ interface Billing {
   paid: boolean;
   unpaid_invoice_id?: string | null;
   invoice_numbers?: string[];
+  invoice_ids?: string[];
 }
 
 interface Row {
@@ -67,7 +68,18 @@ interface TodayData {
   };
 }
 
-type Action = 'check_in' | 'walk_in' | 'call_next' | 'call' | 'complete' | 'no_show';
+interface ActionResult {
+  success?: boolean;
+  error?: string;
+  entry?: { queue_number?: number };
+  /** Whether the "you are registered, your number is…" WhatsApp went out. */
+  notification?: 'sent' | 'failed' | 'not_configured' | 'no_phone';
+  sent?: number;
+  failed?: number;
+  without_phone?: number;
+}
+
+type Action = 'check_in' | 'walk_in' | 'call_next' | 'call' | 'complete' | 'no_show' | 'notify_waiting';
 
 const REFRESH_MS = 30_000;
 
@@ -106,6 +118,7 @@ const T = {
   clinic:        { ar: 'عيادة', en: 'Clinic' },
   online:        { ar: 'أونلاين', en: 'Online' },
   paid:          { ar: 'مدفوع', en: 'Paid' },
+  printReceipt:  { ar: 'طباعة الإيصال', en: 'Print receipt' },
   unpaid:        { ar: 'غير مدفوع', en: 'Unpaid' },
   insuranceShare:{ ar: 'التأمين', en: 'Insurance' },
   fee:           { ar: 'سعر الكشف', en: 'Fee' },
@@ -121,6 +134,26 @@ const T = {
     en: 'Link your clinic in Settings to check patients in and call them.',
   },
   settings:      { ar: 'الإعدادات', en: 'Settings' },
+  queueNumberIs: { ar: 'المريض اتسجل، ورقمه', en: 'Registered. Queue number' },
+  numberSent:    { ar: 'الرقم اتبعتله على واتساب.', en: 'The number was sent to them on WhatsApp.' },
+  numberNotSent: { ar: 'الرسالة متبعتتش — قوله الرقم بنفسك.', en: 'No message went out — please tell them the number.' },
+  announce:      { ar: 'تنبيه المرضى', en: 'Notify patients' },
+  announceTitle: { ar: 'ابعت رسالة للمرضى', en: 'Message your patients' },
+  announceHint:  {
+    ar: 'رسالة واتساب واحدة لكل مريض ليه رقم موبايل. اختار رسالة جاهزة أو اكتب رسالتك.',
+    en: 'One WhatsApp message to every patient with a phone number. Pick a ready message or write your own.',
+  },
+  announceLate15:{ ar: 'الدكتور هيتأخر حوالي ربع ساعة. نعتذر عن الانتظار.', en: 'The doctor is running about 15 minutes late. Sorry for the wait.' },
+  announceLate30:{ ar: 'الدكتور هيتأخر حوالي نص ساعة. نعتذر عن الانتظار.', en: 'The doctor is running about 30 minutes late. Sorry for the wait.' },
+  announceLate60:{ ar: 'الدكتور هيتأخر حوالي ساعة. نعتذر عن الانتظار.', en: 'The doctor is running about an hour late. Sorry for the wait.' },
+  announceStarted:{ ar: 'الدكتور وصل والكشف بدأ. برجاء التواجد في العيادة.', en: 'The doctor has arrived and visits have started. Please be at the clinic.' },
+  announcePlaceholder: { ar: 'اكتب الرسالة هنا…', en: 'Write the message here…' },
+  announceWaiting:{ ar: 'اللي في الانتظار بس', en: 'Only those waiting' },
+  announceAll:   { ar: 'وكمان اللي حاجزين ولسه موصلوش', en: 'Also booked patients not here yet' },
+  announceSend:  { ar: 'إرسال', en: 'Send' },
+  announceSent:  { ar: 'اتبعتت لـ', en: 'Sent to' },
+  announceFailed:{ ar: 'متبعتتش لـ', en: 'not delivered to' },
+  announceNoPhone:{ ar: 'من غير رقم', en: 'without a phone' },
   name:          { ar: 'اسم المريض', en: 'Patient name' },
   phone:         { ar: 'رقم الموبايل *', en: 'Mobile *' },
   phoneInvalid:  { ar: 'اكتب رقم موبايل صحيح للمريض (مثال: 01012345678)', en: 'Enter a valid phone number for the patient (e.g. 01012345678)' },
@@ -183,6 +216,8 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
   const [walkInOpen, setWalkInOpen] = useState(false);
   const [bookOpen, setBookOpen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [announceOpen, setAnnounceOpen] = useState(false);
+  const [announce, setAnnounce] = useState<{ text: string; audience: 'waiting' | 'all' }>({ text: '', audience: 'waiting' });
   const [walkIn, setWalkIn] = useState({ name: '', phone: '', complaint: '', typeId: '' });
   const [billing, setBilling] = useState<{ row: Row; mode: 'new' | 'pay' } | null>(null);
 
@@ -208,7 +243,11 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
     return () => clearInterval(timer);
   }, [load]);
 
-  async function run(action: Action, payload: Record<string, unknown> = {}, busyKey: string = action) {
+  async function run(
+    action: Action,
+    payload: Record<string, unknown> = {},
+    busyKey: string = action
+  ): Promise<ActionResult | false> {
     setBusy(busyKey);
     setError('');
     try {
@@ -217,13 +256,13 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, locale: lang, ...payload }),
       });
-      const result = (await res.json()) as { success?: boolean; error?: string };
+      const result = (await res.json()) as ActionResult;
       if (!res.ok || !result.success) {
         setError(result.error ?? t('failed'));
         return false;
       }
       await load();
-      return true;
+      return result;
     } catch {
       setError(t('failed'));
       return false;
@@ -265,6 +304,31 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
     if (ok) {
       setWalkIn({ name: '', phone: '', complaint: '', typeId: '' });
       setWalkInOpen(false);
+      setNotice(registeredNotice(ok));
+    }
+  }
+
+  /** "Number 7 — sent to the patient" or, honestly, "tell them yourself". */
+  function registeredNotice(result: ActionResult): string {
+    const number = result.entry?.queue_number;
+    if (number == null) return '';
+    const n = number.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
+    const head = `${t('queueNumberIs')} ${n}.`;
+    return `${head} ${result.notification === 'sent' ? t('numberSent') : t('numberNotSent')}`;
+  }
+
+  async function sendAnnouncement(e: React.FormEvent) {
+    e.preventDefault();
+    setNotice('');
+    const result = await run('notify_waiting', { message: announce.text, audience: announce.audience });
+    if (result) {
+      const n = (v: number) => v.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
+      let message = `${t('announceSent')} ${n(result.sent ?? 0)}`;
+      if (result.failed) message += ` · ${t('announceFailed')} ${n(result.failed)}`;
+      if (result.without_phone) message += ` · ${t('announceNoPhone')} ${n(result.without_phone)}`;
+      setNotice(message);
+      setAnnounceOpen(false);
+      setAnnounce({ text: '', audience: 'waiting' });
     }
   }
 
@@ -322,7 +386,10 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
     return (
       <div className="flex flex-wrap gap-1.5">
         {row.state === 'expected' && row.appointment_type === 'in_person' && hasClinic && (
-          <ActionButton tone="teal" disabled={busy !== null} onClick={() => run('check_in', { booking_id: row.booking_id }, row.key)}>
+          <ActionButton tone="teal" disabled={busy !== null} onClick={async () => {
+              const result = await run('check_in', { booking_id: row.booking_id }, row.key);
+              if (result) setNotice(registeredNotice(result));
+            }}>
             {t('checkIn')}
           </ActionButton>
         )}
@@ -456,6 +523,16 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
               </button>
               <button
                 type="button"
+                onClick={() => {
+                  setNotice('');
+                  setAnnounceOpen((v) => !v);
+                }}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                📢 {t('announce')}
+              </button>
+              <button
+                type="button"
                 onClick={() => setWalkInOpen((v) => !v)}
                 className="px-4 py-2 border border-teal-600 text-teal-700 rounded-lg text-sm font-medium hover:bg-teal-50 transition-colors"
               >
@@ -477,6 +554,68 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
 
       {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
       {notice && <div className="bg-green-50 text-green-800 text-sm rounded-lg p-3">{notice}</div>}
+
+      {/* Message everyone who is waiting (doctor running late, …) */}
+      {announceOpen && data.has_clinic && (
+        <form onSubmit={sendAnnouncement} className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[#1A2F4A]">{t('announceTitle')}</h2>
+            <p className="text-xs text-gray-500 mt-0.5">{t('announceHint')}</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {(['announceLate15', 'announceLate30', 'announceLate60', 'announceStarted'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setAnnounce((a) => ({ ...a, text: t(k) }))}
+                className="px-3 py-1.5 rounded-full border border-gray-200 text-xs text-gray-700 hover:bg-gray-50"
+              >
+                {t(k)}
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={announce.text}
+            onChange={(e) => setAnnounce((a) => ({ ...a, text: e.target.value }))}
+            maxLength={300}
+            rows={3}
+            required
+            placeholder={t('announcePlaceholder')}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-teal-600 focus:outline-none"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-4 text-sm text-gray-700">
+              {(['waiting', 'all'] as const).map((a) => (
+                <label key={a} className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="announce-audience"
+                    checked={announce.audience === a}
+                    onChange={() => setAnnounce((s) => ({ ...s, audience: a }))}
+                  />
+                  {t(a === 'waiting' ? 'announceWaiting' : 'announceAll')}
+                </label>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setAnnounceOpen(false)}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={busy !== null || announce.text.trim().length < 3}
+                className="px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-lg text-sm font-semibold"
+              >
+                {t('announceSend')}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
 
       {/* Book a later appointment for a patient */}
       {bookOpen && (
@@ -1079,6 +1218,17 @@ function AmountCell({
         <div className={`text-[11px] font-medium ${b.paid ? 'text-emerald-600' : 'text-orange-600'}`}>
           {b.paid ? `✓ ${t('paid')}` : t('unpaid')}
         </div>
+        {(b.invoice_ids ?? []).map((id) => (
+          <a
+            key={id}
+            href={`/${lang}/doctor/invoice/${id}`}
+            target="_blank"
+            rel="noopener"
+            className="block text-[11px] font-medium text-[#0D7A7A] hover:underline"
+          >
+            🖨 {t('printReceipt')}
+          </a>
+        ))}
       </div>
     );
   }

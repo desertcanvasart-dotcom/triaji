@@ -257,7 +257,15 @@ export default function BillingView({
                         {inv.payment_method ? (PAYMENT_LABELS[inv.payment_method] ?? inv.payment_method) : '-'}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex gap-2">
+                        <div className="flex gap-3">
+                          <a
+                            href={`/clinic/billing/invoice/${inv.id}`}
+                            target="_blank"
+                            rel="noopener"
+                            className="text-teal-700 hover:text-teal-800 text-xs font-medium"
+                          >
+                            طباعة
+                          </a>
                           {inv.status !== 'paid' && inv.status !== 'cancelled' && (
                             <button
                               type="button"

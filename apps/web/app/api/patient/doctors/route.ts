@@ -1,0 +1,134 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createServerClient } from '@triaji/shared/supabase';
+import { getAuthenticatedPatient } from '@/lib/auth/get-patient';
+import { fetchTimeOff, isSlotBlocked } from '@/lib/time-off';
+import { floatingNow } from '@/lib/slots';
+
+export const dynamic = 'force-dynamic';
+
+/**
+ * GET /api/patient/doctors?q=&locale=
+ *
+ * Doctors a signed-in patient can book straight away, without going through
+ * triage: active doctors who have at least one open appointment in the next
+ * 30 days. `q` filters by doctor, specialty or clinic name.
+ */
+
+const DAYS_AHEAD = 30;
+const MAX_SLOTS = 3000;
+const MAX_DOCTORS = 60;
+
+interface DoctorRow {
+  id: string;
+  name_ar: string | null;
+  name_en: string | null;
+  title_ar: string | null;
+  clinic_address_ar: string | null;
+  consultation_fee_egp: number | string | null;
+  photo_url: string | null;
+  tenant_id: string | null;
+  available_for_booking: boolean | null;
+  specialties: { name_ar: string | null; name_en: string | null } | { name_ar: string | null; name_en: string | null }[] | null;
+  tenants: { name_ar: string | null; name_en: string | null } | { name_ar: string | null; name_en: string | null }[] | null;
+}
+
+const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
+const fold = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .trim();
+
+export async function GET(request: NextRequest) {
+  const locale = request.nextUrl.searchParams.get('locale') === 'en' ? 'en' : 'ar';
+  const patient = await getAuthenticatedPatient();
+  if (!patient) {
+    return NextResponse.json({ error: locale === 'en' ? 'Please sign in' : 'سجّل دخولك الأول' }, { status: 401 });
+  }
+
+  try {
+    const supabase = createServerClient();
+    const now = floatingNow();
+    const end = new Date(now);
+    end.setDate(end.getDate() + DAYS_AHEAD);
+
+    const { data: slots, error: slotsError } = await supabase
+      .from('doctor_availability')
+      .select('doctor_id, slot_datetime, duration_minutes')
+      .eq('is_booked', false)
+      .gte('slot_datetime', now.toISOString())
+      .lte('slot_datetime', end.toISOString())
+      .order('slot_datetime', { ascending: true })
+      .limit(MAX_SLOTS);
+    if (slotsError) throw new Error(slotsError.message);
+
+    const byDoctor = new Map<string, { at: string; minutes: number }[]>();
+    for (const s of slots ?? []) {
+      const list = byDoctor.get(s.doctor_id as string) ?? [];
+      list.push({ at: s.slot_datetime as string, minutes: (s.duration_minutes as number | null) ?? 30 });
+      byDoctor.set(s.doctor_id as string, list);
+    }
+    if (byDoctor.size === 0) return NextResponse.json({ doctors: [] });
+
+    const { data: rows, error } = await supabase
+      .from('doctors')
+      .select(
+        'id, name_ar, name_en, title_ar, clinic_address_ar, consultation_fee_egp, photo_url, tenant_id, available_for_booking, specialties:specialty_id ( name_ar, name_en ), tenants:tenant_id ( name_ar, name_en )'
+      )
+      .in('id', [...byDoctor.keys()])
+      .eq('is_active', true);
+    if (error) throw new Error(error.message);
+
+    const q = fold(request.nextUrl.searchParams.get('q') ?? '');
+    const candidates = ((rows ?? []) as unknown as DoctorRow[]).filter((d) => d.available_for_booking !== false);
+    // Days off hide slots that are still marked open.
+    const timeOff = new Map(
+      await Promise.all(
+        candidates.map(
+          async (d) => [d.id, await fetchTimeOff(supabase, d.id, now.toISOString(), end.toISOString())] as const
+        )
+      )
+    );
+
+    const doctors = [];
+    for (const d of candidates) {
+      const specialty = one(d.specialties);
+      const clinic = one(d.tenants);
+      if (q) {
+        const haystack = fold(
+          [d.name_ar, d.name_en, specialty?.name_ar, specialty?.name_en, clinic?.name_ar, clinic?.name_en].filter(Boolean).join(' ')
+        );
+        if (!haystack.includes(q)) continue;
+      }
+      const blocks = timeOff.get(d.id) ?? [];
+      const open = (byDoctor.get(d.id) ?? []).filter((s) => !isSlotBlocked(s.at, s.minutes, blocks)).map((s) => s.at);
+      const nextSlot = open[0];
+      if (!nextSlot) continue;
+      doctors.push({
+        id: d.id,
+        name_ar: d.name_ar ?? '',
+        name_en: d.name_en,
+        title_ar: d.title_ar,
+        specialty_ar: specialty?.name_ar ?? null,
+        specialty_en: specialty?.name_en ?? null,
+        clinic_ar: clinic?.name_ar ?? null,
+        clinic_en: clinic?.name_en ?? null,
+        address_ar: d.clinic_address_ar,
+        fee_egp: d.consultation_fee_egp != null ? Number(d.consultation_fee_egp) : null,
+        photo_url: d.photo_url,
+        next_slot: nextSlot,
+        open_slots: open.length,
+      });
+      if (doctors.length >= MAX_DOCTORS) break;
+    }
+    doctors.sort((a, b) => a.next_slot.localeCompare(b.next_slot));
+
+    return NextResponse.json({ doctors });
+  } catch (err) {
+    console.error('[patient/doctors] failed:', err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: locale === 'en' ? 'Could not load doctors' : 'تعذّر تحميل الأطباء' }, { status: 500 });
+  }
+}

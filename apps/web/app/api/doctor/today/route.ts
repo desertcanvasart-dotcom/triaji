@@ -6,6 +6,9 @@ import { toVisitType } from '@/lib/doctor/visit-types';
 import {
   sendCalledNotification,
   sendAlmostNextNotification,
+  sendQueueRegisteredNotification,
+  sendQueueAnnouncement,
+  queueMessagingConfigured,
 } from '@triaji/shared/lib/clinic/queue-notifications';
 
 export const dynamic = 'force-dynamic';
@@ -87,6 +90,8 @@ export interface TodayBilling {
   /** The oldest unpaid invoice, so the screen can record its payment. */
   unpaid_invoice_id: string | null;
   invoice_numbers: string[];
+  /** For the printable receipt (/doctor/invoice/[id]). */
+  invoice_ids: string[];
 }
 
 export interface TodayRow {
@@ -108,6 +113,11 @@ export interface TodayRow {
   visit_type: { id: string; name: string; price_egp: number | null } | null;
 }
 
+/** Rough visit length for the "estimated wait" in the registered message. */
+const AVG_VISIT_MINUTES = 15;
+/** Most patients one announcement goes to. */
+const MAX_ANNOUNCE = 100;
+
 const T = {
   unauthorized: { ar: 'غير مصرح. يرجى تسجيل الدخول', en: 'Not signed in' },
   noProfile: { ar: 'حسابك لسه مش مربوط بملف طبيب', en: 'Your account is not linked to a doctor profile yet' },
@@ -121,6 +131,12 @@ const T = {
   nameRequired: { ar: 'اسم المريض مطلوب', en: 'Patient name is required' },
   phoneRequired: { ar: 'رقم موبايل المريض مطلوب ولازم يكون صحيح', en: 'A valid patient phone number is required' },
   badAction: { ar: 'إجراء غير معروف', en: 'Unknown action' },
+  messageRequired: { ar: 'اكتب الرسالة اللي عايز تبعتها', en: 'Write the message to send' },
+  nobodyToNotify: { ar: 'مفيش مرضى ليهم رقم موبايل نبعتلهم', en: 'There is nobody with a phone number to notify' },
+  messagingOff: {
+    ar: 'خدمة واتساب مش متفعّلة دلوقتي، فالرسالة متبعتتش. بلّغ المرضى بنفسك.',
+    en: 'WhatsApp is not set up yet, so nothing was sent. Please tell the patients yourself.',
+  },
   failed: { ar: 'حدث خطأ غير متوقع', en: 'Something went wrong, please try again' },
 } as const;
 
@@ -168,6 +184,7 @@ function billingFrom(invoices: InvoiceRow[]): TodayBilling | null {
     paid: live.every((i) => i.status === 'paid'),
     unpaid_invoice_id: live.find((i) => i.status !== 'paid')?.id ?? null,
     invoice_numbers: live.map((i) => i.invoice_number).filter(Boolean) as string[],
+    invoice_ids: live.map((i) => i.id),
   };
 }
 
@@ -421,7 +438,10 @@ export async function GET(request: NextRequest) {
 // ─── POST ───────────────────────────────────────────────────────────────────
 
 interface ActionBody {
-  action?: 'check_in' | 'walk_in' | 'call_next' | 'call' | 'complete' | 'no_show';
+  action?: 'check_in' | 'walk_in' | 'call_next' | 'call' | 'complete' | 'no_show' | 'notify_waiting';
+  /** notify_waiting: the note to send, and whether patients not yet arrived get it too. */
+  message?: string;
+  audience?: 'waiting' | 'all';
   booking_id?: string;
   queue_id?: string;
   patient_name?: string;
@@ -516,7 +536,104 @@ export async function POST(request: NextRequest) {
       return updated;
     }
 
+    /**
+     * Tell a patient they are in the queue and what their number is. Best
+     * effort, and honest about the outcome: 'not_configured' when WhatsApp has
+     * no credentials (the client would only log it), so the desk knows to say
+     * the number out loud.
+     */
+    async function announceRegistered(entry: QueueRow): Promise<'sent' | 'failed' | 'not_configured' | 'no_phone'> {
+      if (!entry.patient_phone) return 'no_phone';
+      if (!queueMessagingConfigured()) return 'not_configured';
+      try {
+        const { count } = await supabase
+          .from('clinic_queue')
+          .select('id', { count: 'exact', head: true })
+          .eq('doctor_id', doctorId)
+          .eq('queue_date', day)
+          .eq('status', 'waiting')
+          .lt('queue_number', entry.queue_number);
+        const result = await sendQueueRegisteredNotification(
+          entry.patient_phone,
+          entry.queue_number,
+          (count ?? 0) * AVG_VISIT_MINUTES
+        );
+        return result.success ? 'sent' : 'failed';
+      } catch (err) {
+        console.error('[doctor/today] registered notification failed:', err instanceof Error ? err.message : err);
+        return 'failed';
+      }
+    }
+
     switch (body.action) {
+      case 'notify_waiting': {
+        const text = typeof body.message === 'string' ? body.message.trim().replace(/\s+\n/g, '\n').slice(0, 300) : '';
+        if (text.length < 3) {
+          return NextResponse.json({ error: T.messageRequired[locale] }, { status: 400 });
+        }
+
+        // Everyone in the waiting room, and (audience 'all') today's booked
+        // patients who have not arrived yet. One message per phone number.
+        const phones = new Set<string>();
+        let withoutPhone = 0;
+        const add = (phone: string | null | undefined) => {
+          if (phone) phones.add(phone);
+          else withoutPhone += 1;
+        };
+
+        const { data: waiting, error: waitingError } = await supabase
+          .from('clinic_queue')
+          .select('patient_phone, booking_id')
+          .eq('doctor_id', doctorId)
+          .eq('queue_date', day)
+          .eq('status', 'waiting')
+          .limit(MAX_ANNOUNCE);
+        if (waitingError) throw new Error(waitingError.message);
+        for (const w of waiting ?? []) add(w.patient_phone as string | null);
+
+        if (body.audience === 'all') {
+          const { data: inQueue } = await supabase
+            .from('clinic_queue')
+            .select('booking_id')
+            .eq('doctor_id', doctorId)
+            .eq('queue_date', day)
+            .not('booking_id', 'is', null);
+          const arrived = new Set((inQueue ?? []).map((q) => q.booking_id as string));
+          const { data: expected, error: expectedError } = await supabase
+            .from('bookings')
+            .select('id, patients(phone_number)')
+            .eq('doctor_id', doctorId)
+            .in('status', ['pending', 'confirmed'])
+            .gte('appointment_datetime', `${day}T00:00:00.000Z`)
+            .lte('appointment_datetime', `${day}T23:59:59.999Z`)
+            .limit(MAX_ANNOUNCE);
+          if (expectedError) throw new Error(expectedError.message);
+          for (const b of expected ?? []) {
+            if (arrived.has(b.id as string)) continue;
+            add(first(b.patients as PatientEmbed | PatientEmbed[] | null)?.phone_number);
+          }
+        }
+
+        const recipients = [...phones].slice(0, MAX_ANNOUNCE);
+        if (recipients.length === 0) {
+          return NextResponse.json({ error: T.nobodyToNotify[locale] }, { status: 404 });
+        }
+        if (!queueMessagingConfigured()) {
+          return NextResponse.json({ error: T.messagingOff[locale], recipients: recipients.length }, { status: 503 });
+        }
+
+        const results = await Promise.allSettled(
+          recipients.map((phone) => sendQueueAnnouncement(phone, text, account.name_ar))
+        );
+        const sent = results.filter((r) => r.status === 'fulfilled' && r.value.success).length;
+        return NextResponse.json({
+          success: true,
+          sent,
+          failed: recipients.length - sent,
+          without_phone: withoutPhone,
+        });
+      }
+
       case 'check_in': {
         const booking = await ownBooking(body.booking_id);
         if (!booking) {
@@ -555,7 +672,7 @@ export async function POST(request: NextRequest) {
           await supabase.from('bookings').update({ status: 'confirmed' }).eq('id', booking.id);
         }
 
-        return NextResponse.json({ success: true, entry });
+        return NextResponse.json({ success: true, entry, notification: await announceRegistered(entry) });
       }
 
       case 'walk_in': {
@@ -595,7 +712,7 @@ export async function POST(request: NextRequest) {
           ...(walkInType ? { visit_type_id: walkInType } : {}),
         });
 
-        return NextResponse.json({ success: true, entry });
+        return NextResponse.json({ success: true, entry, notification: await announceRegistered(entry) });
       }
 
       case 'call_next': {

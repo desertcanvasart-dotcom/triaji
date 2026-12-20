@@ -71,6 +71,8 @@ interface ConsultationResponse {
   } | null;
   patientMedications?: { drug_name_ar: string; drug_name_en: string | null }[];
   previousNotes?: DoctorNote[];
+  /** health_records.lab_values, flattened and newest first by the API. */
+  labResults?: { test_name: string; value: string; unit?: string; is_abnormal?: boolean; date?: string }[];
 }
 
 /** Split a free-text list ("a, b، c" or one per line) into items. */
@@ -114,8 +116,13 @@ function toConsultationData(json: ConsultationResponse, lang: 'ar' | 'en'): Cons
     allergies: splitList(profile?.known_allergies),
     chronic_conditions: profile?.chronic_conditions ?? [],
     medications: structured.length > 0 ? structured : splitList(profile?.current_medications),
-    // No structured lab-result store yet; the screen shows its empty state.
-    recent_lab_results: [],
+    recent_lab_results: (json.labResults ?? []).map((r) => ({
+      test_name: r.test_name,
+      value: r.value,
+      unit: r.unit ?? '',
+      is_abnormal: r.is_abnormal === true,
+      date: r.date ?? '',
+    })),
     previous_notes: json.previousNotes ?? [],
   };
 }

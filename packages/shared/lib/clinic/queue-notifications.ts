@@ -47,3 +47,22 @@ export async function sendCalledNotification(
 
   return sendWhatsAppMessage(phone, message);
 }
+
+/**
+ * Whether WhatsApp can really deliver. Without credentials the client only
+ * logs the message and reports success, so screens that tell staff "the
+ * patient was notified" must check this first.
+ */
+export function queueMessagingConfigured(): boolean {
+  return !!(process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
+}
+
+/**
+ * A note from the clinic to a patient who is waiting or expected today
+ * (the doctor is running late, the clinic closes early, ...).
+ */
+export async function sendQueueAnnouncement(phone: string, text: string, doctorName?: string | null) {
+  const from = doctorName ? `رسالة من عيادة ${doctorName} 📢` : `رسالة من العيادة 📢`;
+  const message = `${from}\n\n${text}\n\nدكتور تريو 🏥`;
+  return sendWhatsAppMessage(phone, message);
+}

@@ -1,0 +1,378 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { Lang } from '@triaji/shared/i18n';
+
+const T = {
+  title:       { ar: 'التقارير', en: 'Reports' },
+  subtitle:    {
+    ar: 'أرقام عيادتك في الفترة اللي تختارها: المرضى، المواعيد، والدخل.',
+    en: 'Your practice in numbers for the period you pick: patients, appointments and income.',
+  },
+  thisMonth:   { ar: 'الشهر ده', en: 'This month' },
+  lastMonth:   { ar: 'الشهر اللي فات', en: 'Last month' },
+  last7:       { ar: 'آخر ٧ أيام', en: 'Last 7 days' },
+  thisYear:    { ar: 'السنة دي', en: 'This year' },
+  from:        { ar: 'من', en: 'From' },
+  to:          { ar: 'إلى', en: 'To' },
+  show:        { ar: 'عرض', en: 'Show' },
+  seen:        { ar: 'مرضى اتكشف عليهم', en: 'Patients seen' },
+  walkIns:     { ar: 'منهم بدون حجز', en: 'of them walk-ins' },
+  avgWait:     { ar: 'متوسط الانتظار', en: 'Average wait' },
+  minutes:     { ar: 'دقيقة', en: 'min' },
+  noShowRate:  { ar: 'نسبة عدم الحضور', en: 'No-show rate' },
+  noShowOf:    { ar: 'محضروش من أصل', en: 'missed out of' },
+  appointments:{ ar: 'مواعيد', en: 'appointments' },
+  billed:      { ar: 'المطلوب من المرضى', en: 'Billed to patients' },
+  invoices:    { ar: 'فاتورة', en: 'invoices' },
+  collected:   { ar: 'اللي اتحصّل', en: 'Collected' },
+  outstanding: { ar: 'لسه متحصّلش', en: 'Still owed' },
+  insurance:   { ar: 'على التأمين', en: 'On insurance' },
+  insShare:    { ar: 'من إجمالي الدخل', en: 'of total income' },
+  discounts:   { ar: 'خصومات', en: 'Discounts' },
+  cancelled:   { ar: 'مواعيد اتلغت', en: 'Cancelled appointments' },
+  byDay:       { ar: 'يوم بيوم', en: 'Day by day' },
+  byMonth:     { ar: 'شهر بشهر', en: 'Month by month' },
+  date:        { ar: 'التاريخ', en: 'Date' },
+  month:       { ar: 'الشهر', en: 'Month' },
+  byType:      { ar: 'حسب نوع الكشف', en: 'By visit type' },
+  type:        { ar: 'النوع', en: 'Type' },
+  noType:      { ar: 'بدون نوع', en: 'No type' },
+  byMethod:    { ar: 'طرق الدفع', en: 'How patients paid' },
+  egp:         { ar: 'ج.م', en: 'EGP' },
+  empty:       { ar: 'مفيش بيانات في الفترة دي.', en: 'Nothing recorded in this period.' },
+  noProfile:   {
+    ar: 'حسابك لسه مش مربوط بملف طبيب، فمفيش أرقام تتعرض.',
+    en: 'Your account is not linked to a doctor profile yet, so there is nothing to report.',
+  },
+  loadFailed:  { ar: 'تعذر تحميل التقارير', en: 'Could not load the reports' },
+  loading:     { ar: 'جاري التحميل…', en: 'Loading…' },
+  note:        {
+    ar: 'المحصّل بيتحسب في يوم الدفع، والمطلوب في يوم الفاتورة — عشان كده ممكن يختلفوا في نفس اليوم.',
+    en: 'Collected is counted on the day it was paid, billed on the invoice day, so the two can differ within a day.',
+  },
+};
+
+const METHODS: Record<string, { ar: string; en: string }> = {
+  cash: { ar: 'كاش', en: 'Cash' },
+  card: { ar: 'فيزا', en: 'Card' },
+  insurance: { ar: 'تأمين', en: 'Insurance' },
+  bank_transfer: { ar: 'تحويل بنكي', en: 'Bank transfer' },
+  partial_insurance: { ar: 'تأمين جزئي', en: 'Part insurance' },
+};
+
+interface Report {
+  from: string;
+  to: string;
+  has_profile: boolean;
+  visits: { seen: number; no_show: number; left: number; walk_ins: number; avg_wait_minutes: number | null };
+  appointments: { total: number; completed: number; no_show: number; cancelled: number; upcoming: number; no_show_rate: number | null };
+  income: {
+    invoices: number;
+    subtotal_egp: number;
+    discount_egp: number;
+    insurance_egp: number;
+    billed_egp: number;
+    collected_egp: number;
+    outstanding_egp: number;
+    insurance_share: number | null;
+  };
+  by_day: { date: string; seen: number; billed_egp: number; collected_egp: number }[];
+  by_visit_type: { name: string; invoices: number; billed_egp: number }[];
+  by_method: { method: string; collected_egp: number }[];
+}
+
+/** Today on the clinic's (Cairo) calendar, as YYYY-MM-DD. */
+function cairoToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+}
+function shift(day: string, days: number): string {
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+type Preset = 'thisMonth' | 'lastMonth' | 'last7' | 'thisYear';
+
+function presetRange(preset: Preset): { from: string; to: string } {
+  const today = cairoToday();
+  if (preset === 'last7') return { from: shift(today, -6), to: today };
+  if (preset === 'thisYear') return { from: `${today.slice(0, 4)}-01-01`, to: today };
+  const monthStart = `${today.slice(0, 8)}01`;
+  if (preset === 'thisMonth') return { from: monthStart, to: today };
+  const lastEnd = shift(monthStart, -1);
+  return { from: `${lastEnd.slice(0, 8)}01`, to: lastEnd };
+}
+
+export default function DoctorReports({ lang }: { lang: Lang }) {
+  const isRtl = lang === 'ar';
+  const t = (k: keyof typeof T) => T[k][lang];
+  const numLocale = lang === 'ar' ? 'ar-EG' : 'en-US';
+  const n = (v: number) => v.toLocaleString(numLocale, { maximumFractionDigits: 2 });
+  const pct = (v: number | null) => (v === null ? '—' : `${n(Math.round(v * 100))}%`);
+  const money = (v: number) => `${n(v)} ${t('egp')}`;
+
+  const [preset, setPreset] = useState<Preset | null>('thisMonth');
+  const [range, setRange] = useState(() => presetRange('thisMonth'));
+  const [draft, setDraft] = useState(range);
+  const [report, setReport] = useState<Report | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const load = useCallback(
+    async (r: { from: string; to: string }) => {
+      setLoading(true);
+      setError('');
+      try {
+        const res = await fetch(`/api/doctor/reports?from=${r.from}&to=${r.to}&locale=${lang}`);
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error ?? T.loadFailed[lang]);
+          setReport(null);
+          return;
+        }
+        setReport(data as Report);
+      } catch {
+        setError(T.loadFailed[lang]);
+        setReport(null);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [lang]
+  );
+
+  useEffect(() => {
+    void load(range);
+  }, [load, range]);
+
+  const pick = (p: Preset) => {
+    const r = presetRange(p);
+    setPreset(p);
+    setDraft(r);
+    setRange(r);
+  };
+
+  // Longer than two months reads better month by month.
+  const monthly = useMemo(() => {
+    if (!report) return false;
+    return (Date.parse(`${report.to}T00:00:00Z`) - Date.parse(`${report.from}T00:00:00Z`)) / 86400000 > 62;
+  }, [report]);
+
+  const rows = useMemo(() => {
+    if (!report) return [];
+    if (!monthly) return report.by_day.map((d) => ({ key: d.date, ...d }));
+    const months = new Map<string, { key: string; seen: number; billed_egp: number; collected_egp: number }>();
+    for (const d of report.by_day) {
+      const key = d.date.slice(0, 7);
+      const m = months.get(key) ?? { key, seen: 0, billed_egp: 0, collected_egp: 0 };
+      m.seen += d.seen;
+      m.billed_egp += d.billed_egp;
+      m.collected_egp += d.collected_egp;
+      months.set(key, m);
+    }
+    return [...months.values()];
+  }, [report, monthly]);
+
+  const peak = Math.max(1, ...rows.map((r) => Math.max(r.billed_egp, r.collected_egp)));
+
+  const label = (key: string) =>
+    monthly
+      ? new Date(`${key}-01T00:00:00Z`).toLocaleDateString(numLocale, { timeZone: 'UTC', month: 'long', year: 'numeric' })
+      : new Date(`${key}T00:00:00Z`).toLocaleDateString(numLocale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+
+  const isEmpty =
+    !!report && report.visits.seen === 0 && report.appointments.total === 0 && report.income.invoices === 0 && report.income.collected_egp === 0;
+
+  return (
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="max-w-5xl mx-auto p-4 sm:p-6 font-cairo">
+      <h1 className="text-2xl font-bold text-[#1A2F4A]">{t('title')}</h1>
+      <p className="mt-1 text-sm text-gray-500">{t('subtitle')}</p>
+
+      <div className="mt-5 flex flex-wrap items-end gap-2">
+        {(['thisMonth', 'lastMonth', 'last7', 'thisYear'] as Preset[]).map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => pick(p)}
+            className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${
+              preset === p ? 'bg-[#0D7A7A] text-white border-[#0D7A7A]' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+            }`}
+          >
+            {t(p)}
+          </button>
+        ))}
+        <form
+          className="flex flex-wrap items-end gap-2 ms-auto"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!draft.from || !draft.to || draft.from > draft.to) return;
+            setPreset(null);
+            setRange(draft);
+          }}
+        >
+          <label className="text-xs text-gray-500">
+            {t('from')}
+            <input
+              type="date"
+              value={draft.from}
+              max={draft.to}
+              onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))}
+              className="block mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-gray-900"
+            />
+          </label>
+          <label className="text-xs text-gray-500">
+            {t('to')}
+            <input
+              type="date"
+              value={draft.to}
+              min={draft.from}
+              onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))}
+              className="block mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-gray-900"
+            />
+          </label>
+          <button type="submit" className="px-4 py-2 rounded-lg text-sm font-medium bg-[#1A2F4A] text-white hover:bg-[#14253b]">
+            {t('show')}
+          </button>
+        </form>
+      </div>
+
+      {error && <div className="mt-5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{error}</div>}
+      {loading && !report && <p className="mt-8 text-sm text-gray-500">{t('loading')}</p>}
+
+      {report && !report.has_profile && (
+        <div className="mt-6 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3">{t('noProfile')}</div>
+      )}
+
+      {report && report.has_profile && (
+        <div className={loading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+          <div className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <Card label={t('seen')} value={n(report.visits.seen)} hint={`${n(report.visits.walk_ins)} ${t('walkIns')}`} />
+            <Card
+              label={t('noShowRate')}
+              value={pct(report.appointments.no_show_rate)}
+              hint={`${n(report.appointments.no_show)} ${t('noShowOf')} ${n(report.appointments.completed + report.appointments.no_show)} ${t('appointments')}`}
+              tone={report.appointments.no_show_rate !== null && report.appointments.no_show_rate >= 0.2 ? 'warn' : undefined}
+            />
+            <Card label={t('collected')} value={money(report.income.collected_egp)} hint={`${t('billed')}: ${money(report.income.billed_egp)}`} tone="good" />
+            <Card
+              label={t('outstanding')}
+              value={money(report.income.outstanding_egp)}
+              hint={`${n(report.income.invoices)} ${t('invoices')}`}
+              tone={report.income.outstanding_egp > 0 ? 'warn' : undefined}
+            />
+          </div>
+          <div className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <Card label={t('insurance')} value={money(report.income.insurance_egp)} hint={`${pct(report.income.insurance_share)} ${t('insShare')}`} small />
+            <Card label={t('discounts')} value={money(report.income.discount_egp)} small />
+            <Card
+              label={t('avgWait')}
+              value={report.visits.avg_wait_minutes === null ? '—' : `${n(report.visits.avg_wait_minutes)} ${t('minutes')}`}
+              small
+            />
+            <Card label={t('cancelled')} value={n(report.appointments.cancelled)} small />
+          </div>
+
+          {isEmpty ? (
+            <p className="mt-8 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100 py-10">{t('empty')}</p>
+          ) : (
+            <>
+              <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{monthly ? t('byMonth') : t('byDay')}</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50 text-gray-500 text-xs">
+                      <tr>
+                        <th className="px-4 py-2 text-start font-medium">{monthly ? t('month') : t('date')}</th>
+                        <th className="px-4 py-2 text-start font-medium">{t('seen')}</th>
+                        <th className="px-4 py-2 text-start font-medium">{t('billed')}</th>
+                        <th className="px-4 py-2 text-start font-medium">{t('collected')}</th>
+                        <th className="px-4 py-2 w-1/3" aria-hidden="true" />
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {rows.map((r) => (
+                        <tr key={r.key}>
+                          <td className="px-4 py-2 whitespace-nowrap text-gray-900">{label(r.key)}</td>
+                          <td className="px-4 py-2 text-gray-700">{n(r.seen)}</td>
+                          <td className="px-4 py-2 text-gray-700 whitespace-nowrap">{money(r.billed_egp)}</td>
+                          <td className="px-4 py-2 text-gray-900 font-medium whitespace-nowrap">{money(r.collected_egp)}</td>
+                          <td className="px-4 py-2" aria-hidden="true">
+                            <div className="h-1.5 rounded-full bg-gray-100 mb-1">
+                              <div className="h-1.5 rounded-full bg-gray-300" style={{ width: `${(r.billed_egp / peak) * 100}%` }} />
+                            </div>
+                            <div className="h-1.5 rounded-full bg-gray-100">
+                              <div className="h-1.5 rounded-full bg-[#0D7A7A]" style={{ width: `${(r.collected_egp / peak) * 100}%` }} />
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="px-4 py-2 text-xs text-gray-400 border-t border-gray-100">{t('note')}</p>
+              </section>
+
+              <div className="mt-6 grid md:grid-cols-2 gap-4">
+                {report.by_visit_type.length > 0 && (
+                  <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                    <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('byType')}</h2>
+                    <ul className="divide-y divide-gray-50 text-sm">
+                      {report.by_visit_type.map((v) => (
+                        <li key={v.name || '-'} className="px-4 py-2 flex items-center justify-between gap-3">
+                          <span className="text-gray-900">
+                            <bdi>{v.name || t('noType')}</bdi>
+                            <span className="text-gray-400 text-xs ms-2">
+                              {n(v.invoices)} {t('invoices')}
+                            </span>
+                          </span>
+                          <span className="font-medium text-gray-900 whitespace-nowrap">{money(v.billed_egp)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                {report.by_method.length > 0 && (
+                  <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                    <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('byMethod')}</h2>
+                    <ul className="divide-y divide-gray-50 text-sm">
+                      {report.by_method.map((m) => (
+                        <li key={m.method} className="px-4 py-2 flex items-center justify-between gap-3">
+                          <span className="text-gray-900">{METHODS[m.method]?.[lang] ?? m.method}</span>
+                          <span className="font-medium text-gray-900 whitespace-nowrap">{money(m.collected_egp)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Card({
+  label,
+  value,
+  hint,
+  tone,
+  small,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+  tone?: 'good' | 'warn';
+  small?: boolean;
+}) {
+  const color = tone === 'good' ? 'text-[#0D7A7A]' : tone === 'warn' ? 'text-amber-600' : 'text-[#1A2F4A]';
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+      <p className="text-xs text-gray-500">{label}</p>
+      <p className={`mt-1 font-bold ${small ? 'text-lg' : 'text-2xl'} ${color}`}>{value}</p>
+      {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
+    </div>
+  );
+}

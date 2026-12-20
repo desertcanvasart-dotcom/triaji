@@ -18,14 +18,14 @@ assistants, billing on Today, custom exam fields — all live)._
 | # | Feature | Size | Notes |
 |---|---|---|---|
 | 1 | **Demo mode** — try the full product with sample data, timer bar, "Reset demo", "Create your real account" | Large | Use a separate demo clinic/doctor that is wiped and re-seeded, never real data. Write a plan first. |
-| 3 | **Notify waiting patients** ("تنبيه المرضى") — e.g. "the doctor is running 30 min late" to everyone in today's queue | Small–medium | Needs WhatsApp/SMS working. |
-| 5 | **Doctor reports** ("الإدارة") — visits, no-show rate, income by day/month, insurance share | Medium | Invoices and queue data already exist. |
-| 6 | **Patient sign-in button in the main header** + **book a doctor without triage** for signed-in patients | Medium | Postponed until WhatsApp/SMS work. Can reuse the direct-booking path built for clinic pages. |
-| 7 | **Files in custom exam fields** | Medium | Needs file storage (Supabase Storage bucket). |
-| 8 | **Show custom exam field values on printed documents / PDFs** | Small–medium | Values are saved per visit but not printed yet. |
-| 9 | **Invoice printing / PDF** | Medium | The clinic panel linked to a PDF route that never existed — link removed. |
-| 10 | **Walk-in "you're registered, your number is…" WhatsApp message** from the Today screen | Small | Clinic panel sends it; the doctor portal doesn't yet. Needs messaging. |
-| 11 | **Structured lab results** shown on the exam page (web + mobile) | Large | No table for lab results yet; the mobile screen shows an empty state. |
+| 3 | **Notify waiting patients** ("تنبيه المرضى") — e.g. "the doctor is running 30 min late" to everyone in today's queue | Small–medium | **Built** (branch `feat/comparison-backlog`): "تنبيه المرضى" on the Today screen, ready messages or free text, to those waiting or also to booked patients not yet arrived. Says plainly when WhatsApp is not set up. |
+| 5 | **Doctor reports** ("الإدارة") — visits, no-show rate, income by day/month, insurance share | Medium | **Built**: `/doctor/reports` — patients seen, no-show rate, billed / collected / owed, insurance share, by day or month, by visit type and payment method. |
+| 6 | **Patient sign-in button in the main header** + **book a doctor without triage** for signed-in patients | Medium | **Built**: the header already had the sign-in link; signed-in patients now book at `/appointments/new` (doctor → open time → confirm). |
+| 7 | **Files in custom exam fields** | Medium | **Built**: `file` field type (PDF / image, 10 MB), stored in the private `clinical-documents` bucket. Needs migration 084. |
+| 8 | **Show custom exam field values on printed documents / PDFs** | Small–medium | **Built**: printed on the consultation summary PDF. Also fixed numbers and Latin words printing mirrored inside Arabic lines on every PDF. |
+| 9 | **Invoice printing / PDF** | Medium | **Built**: printable receipt (print dialog → paper or PDF) from the Today screen and from clinic billing. |
+| 10 | **Walk-in "you're registered, your number is…" WhatsApp message** from the Today screen | Small | **Built**: walk-in and check-in send the number; the screen shows the number and says whether the message really went out. |
+| 11 | **Structured lab results** shown on the exam page (web + mobile) | Large | **Built**: uses `health_records.lab_values` (no new table needed). Shows results of tests the doctor ordered, plus the patient's own when they shared their record. |
 
 ## 3. Loose ends and known gaps
 

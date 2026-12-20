@@ -11,6 +11,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
 import ExamFieldsCard from '@/components/doctor/ExamFieldsCard';
+import LabResultsCard, { type ExamLabResult } from '@/components/doctor/LabResultsCard';
 
 // The documents workflow (and its PDF preview) is behind a non-default tab, so
 // these heavy forms are code-split out of the consultation route's initial JS.
@@ -87,6 +88,7 @@ interface ConsultationData {
   healthRecords: HealthRecord[];
   hasConsent: boolean;
   patientMedications?: { drug_name_ar: string; drug_name_en: string | null }[];
+  labResults?: ExamLabResult[];
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -837,6 +839,11 @@ export default function ConsultationPage() {
 
       {/* Custom exam fields (migration 078) */}
       <ExamFieldsCard bookingId={bookingId} lang="en" />
+
+
+      {/* Structured lab results */}
+
+      <LabResultsCard results={data.labResults ?? []} lang="en" />
 
       {/* Card 6: Doctor notes */}
       <section className="bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">

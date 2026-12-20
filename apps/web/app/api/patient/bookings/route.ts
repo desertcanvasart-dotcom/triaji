@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { getAuthenticatedPatient } from '@/lib/auth/get-patient';
 import { patientIdsForPhone } from '@/lib/auth/patient-identity';
 import { floatingNow } from '@/lib/slots';
 import { CANCELLABLE_STATUSES, cancelBlock } from '@/lib/booking/patient-bookings';
+import { createDirectBooking, SlotNotFoundError, SlotTakenError } from '@/lib/booking/engine';
+import { redis } from '@/lib/cache/redis';
 
 interface BookingRow {
   id: string;
@@ -97,4 +99,102 @@ export async function GET() {
   });
 
   return NextResponse.json({ bookings });
+}
+
+// ─── POST: book a doctor directly, without triage ───────────────────────────
+
+const BOOK_WINDOW_SECONDS = 10 * 60;
+const MAX_BOOKINGS_PER_WINDOW = 4;
+
+const BOOK_T = {
+  unauthorized: { ar: 'سجّل دخولك الأول', en: 'Please sign in first' },
+  missing: { ar: 'اختار الطبيب والموعد', en: 'Pick a doctor and a time' },
+  name: { ar: 'اكتب اسمك بالكامل', en: 'Please enter your full name' },
+  doctor: { ar: 'الطبيب ده مش متاح للحجز دلوقتي', en: 'This doctor is not taking bookings right now' },
+  slot: { ar: 'الموعد ده مش متاح، اختار موعد تاني', en: 'That time is no longer available — please pick another' },
+  tooMany: { ar: 'محاولات كتير، استنى شوية وحاول تاني', en: 'Too many attempts — please wait a few minutes' },
+  failed: { ar: 'حصل خطأ، حاول تاني', en: 'Something went wrong, please try again' },
+} as const;
+
+/**
+ * POST /api/patient/bookings — { doctor_id, slot_id, patient_name?, locale? }
+ *
+ * A signed-in patient books one of a doctor's open appointments without going
+ * through triage. The phone is the one they verified at sign-in, never taken
+ * from the request; the name is the one on their account unless it has none.
+ */
+export async function POST(request: NextRequest) {
+  let locale: 'ar' | 'en' = 'ar';
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    locale = body.locale === 'en' ? 'en' : 'ar';
+
+    const patient = await getAuthenticatedPatient();
+    if (!patient) {
+      return NextResponse.json({ error: BOOK_T.unauthorized[locale] }, { status: 401 });
+    }
+
+    const doctorId = typeof body.doctor_id === 'string' ? body.doctor_id : '';
+    const slotId = typeof body.slot_id === 'string' ? body.slot_id : '';
+    if (!doctorId || !slotId) {
+      return NextResponse.json({ error: BOOK_T.missing[locale] }, { status: 400 });
+    }
+
+    const rateKey = `patient-book:${patient.patientId}`;
+    const attempts = Number((await redis.get<string | number>(rateKey)) ?? 0);
+    if (attempts >= MAX_BOOKINGS_PER_WINDOW) {
+      return NextResponse.json({ error: BOOK_T.tooMany[locale] }, { status: 429 });
+    }
+    await redis.set(rateKey, String(attempts + 1), { ex: BOOK_WINDOW_SECONDS });
+
+    const supabase = createServerClient();
+
+    const [{ data: account }, { data: doctor }, { data: slot }] = await Promise.all([
+      supabase.from('patients').select('name_ar').eq('id', patient.patientId).maybeSingle(),
+      supabase
+        .from('doctors')
+        .select('id, tenant_id, is_active, available_for_booking')
+        .eq('id', doctorId)
+        .maybeSingle(),
+      supabase
+        .from('doctor_availability')
+        .select('id, slot_datetime, is_booked')
+        .eq('id', slotId)
+        .eq('doctor_id', doctorId)
+        .maybeSingle(),
+    ]);
+
+    if (!doctor || doctor.is_active === false || doctor.available_for_booking === false) {
+      return NextResponse.json({ error: BOOK_T.doctor[locale] }, { status: 404 });
+    }
+    if (!slot || slot.is_booked || new Date(slot.slot_datetime as string).getTime() <= floatingNow().getTime()) {
+      return NextResponse.json({ error: BOOK_T.slot[locale] }, { status: 409 });
+    }
+
+    const savedName = typeof account?.name_ar === 'string' ? account.name_ar.trim() : '';
+    const givenName = typeof body.patient_name === 'string' ? body.patient_name.trim().slice(0, 100) : '';
+    const name = savedName || givenName;
+    if (name.length < 2) {
+      return NextResponse.json({ error: BOOK_T.name[locale], needs_name: true }, { status: 400 });
+    }
+    if (!savedName) {
+      await supabase.from('patients').update({ name_ar: name }).eq('id', patient.patientId);
+    }
+
+    const result = await createDirectBooking({
+      tenantId: (doctor.tenant_id as string | null) ?? null,
+      doctorId,
+      slotId,
+      patientName: name,
+      phoneNumber: patient.phone,
+    });
+
+    return NextResponse.json({ success: true, booking: result });
+  } catch (err) {
+    if (err instanceof SlotTakenError || err instanceof SlotNotFoundError) {
+      return NextResponse.json({ error: BOOK_T.slot[locale] }, { status: 409 });
+    }
+    console.error('[patient/bookings] booking failed:', err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: BOOK_T.failed[locale] }, { status: 500 });
+  }
 }
