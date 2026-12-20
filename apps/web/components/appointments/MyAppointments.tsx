@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatSlotClock } from '@/lib/slots';
+import { PATIENT_CANCEL_REASONS, cancelReasonLabel } from '@triaji/shared/constants/cancellation';
 
 type Lang = 'ar' | 'en';
 
@@ -12,6 +13,8 @@ interface PatientBooking {
   duration_minutes: number;
   status: string;
   appointment_type: string;
+  cancelled_by: string | null;
+  cancellation_reason: string | null;
   doctor_name_ar: string;
   doctor_title_ar: string;
   specialty_ar: string;
@@ -41,7 +44,11 @@ const COPY = {
     online: 'كشف أونلاين',
     inPerson: 'كشف في العيادة',
     cancel: 'إلغاء الحجز',
-    confirmQuestion: 'متأكد إنك عايز تلغي الحجز ده؟',
+    confirmQuestion: 'إيه سبب الإلغاء؟',
+    notePlaceholder: 'تحب تضيف حاجة؟ (اختياري)',
+    cancelledByClinic: 'اتلغى من العيادة',
+    cancelledByYou: 'إنت لغيته',
+    noShowNote: 'اتسجّل إنك مجيتش في الميعاد ده.',
     confirmYes: 'أيوه، الغِ الحجز',
     confirmNo: 'رجوع',
     cancelling: 'جاري الإلغاء…',
@@ -72,7 +79,11 @@ const COPY = {
     online: 'Online visit',
     inPerson: 'Clinic visit',
     cancel: 'Cancel booking',
-    confirmQuestion: 'Are you sure you want to cancel this booking?',
+    confirmQuestion: 'Why are you cancelling?',
+    notePlaceholder: 'Anything to add? (optional)',
+    cancelledByClinic: 'Cancelled by the clinic',
+    cancelledByYou: 'You cancelled it',
+    noShowNote: 'Recorded as not attended.',
     confirmYes: 'Yes, cancel it',
     confirmNo: 'Go back',
     cancelling: 'Cancelling…',
@@ -108,6 +119,8 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  const [note, setNote] = useState('');
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -134,7 +147,11 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
     setCancellingId(id);
     setNotice(null);
     try {
-      const res = await fetch(`/api/booking/${id}/cancel`, { method: 'POST' });
+      const res = await fetch(`/api/booking/${id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason, note }),
+      });
       if (res.status === 401) {
         router.push(`/${lang}/login`);
         return;
@@ -213,12 +230,35 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
           <div className="mt-4">
             {confirmingId === b.id ? (
               <div className="rounded-lg bg-red-50 border border-red-200 p-3">
-                <p className="text-sm text-red-900 mb-2">{c.confirmQuestion}</p>
+                <p className="text-sm font-semibold text-red-900 mb-2">{c.confirmQuestion}</p>
+                <div className="space-y-1.5 mb-3">
+                  {PATIENT_CANCEL_REASONS.map((r) => (
+                    <label key={r.code} className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
+                      <input
+                        type="radio"
+                        name={`cancel-reason-${b.id}`}
+                        value={r.code}
+                        checked={reason === r.code}
+                        onChange={() => setReason(r.code)}
+                        className="accent-red-600"
+                      />
+                      {r[lang]}
+                    </label>
+                  ))}
+                </div>
+                <textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder={c.notePlaceholder}
+                  maxLength={300}
+                  rows={2}
+                  className="w-full mb-3 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300"
+                />
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => void cancel(b.id)}
-                    disabled={cancellingId === b.id}
+                    disabled={cancellingId === b.id || !reason}
                     className="bg-red-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-60"
                   >
                     {cancellingId === b.id ? c.cancelling : c.confirmYes}
@@ -236,7 +276,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
             ) : (
               <button
                 type="button"
-                onClick={() => { setNotice(null); setConfirmingId(b.id); }}
+                onClick={() => { setNotice(null); setReason(''); setNote(''); setConfirmingId(b.id); }}
                 className="text-red-700 border border-red-200 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-red-50"
               >
                 {c.cancel}
@@ -244,6 +284,16 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
             )}
           </div>
         )}
+
+        {b.status === 'cancelled' && (b.cancelled_by || b.cancellation_reason) && (
+          <p className="mt-3 text-xs text-gray-500">
+            {b.cancelled_by === 'patient' ? c.cancelledByYou : b.cancelled_by ? c.cancelledByClinic : ''}
+            {b.cancelled_by && b.cancellation_reason ? ' — ' : ''}
+            {cancelReasonLabel(b.cancellation_reason, lang)}
+          </p>
+        )}
+
+        {b.status === 'no_show' && <p className="mt-3 text-xs text-red-700">{c.noShowNote}</p>}
 
         {b.is_upcoming && b.cancel_block === 'paid' && (
           <p className="mt-4 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">

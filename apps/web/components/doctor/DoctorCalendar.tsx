@@ -1,5 +1,6 @@
 'use client';
 
+import { CANCELLED_BY_LABEL, cancelReasonLabel, type CancelledBy } from '@triaji/shared/constants/cancellation';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Lang } from '@triaji/shared/i18n';
@@ -13,6 +14,8 @@ interface CalendarBooking {
   status: BookingStatus;
   patient_name: string | null;
   appointment_type: 'in_person' | 'telehealth';
+  cancelled_by?: string | null;
+  cancellation_reason?: string | null;
 }
 
 interface CalendarDay {
@@ -516,6 +519,15 @@ function DayDetail({
                     </span>
                     {b.appointment_type === 'telehealth' && (
                       <span className="ms-1 text-[11px] text-purple-700">· {t('online')}</span>
+                    )}
+                    {b.status === 'cancelled' && (b.cancelled_by || b.cancellation_reason) && (
+                      <span className="block text-[11px] text-gray-500">
+                        {b.cancelled_by && b.cancelled_by in CANCELLED_BY_LABEL
+                          ? CANCELLED_BY_LABEL[b.cancelled_by as CancelledBy][lang]
+                          : ''}
+                        {b.cancelled_by && b.cancellation_reason ? ' — ' : ''}
+                        {cancelReasonLabel(b.cancellation_reason, lang)}
+                      </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

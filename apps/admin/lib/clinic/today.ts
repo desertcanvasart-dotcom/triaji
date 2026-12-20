@@ -26,3 +26,29 @@ export function clinicDaysAgo(days: number, now: Date = new Date()): string {
   const [y, m, d] = clinicToday(now).split('-').map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d - days)).toISOString().slice(0, 10);
 }
+
+const CAIRO_PARTS = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Cairo',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/**
+ * The clinic's current wall clock as a floating naive-Z instant, comparable
+ * with appointment_datetime / slot_datetime (stored the same way). Comparing
+ * those with a real `new Date()` is off by 2–3 hours.
+ */
+export function clinicNowFloating(now: Date = new Date()): Date {
+  const p: Record<string, number> = {};
+  for (const part of CAIRO_PARTS.formatToParts(now)) {
+    if (part.type !== 'literal') p[part.type] = Number(part.value);
+  }
+  return new Date(
+    Date.UTC(p.year ?? 0, (p.month ?? 1) - 1, p.day ?? 1, p.hour ?? 0, p.minute ?? 0, p.second ?? 0),
+  );
+}

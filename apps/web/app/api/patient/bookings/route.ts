@@ -11,6 +11,8 @@ interface BookingRow {
   duration_minutes: number | null;
   status: string;
   appointment_type: string | null;
+  cancelled_by: string | null;
+  cancellation_reason: string | null;
   doctors: {
     name_ar: string | null;
     title_ar: string | null;
@@ -40,6 +42,7 @@ export async function GET() {
     .from('bookings')
     .select(`
       id, appointment_datetime, duration_minutes, status, appointment_type,
+      cancelled_by, cancellation_reason,
       doctors ( name_ar, title_ar, clinic_address_ar, specialties:specialty_id ( name_ar, name_en ) ),
       tenants ( name_ar, name_en, phone )
     `)
@@ -77,6 +80,8 @@ export async function GET() {
       duration_minutes: r.duration_minutes ?? 30,
       status: r.status,
       appointment_type: r.appointment_type ?? 'in_person',
+      cancelled_by: r.cancelled_by,
+      cancellation_reason: r.cancellation_reason,
       doctor_name_ar: r.doctors?.name_ar ?? '',
       doctor_title_ar: r.doctors?.title_ar ?? '',
       specialty_ar: r.doctors?.specialties?.name_ar ?? '',
