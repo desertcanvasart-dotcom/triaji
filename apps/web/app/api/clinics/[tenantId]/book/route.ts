@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { createDirectBooking, SlotNotFoundError, SlotTakenError } from '@/lib/booking/engine';
 import { allowsSlotBooking, doctorBelongsToClinic, loadClinic } from '@/lib/clinic/public-clinic';
+import { placesAtFacility } from '@/lib/booking/place';
 import { redis } from '@/lib/cache/redis';
 
 export const dynamic = 'force-dynamic';
@@ -80,11 +81,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const { data: slot } = await supabase
       .from('doctor_availability')
-      .select('id')
+      .select('id, location_id')
       .eq('id', slotId)
       .eq('doctor_id', doctorId)
       .maybeSingle();
-    if (!slot) {
+    // The slot must be at this facility (see /api/clinics/[tenantId]/slots).
+    const here = slot ? await placesAtFacility(supabase, doctorId, tenantId) : null;
+    if (!slot || (here !== null && !here.has(slot.location_id as string))) {
       return NextResponse.json({ error: T.slot[locale] }, { status: 404 });
     }
 

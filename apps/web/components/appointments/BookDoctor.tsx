@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Lang } from '@triaji/shared/i18n';
+import PlaceChooser, { placeWhere } from '@/components/booking/PlaceChooser';
+import type { PublicPlace } from '@/lib/booking/place';
 
 const T = {
   title:      { ar: 'احجز عند دكتور', en: 'Book a doctor' },
@@ -31,6 +33,8 @@ const T = {
   doneHint:   { ar: 'هتلاقي الموعد في صفحة مواعيدي.', en: 'You will find it under My appointments.' },
   seeAll:     { ar: 'عرض مواعيدي', en: 'See my appointments' },
   another:    { ar: 'حجز موعد تاني', en: 'Book another' },
+  clinics:    { ar: 'عيادات', en: 'clinics' },
+  from:       { ar: 'من', en: 'from' },
 };
 
 interface Doctor {
@@ -46,11 +50,14 @@ interface Doctor {
   fee_egp: number | null;
   next_slot: string;
   open_slots: number;
+  /** The doctor's active clinics (migration 094). */
+  places?: PublicPlace[];
 }
 
 interface Slot {
   id: string;
   slotDatetime: string;
+  locationId?: string | null;
 }
 
 export default function BookDoctor({ lang }: { lang: Lang }) {
@@ -64,6 +71,8 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
   const [error, setError] = useState('');
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [places, setPlaces] = useState<PublicPlace[]>([]);
+  const [placeId, setPlaceId] = useState<string | null>(null);
   const [slotId, setSlotId] = useState('');
   const [needsName, setNeedsName] = useState(false);
   const [name, setName] = useState('');
@@ -127,21 +136,27 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
     setError('');
     try {
       const res = await fetch(`/api/doctors/${d.id}/slots?days=30`, { cache: 'no-store' });
-      const data = (await res.json()) as { slots?: Slot[] };
+      const data = (await res.json()) as { slots?: Slot[]; places?: PublicPlace[] };
       setSlots(res.ok ? (data.slots ?? []) : []);
+      const list = res.ok ? (data.places ?? []) : [];
+      setPlaces(list);
+      setPlaceId((cur) => (cur && list.some((p) => p.id === cur) ? cur : (list[0]?.id ?? null)));
     } catch {
       setSlots([]);
+      setPlaces([]);
     }
   }
 
   const days = useMemo(() => {
     const groups = new Map<string, Slot[]>();
-    for (const s of slots ?? []) {
+    // With several clinics, only the chosen clinic's times.
+    const shown = places.length > 1 && placeId ? (slots ?? []).filter((s) => s.locationId === placeId) : (slots ?? []);
+    for (const s of shown) {
       const key = s.slotDatetime.slice(0, 10);
       groups.set(key, [...(groups.get(key) ?? []), s]);
     }
     return [...groups.entries()];
-  }, [slots]);
+  }, [slots, places, placeId]);
 
   async function book(e: React.FormEvent) {
     e.preventDefault();
@@ -220,7 +235,7 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
-                {doctor.address_ar && <p className="text-xs text-gray-500 mt-1">{doctor.address_ar}</p>}
+                {doctor.address_ar && places.length === 0 && <p className="text-xs text-gray-500 mt-1">{doctor.address_ar}</p>}
               </div>
               <button type="button" onClick={() => setDoctor(null)} className="text-xs font-medium text-teal-700 hover:underline whitespace-nowrap">
                 {t('change')}
@@ -228,6 +243,19 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
             </div>
 
             <div className="bg-white rounded-2xl p-4 shadow-card">
+              {places.length > 0 && (
+                <div className="mb-4">
+                  <PlaceChooser
+                    places={places}
+                    selectedId={placeId}
+                    onSelect={(id) => {
+                      setPlaceId(id);
+                      setSlotId('');
+                    }}
+                    lang={lang}
+                  />
+                </div>
+              )}
               <h2 className="text-sm font-semibold text-gray-900 mb-3">{t('choose')}</h2>
               {slots === null ? (
                 <p className="text-sm text-gray-500">{t('loading')}</p>
@@ -319,12 +347,24 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
                               .join(' · ')}
                           </p>
                         </div>
-                        {d.fee_egp != null && (
-                          <p className="text-sm text-gray-700 whitespace-nowrap">
-                            {t('fee')}: {d.fee_egp.toLocaleString(locale)} {t('egp')}
-                          </p>
-                        )}
+                        {(() => {
+                          const fees = (d.places ?? []).map((p) => p.fee_egp).filter((f): f is number => f != null);
+                          const several = (d.places ?? []).length > 1 && fees.length > 0;
+                          const fee = several ? Math.min(...fees) : d.fee_egp;
+                          return fee != null ? (
+                            <p className="text-sm text-gray-700 whitespace-nowrap">
+                              {t('fee')}: {several && fees.some((f) => f !== fee) ? `${t('from')} ` : ''}
+                              {fee.toLocaleString(locale)} {t('egp')}
+                            </p>
+                          ) : null;
+                        })()}
                       </div>
+                      {(d.places ?? []).length > 1 && (
+                        <p className="mt-1 text-xs text-gray-500">
+                          🏥 {(d.places ?? []).length.toLocaleString(locale)} {t('clinics')}:{' '}
+                          {(d.places ?? []).map((p) => placeWhere(p, lang) || p.name_ar).join(' · ')}
+                        </p>
+                      )}
                       <p className="mt-2 text-xs text-teal-700">
                         {t('nextSlot')}: {day(d.next_slot)} · {time(d.next_slot)}
                       </p>

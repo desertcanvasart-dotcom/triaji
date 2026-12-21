@@ -81,6 +81,23 @@ export interface MatchedDoctor {
   insuranceProviderNameAr?: string;
   offersTelehealth: boolean;
   telehealthFeeEgp: number | null;
+  /**
+   * The doctor's active clinics (doctor_locations), nearest to the patient
+   * first when their location is known, else the main clinic first.
+   * clinicAddressAr / consultationFeeEgp / distanceKm then describe the first.
+   */
+  places?: MatchedPlace[];
+}
+
+export interface MatchedPlace {
+  id: string;
+  nameAr: string;
+  addressAr: string | null;
+  areaAr: string | null;
+  governorateNameAr: string | null;
+  feeEgp: number | null;
+  distanceKm: number | null;
+  mapUrl: string | null;
 }
 
 export interface DoctorRecommendation {

@@ -3,6 +3,7 @@ import { createServerClient } from '@triaji/shared/supabase';
 import { fetchTimeOff, isSlotBlocked } from '@/lib/time-off';
 import { allowsSlotBooking, doctorBelongsToClinic, loadClinic } from '@/lib/clinic/public-clinic';
 import { DEFAULT_SLOT_DURATION_MIN, floatingNow } from '@/lib/slots';
+import { placesAtFacility } from '@/lib/booking/place';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const { data, error } = await supabase
     .from('doctor_availability')
-    .select('id, slot_datetime, duration_minutes')
+    .select('id, slot_datetime, duration_minutes, location_id')
     .eq('doctor_id', doctorId)
     .eq('is_booked', false)
     .gte('slot_datetime', now.toISOString())
@@ -47,7 +48,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 
   const blocks = await fetchTimeOff(supabase, doctorId, now.toISOString(), until.toISOString());
-  const rows = (data ?? []) as { id: string; slot_datetime: string; duration_minutes: number | null }[];
+  // Only slots at this facility: the doctor's clinics linked to it. A doctor
+  // with no clinic linked here keeps showing all their slots, as before.
+  const here = await placesAtFacility(supabase, doctorId, tenantId);
+  const rows = ((data ?? []) as { id: string; slot_datetime: string; duration_minutes: number | null; location_id: string | null }[])
+    .filter((r) => here === null || (r.location_id !== null && here.has(r.location_id)));
 
   const slots = rows
     .filter((r) => !isSlotBlocked(r.slot_datetime, r.duration_minutes, blocks))

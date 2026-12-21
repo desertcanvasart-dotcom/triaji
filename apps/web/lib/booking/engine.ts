@@ -24,6 +24,7 @@ import { initiatePayment, VALID_PROVIDERS } from '@/lib/payments/initiate';
 import type { HisAdapterConfig } from '@triaji/his-adapters';
 import { decryptCredentials } from '@/lib/his/crypto';
 import { getChainForTenant, upsertChainPatient } from '@/lib/chain/patient-recognition';
+import { PLACE_EMBED, mapUrl, onePlace, placeAddressAr, placeFee } from '@/lib/booking/place';
 
 type BookingMode = 'native' | 'his_integration' | 'hybrid';
 
@@ -428,10 +429,15 @@ async function finalizeBooking(
       .single(),
     supabase
       .from('bookings')
-      .select('appointment_datetime, patient_id, tenant_id')
+      .select(`appointment_datetime, patient_id, tenant_id, ${PLACE_EMBED}`)
       .eq('id', bookingId)
       .single(),
   ]);
+
+  // The clinic this booking is at (its slot's place, migration 095).
+  const place = onePlace((booking as Record<string, unknown> | null)?.['doctor_locations']);
+  const clinicAddress = placeAddressAr(place, doctor?.clinic_address_ar as string | null);
+  const fee = placeFee(place, doctor?.consultation_fee_egp as number | null);
 
   const { data: specialty } = await supabase
     .from('specialties')
@@ -452,8 +458,9 @@ async function finalizeBooking(
     specialtyName: (specialty?.name_ar as string) ?? '',
     dateAr,
     timeAr,
-    clinicAddress: (doctor?.clinic_address_ar as string) ?? 'غير محدد',
-    fee: (doctor?.consultation_fee_egp as number) ?? 0,
+    clinicAddress: clinicAddress ?? 'غير محدد',
+    fee: fee ?? 0,
+    mapUrl: mapUrl(place?.lat, place?.lng),
   };
 
   let confirmationChannel: ConfirmChannel | null = null;
@@ -514,8 +521,8 @@ async function finalizeBooking(
     appointmentDatetime: booking?.appointment_datetime as string,
     doctorNameAr: (doctor?.name_ar as string) ?? '',
     specialtyNameAr: (specialty?.name_ar as string) ?? '',
-    clinicAddressAr: (doctor?.clinic_address_ar as string) ?? null,
-    consultationFeeEgp: (doctor?.consultation_fee_egp as number) ?? null,
+    clinicAddressAr: clinicAddress,
+    consultationFeeEgp: fee,
     confirmationSentTo: maskPhone(input.phoneNumber),
     confirmationChannel,
     status: 'confirmed',
@@ -586,14 +593,17 @@ export async function createBookingPaymentPending(
     .update({ status: 'payment_pending' })
     .eq('id', bookingId);
 
-  // 4. Get fee from doctor record
-  const { data: doctor } = await supabase
-    .from('doctors')
-    .select('consultation_fee_egp, tenant_id')
-    .eq('id', input.doctorId)
-    .single();
+  // 4. Fee: the booked clinic's visit price, else the doctor's
+  const [{ data: doctor }, { data: bookedRow }] = await Promise.all([
+    supabase.from('doctors').select('consultation_fee_egp, tenant_id').eq('id', input.doctorId).single(),
+    supabase.from('bookings').select(PLACE_EMBED).eq('id', bookingId).maybeSingle(),
+  ]);
 
-  const fee = (doctor?.consultation_fee_egp as number) ?? 0;
+  const fee =
+    placeFee(
+      onePlace((bookedRow as Record<string, unknown> | null)?.['doctor_locations']),
+      doctor?.consultation_fee_egp as number | null
+    ) ?? 0;
   const tenantId = (doctor?.tenant_id as string) ?? (session.tenant_id as string);
 
   // 5. Determine preferred payment provider from tenant config

@@ -14,6 +14,8 @@ export interface BookingTemplateData {
   timeAr: string;
   clinicAddress: string;
   fee: number;
+  /** Google Maps link to the booked clinic, when it has a pin. */
+  mapUrl?: string | null;
 }
 
 export function bookingConfirmationMessage(data: BookingTemplateData): string {
@@ -26,7 +28,7 @@ export function bookingConfirmationMessage(data: BookingTemplateData): string {
 🏥 التخصص: ${data.specialtyName}
 📅 التاريخ: ${data.dateAr}
 ⏰ الوقت: ${data.timeAr}
-📍 العنوان: ${data.clinicAddress}
+📍 العنوان: ${data.clinicAddress}${data.mapUrl ? `\n🗺️ الخريطة: ${data.mapUrl}` : ''}
 💰 رسوم الكشف: ${data.fee} جنيه
 
 للإلغاء أو الاستفسار، تواصل معنا.

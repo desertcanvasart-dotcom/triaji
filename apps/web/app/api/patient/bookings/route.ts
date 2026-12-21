@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { PLACE_EMBED, mapUrl, onePlace, placeAddressAr } from '@/lib/booking/place';
 import { createServerClient } from '@triaji/shared/supabase';
 import { getAuthenticatedPatient } from '@/lib/auth/get-patient';
 import { patientIdsForPhone } from '@/lib/auth/patient-identity';
@@ -23,6 +24,7 @@ interface BookingRow {
     specialties: { name_ar: string | null; name_en: string | null } | null;
   } | null;
   tenants: { name_ar: string | null; name_en: string | null; phone: string | null } | null;
+  doctor_locations: unknown;
 }
 
 /**
@@ -47,7 +49,8 @@ export async function GET() {
       id, doctor_id, appointment_datetime, duration_minutes, status, appointment_type,
       cancelled_by, cancellation_reason,
       doctors ( name_ar, title_ar, clinic_address_ar, specialties:specialty_id ( name_ar, name_en ) ),
-      tenants ( name_ar, name_en, phone )
+      tenants ( name_ar, name_en, phone ),
+      ${PLACE_EMBED}
     `)
     .in('patient_id', patientIds)
     .order('appointment_datetime', { ascending: false })
@@ -75,6 +78,8 @@ export async function GET() {
   const now = floatingNow();
 
   const bookings = rows.map((r) => {
+    // The clinic this booking is at (migration 095).
+    const place = onePlace(r.doctor_locations);
     const active = (CANCELLABLE_STATUSES as readonly string[]).includes(r.status);
     const inFuture = new Date(r.appointment_datetime).getTime() > now.getTime();
     return {
@@ -92,8 +97,9 @@ export async function GET() {
       specialty_en: r.doctors?.specialties?.name_en ?? r.doctors?.specialties?.name_ar ?? '',
       clinic_name_ar: r.tenants?.name_ar ?? '',
       clinic_name_en: r.tenants?.name_en ?? r.tenants?.name_ar ?? '',
-      clinic_address_ar: r.doctors?.clinic_address_ar ?? '',
-      clinic_phone: r.tenants?.phone ?? '',
+      clinic_address_ar: placeAddressAr(place, r.doctors?.clinic_address_ar) ?? '',
+      clinic_phone: place?.phone || r.tenants?.phone || '',
+      map_url: mapUrl(place?.lat, place?.lng),
       is_upcoming: active && inFuture,
       paid_online: paidIds.has(r.id),
       cancel_block: cancelBlock(r, paidIds.has(r.id), now),

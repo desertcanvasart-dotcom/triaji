@@ -72,6 +72,7 @@ export type {
   DoctorAvailability,
   DoctorRating,
   MatchedDoctor,
+  MatchedPlace,
   DoctorRecommendation,
   InsuranceProvider,
   DoctorInsurance,

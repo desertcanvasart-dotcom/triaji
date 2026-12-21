@@ -9,6 +9,7 @@
  */
 
 import { createServerClient } from '@triaji/shared/supabase';
+import { PLACE_EMBED, onePlace, placeFee } from '@/lib/booking/place';
 import {
   getPaymentAdapter,
   type PaymentProvider,
@@ -53,7 +54,8 @@ async function lookupPayable(
         .select(`
           patient_id,
           doctors:doctor_id ( name_ar, name_en, consultation_fee_egp ),
-          patients:patient_id ( name_ar, phone_number )
+          patients:patient_id ( name_ar, phone_number ),
+          ${PLACE_EMBED}
         `)
         .eq('id', payableId)
         .single();
@@ -62,7 +64,12 @@ async function lookupPayable(
       const doctor = data.doctors as unknown as Record<string, string> | null;
       const patient = data.patients as unknown as Record<string, string> | null;
       return {
-        amount_egp: Number(doctor?.consultation_fee_egp ?? 0),
+        // The booked clinic's visit price (migration 095), else the doctor's.
+        amount_egp:
+          placeFee(
+            onePlace((data as Record<string, unknown>)['doctor_locations']),
+            doctor?.consultation_fee_egp ?? null
+          ) ?? 0,
         patient_id: data.patient_id,
         patient_name: patient?.name_ar ?? '',
         patient_phone: patient?.phone_number ?? '',

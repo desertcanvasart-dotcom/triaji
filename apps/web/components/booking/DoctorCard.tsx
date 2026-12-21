@@ -92,6 +92,34 @@ export default function DoctorCard({ doctor, urgencyLevel, onBookDoctor }: Docto
           <p className="text-sm text-gray-500 truncate">{doctor.clinicAddressAr}</p>
         )}
 
+        {/* Several clinics: the first (nearest or main) leads above; list them all. */}
+        {(doctor.places?.length ?? 0) > 1 && (
+          <details className="text-sm text-gray-600">
+            <summary className="cursor-pointer text-teal-700 font-medium">
+              🏥 <span className="ltr-nums">{doctor.places!.length}</span> عيادات
+            </summary>
+            <ul className="mt-1 space-y-1">
+              {doctor.places!.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-medium text-gray-800">{p.nameAr}</span>
+                  <span className="text-gray-500">
+                    {[p.areaAr, p.governorateNameAr].filter(Boolean).join('، ')}
+                  </span>
+                  {p.distanceKm !== null && (
+                    <span className="text-gray-400 ltr-nums">{p.distanceKm} كم</span>
+                  )}
+                  {p.feeEgp !== null && <span className="ltr-nums">{p.feeEgp} جنيه</span>}
+                  {p.mapUrl && (
+                    <a href={p.mapUrl} target="_blank" rel="noopener noreferrer" className="text-teal-700 hover:underline">
+                      الخريطة
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+
         <div className="flex items-center justify-between">
           {doctor.consultationFeeEgp !== null && (
             <span className="text-sm font-semibold text-gray-700 ltr-nums">

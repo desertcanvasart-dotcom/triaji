@@ -5,7 +5,8 @@
  */
 
 import { createServerClient } from '@triaji/shared/supabase';
-import type { MatchedDoctor } from '@triaji/shared/types';
+import type { MatchedDoctor, MatchedPlace } from '@triaji/shared/types';
+import { publicPlacesFor } from '@/lib/booking/place';
 
 export interface DoctorMatchInput {
   specialtyId: string;
@@ -107,6 +108,60 @@ async function enrichWithInsurance(
   });
 }
 
+function kmBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const a =
+    Math.sin(rad(lat2 - lat1) / 2) ** 2 +
+    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+
+/**
+ * Attach each doctor's active clinics (batch 4, stage C). With the patient's
+ * location, clinics are ordered nearest first and the card's address, fee and
+ * distance describe the nearest; without it, the main clinic leads.
+ */
+async function withPlaces(
+  supabase: ReturnType<typeof createServerClient>,
+  doctors: MatchedDoctor[],
+  patientLat: number | null,
+  patientLng: number | null
+): Promise<MatchedDoctor[]> {
+  if (doctors.length === 0) return doctors;
+  const byDoctor = await publicPlacesFor(supabase, doctors.map((d) => d.id));
+  const here = patientLat !== null && patientLng !== null;
+  return doctors.map((d) => {
+    const list = byDoctor.get(d.id);
+    if (!list || list.length === 0) return d;
+    const places: MatchedPlace[] = list.map((p) => ({
+      id: p.id,
+      nameAr: p.name_ar,
+      addressAr: p.address_ar,
+      areaAr: p.area_ar,
+      governorateNameAr: p.governorate_ar,
+      feeEgp: p.fee_egp,
+      distanceKm:
+        here && p.lat !== null && p.lng !== null
+          ? Math.round(kmBetween(patientLat, patientLng, p.lat, p.lng) * 10) / 10
+          : null,
+      mapUrl: p.lat !== null && p.lng !== null ? `https://www.google.com/maps?q=${p.lat},${p.lng}` : null,
+    }));
+    if (here) {
+      places.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+    }
+    const first = places[0]!;
+    const street = [first.addressAr, first.areaAr].filter(Boolean).join('، ');
+    return {
+      ...d,
+      places,
+      clinicAddressAr: street || d.clinicAddressAr,
+      consultationFeeEgp: first.feeEgp ?? d.consultationFeeEgp,
+      governorateNameAr: first.governorateNameAr ?? d.governorateNameAr,
+      distanceKm: first.distanceKm ?? d.distanceKm,
+    };
+  });
+}
+
 /**
  * Match doctors to a patient based on specialty and location.
  * Strategy 1: PostGIS proximity search (if lat/lng available)
@@ -205,6 +260,9 @@ export async function matchDoctors(input: DoctorMatchInput): Promise<MatchedDoct
       }));
     }
   }
+
+  // Each doctor's clinics: the nearest (or main) one leads the card.
+  matched = await withPlaces(supabase, matched, input.patientLat, input.patientLng);
 
   // Enrich all matched doctors with insurance information
   return enrichWithInsurance(matched, input.insuranceCode ?? null);

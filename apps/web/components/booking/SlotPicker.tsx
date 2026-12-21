@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import PlaceChooser from '@/components/booking/PlaceChooser';
+import type { PublicPlace } from '@/lib/booking/place';
 
 interface AvailableSlot {
   id: string;
@@ -9,6 +11,8 @@ interface AvailableSlot {
   dayAr: string;
   dateAr: string;
   timeAr: string;
+  /** The clinic this slot is at (migration 095). */
+  locationId?: string | null;
 }
 
 interface SlotsByDay {
@@ -25,6 +29,8 @@ interface SlotPickerProps {
 
 export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClose }: SlotPickerProps) {
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
+  const [places, setPlaces] = useState<PublicPlace[]>([]);
+  const [placeId, setPlaceId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,9 +40,12 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
     setError(null);
     try {
       const res = await fetch(`/api/doctors/${doctorId}/slots?days=14`);
-      const data = (await res.json()) as { slots: AvailableSlot[]; error?: string };
+      const data = (await res.json()) as { slots: AvailableSlot[]; places?: PublicPlace[]; error?: string };
       if (!res.ok) throw new Error(data.error ?? 'فشل تحميل المواعيد');
       setSlots(data.slots);
+      const list = data.places ?? [];
+      setPlaces(list);
+      setPlaceId((cur) => (cur && list.some((p) => p.id === cur) ? cur : (list[0]?.id ?? null)));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'خطأ غير متوقع');
     } finally {
@@ -52,7 +61,9 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
   const slotsByDay: SlotsByDay[] = [];
   const dayMap = new Map<string, AvailableSlot[]>();
 
-  for (const slot of slots) {
+  // With several clinics, only the chosen clinic's times.
+  const shown = places.length > 1 && placeId ? slots.filter((s) => s.locationId === placeId) : slots;
+  for (const slot of shown) {
     const dayKey = slot.dateAr;
     const existing = dayMap.get(dayKey);
     if (existing) {
@@ -100,6 +111,20 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
               <button onClick={fetchSlots} className="text-teal-600 font-semibold underline">
                 حاول مرة أخرى
               </button>
+            </div>
+          )}
+
+          {!isLoading && !error && places.length > 0 && (
+            <div className="mb-4">
+              <PlaceChooser
+                places={places}
+                selectedId={placeId}
+                onSelect={(id) => {
+                  setPlaceId(id);
+                  setSelectedSlotId(null);
+                }}
+                lang="ar"
+              />
             </div>
           )}
 
