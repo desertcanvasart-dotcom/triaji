@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { doctorPlaces } from '@/lib/doctor/locations';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,7 +9,8 @@ export const dynamic = 'force-dynamic';
  * "كل المواعيد" page. Doctor and assistants.
  *
  * Query: status (pending|confirmed|completed|no_show|cancelled|all),
- *        from, to (YYYY-MM-DD, clinic calendar days), q (name or phone), page (1…).
+ *        from, to (YYYY-MM-DD, clinic calendar days), q (name or phone), page (1…),
+ *        location (one of the doctor's places, migration 095).
  * appointment_datetime is a floating clinic wall clock, so the day bounds are
  * plain `T00:00:00Z` strings, like the day board.
  */
@@ -17,6 +19,7 @@ const STATUSES = ['pending', 'confirmed', 'completed', 'no_show', 'cancelled'] a
 type Status = (typeof STATUSES)[number];
 const PAGE_SIZE = 50;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const T = {
   unauthorized: { ar: 'سجّل دخولك الأول', en: 'Please sign in' },
@@ -41,8 +44,11 @@ export async function GET(request: NextRequest) {
   const to = sp.get('to') ?? '';
   const q = (sp.get('q') ?? '').trim().slice(0, 60);
   const page = Math.max(1, Math.min(200, Math.floor(Number(sp.get('page')) || 1)));
+  const location = sp.get('location') ?? '';
 
   const supabase = getDoctorServiceClient();
+  const places = await doctorPlaces(supabase, account.doctor_id);
+  const locationFilter = UUID_RE.test(location) && places.some((p) => p.id === location) ? location : null;
 
   // A search matches the booking's own patient (name or phone digits), inside
   // this doctor's bookings only.
@@ -54,7 +60,7 @@ export async function GET(request: NextRequest) {
     if (safe) filters.push(`name_ar.ilike.*${safe}*`);
     if (digits.length >= 3) filters.push(`phone_number.ilike.*${digits}*`);
     if (filters.length === 0) {
-      return NextResponse.json({ rows: [], total: 0, page, page_size: PAGE_SIZE, counts: emptyCounts() });
+      return NextResponse.json({ rows: [], total: 0, page, page_size: PAGE_SIZE, counts: emptyCounts(), locations: [] });
     }
     patientFilter = filters.join(',');
   }
@@ -68,19 +74,21 @@ export async function GET(request: NextRequest) {
     if (DAY_RE.test(from)) query = query.gte('appointment_datetime', `${from}T00:00:00.000Z`);
     if (DAY_RE.test(to)) query = query.lt('appointment_datetime', `${nextDay(to)}T00:00:00.000Z`);
     if (patientFilter) query = query.or(patientFilter, { referencedTable: 'patients' });
+    if (locationFilter) query = query.eq('location_id', locationFilter);
     return query;
   };
 
   let list = supabase
     .from('bookings')
     .select(
-      `id, appointment_datetime, appointment_type, status, cancellation_reason, cancelled_by, booked_by_role, ${patientsEmbed}(name_ar, phone_number)`,
+      `id, appointment_datetime, appointment_type, status, cancellation_reason, cancelled_by, booked_by_role, location_id, ${patientsEmbed}(name_ar, phone_number)`,
       { count: 'exact' }
     )
     .eq('doctor_id', account.doctor_id);
   if (DAY_RE.test(from)) list = list.gte('appointment_datetime', `${from}T00:00:00.000Z`);
   if (DAY_RE.test(to)) list = list.lt('appointment_datetime', `${nextDay(to)}T00:00:00.000Z`);
   if (patientFilter) list = list.or(patientFilter, { referencedTable: 'patients' });
+  if (locationFilter) list = list.eq('location_id', locationFilter);
   if ((STATUSES as readonly string[]).includes(status)) list = list.eq('status', status);
   // Newest first; an upcoming list (from = today) reads better soonest first.
   const ascending = DAY_RE.test(from) && !DAY_RE.test(to);
@@ -113,10 +121,12 @@ export async function GET(request: NextRequest) {
       booked_by_role: (b.booked_by_role as string | null) ?? null,
       patient_name: p?.name_ar ?? null,
       patient_phone: p?.phone_number ?? null,
+      location_id: (b.location_id as string | null) ?? null,
     };
   });
 
-  return NextResponse.json({ rows, total: listRes.count ?? rows.length, page, page_size: PAGE_SIZE, counts });
+  const locations = places.map((p) => ({ id: p.id, name_ar: p.name_ar, name_en: p.name_en, is_main: p.is_main }));
+  return NextResponse.json({ rows, total: listRes.count ?? rows.length, page, page_size: PAGE_SIZE, counts, locations });
 }
 
 function emptyCounts(): Record<Status, number> {

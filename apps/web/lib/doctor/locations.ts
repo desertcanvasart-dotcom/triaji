@@ -181,7 +181,7 @@ export function cleanLocation(
   return { ok: true, row };
 }
 
-export const LOCATION_ERRORS: Record<FieldError | 'limit' | 'mainOff' | 'mainDelete' | 'notFound' | 'failed' | 'unauthorized', { ar: string; en: string }> = {
+export const LOCATION_ERRORS: Record<FieldError | 'limit' | 'mainOff' | 'mainDelete' | 'hasSlots' | 'hasBookings' | 'notFound' | 'failed' | 'unauthorized', { ar: string; en: string }> = {
   name: { ar: 'اكتب اسم العيادة', en: 'Enter the clinic name' },
   text: { ar: 'فيه نص طويل قوي', en: 'One of the texts is too long' },
   phone: { ar: 'رقم التليفون مش صحيح', en: 'The phone number is not valid' },
@@ -193,7 +193,113 @@ export const LOCATION_ERRORS: Record<FieldError | 'limit' | 'mainOff' | 'mainDel
   limit: { ar: `تقدر تضيف لحد ${MAX_LOCATIONS} عيادات`, en: `You can add up to ${MAX_LOCATIONS} clinics` },
   mainOff: { ar: 'العيادة الرئيسية مينفعش تتقفل. اختار عيادة تانية رئيسية الأول.', en: 'The main clinic cannot be turned off. Make another one main first.' },
   mainDelete: { ar: 'العيادة الرئيسية مينفعش تتمسح. اختار عيادة تانية رئيسية الأول.', en: 'The main clinic cannot be deleted. Make another one main first.' },
+  hasSlots: {
+    ar: 'العيادة دي ليها مواعيد جاية. امسح مواعيدها من «مواعيدي المتاحة» الأول.',
+    en: 'This clinic has upcoming slots. Remove them in “My availability” first.',
+  },
+  hasBookings: {
+    ar: 'العيادة دي عليها حجوزات، فمينفعش تتمسح. تقدر توقفها بدل كده.',
+    en: 'This clinic has bookings, so it cannot be deleted. You can turn it off instead.',
+  },
   notFound: { ar: 'العيادة مش موجودة', en: 'Clinic not found' },
   failed: { ar: 'حصل خطأ، حاول تاني', en: 'Something went wrong, please try again' },
   unauthorized: { ar: 'سجّل دخولك الأول', en: 'Please sign in' },
 };
+
+// ─── Stage B: slots belong to a place (migration 095) ──────────────────────
+
+export interface PlaceBrief {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+  is_main: boolean;
+  is_active: boolean;
+  patients_per_slot: number;
+}
+
+/** The doctor's places, main first. */
+export async function doctorPlaces(supabase: SupabaseClient, doctorId: string): Promise<PlaceBrief[]> {
+  const { data } = await supabase
+    .from('doctor_locations')
+    .select('id, name_ar, name_en, is_main, is_active, patients_per_slot')
+    .eq('doctor_id', doctorId)
+    .order('is_main', { ascending: false })
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: true });
+  return (data ?? []) as PlaceBrief[];
+}
+
+/**
+ * The place a new slot goes to: the one asked for (must be the doctor's own
+ * and turned on), else the main place. null = the asked-for place is not valid.
+ */
+export function pickPlace(places: PlaceBrief[], asked: unknown): PlaceBrief | null {
+  if (asked === undefined || asked === null || asked === '') return places.find((p) => p.is_main) ?? null;
+  if (typeof asked !== 'string') return null;
+  const p = places.find((x) => x.id === asked);
+  return p && p.is_active ? p : null;
+}
+
+/**
+ * Re-mark a place's future slots after its patients-per-slot changed: full =
+ * holds at least `capacity` live bookings. Slots with no place (their place was
+ * deleted) count as the main place's. Bookings are never touched.
+ */
+export async function remarkPlaceSlots(
+  supabase: SupabaseClient,
+  doctorId: string,
+  place: { id: string; is_main: boolean },
+  capacity: number
+): Promise<{ reopened: number; closed: number }> {
+  let q = supabase
+    .from('doctor_availability')
+    .select('id, is_booked')
+    .eq('doctor_id', doctorId)
+    .gte('slot_datetime', new Date().toISOString())
+    .limit(5000);
+  q = place.is_main ? q.or(`location_id.eq.${place.id},location_id.is.null`) : q.eq('location_id', place.id);
+  const { data: slots, error } = await q;
+  if (error) throw new Error(error.message);
+
+  const ids = (slots ?? []).map((s) => s.id as string);
+  const count = new Map<string, number>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data: rows, error: bErr } = await supabase
+      .from('bookings')
+      .select('slot_id')
+      .in('slot_id', ids.slice(i, i + 200))
+      .neq('status', 'cancelled');
+    if (bErr) throw new Error(bErr.message);
+    for (const r of rows ?? []) count.set(r.slot_id as string, (count.get(r.slot_id as string) ?? 0) + 1);
+  }
+  const open: string[] = [];
+  const full: string[] = [];
+  for (const s of slots ?? []) {
+    const shouldBeFull = (count.get(s.id as string) ?? 0) >= capacity;
+    if (shouldBeFull && !s.is_booked) full.push(s.id as string);
+    if (!shouldBeFull && s.is_booked) open.push(s.id as string);
+  }
+  for (const [list, value] of [
+    [open, false],
+    [full, true],
+  ] as const) {
+    for (let i = 0; i < list.length; i += 200) {
+      const { error: uErr } = await supabase
+        .from('doctor_availability')
+        .update({ is_booked: value })
+        .in('id', list.slice(i, i + 200));
+      if (uErr) throw new Error(uErr.message);
+    }
+  }
+  return { reopened: open.length, closed: full.length };
+}
+
+/** Future slots at a place (for "can it be turned off / deleted"). */
+export async function placeFutureSlots(supabase: SupabaseClient, placeId: string): Promise<number> {
+  const { count } = await supabase
+    .from('doctor_availability')
+    .select('id', { count: 'exact', head: true })
+    .eq('location_id', placeId)
+    .gte('slot_datetime', new Date().toISOString());
+  return count ?? 0;
+}

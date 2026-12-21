@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
-import { LOCATION_COLUMNS, LOCATION_ERRORS as E, cleanLocation, syncLetterhead } from '@/lib/doctor/locations';
+import {
+  LOCATION_COLUMNS,
+  LOCATION_ERRORS as E,
+  cleanLocation,
+  placeFutureSlots,
+  remarkPlaceSlots,
+  syncLetterhead,
+} from '@/lib/doctor/locations';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,11 +28,11 @@ async function own(request: NextRequest, id: string) {
   if (!UUID_RE.test(id)) return { account, place: null };
   const { data } = await getDoctorServiceClient()
     .from('doctor_locations')
-    .select('id, is_main, is_active')
+    .select('id, is_main, is_active, patients_per_slot')
     .eq('id', id)
     .eq('doctor_id', account.doctor_id)
     .maybeSingle();
-  return { account, place: data as { id: string; is_main: boolean; is_active: boolean } | null };
+  return { account, place: data as { id: string; is_main: boolean; is_active: boolean; patients_per_slot: number } | null };
 }
 
 export async function PATCH(request: NextRequest, { params }: Params) {
@@ -52,6 +59,11 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const supabase = getDoctorServiceClient();
     const doctorId = account.doctor_id as string;
+
+    // A clinic with upcoming slots stays on: patients could still book them.
+    if (row['is_active'] === false && place.is_active && (await placeFutureSlots(supabase, id)) > 0) {
+      return NextResponse.json({ error: E.hasSlots[locale] }, { status: 409 });
+    }
 
     if (Object.keys(row).length > 0) {
       const { error } = await supabase
@@ -93,6 +105,12 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     if (place.is_main || makeMain) await syncLetterhead(supabase, doctorId);
 
+    // Patients per slot changed: open or close this clinic's future slots to match.
+    const perSlot = row['patients_per_slot'];
+    if (typeof perSlot === 'number' && perSlot !== place.patients_per_slot) {
+      await remarkPlaceSlots(supabase, doctorId, { id, is_main: place.is_main || makeMain }, perSlot);
+    }
+
     const { data, error } = await supabase
       .from('doctor_locations')
       .select(LOCATION_COLUMNS)
@@ -117,7 +135,17 @@ export async function DELETE(request: NextRequest, { params }: Params) {
     if (!place) return NextResponse.json({ error: E.notFound[locale] }, { status: 404 });
     if (place.is_main) return NextResponse.json({ error: E.mainDelete[locale] }, { status: 409 });
 
-    const { error } = await getDoctorServiceClient()
+    const supabase = getDoctorServiceClient();
+    if ((await placeFutureSlots(supabase, id)) > 0) {
+      return NextResponse.json({ error: E.hasSlots[locale] }, { status: 409 });
+    }
+    const { count: bookings } = await supabase
+      .from('bookings')
+      .select('id', { count: 'exact', head: true })
+      .eq('location_id', id);
+    if ((bookings ?? 0) > 0) return NextResponse.json({ error: E.hasBookings[locale] }, { status: 409 });
+
+    const { error } = await supabase
       .from('doctor_locations')
       .delete()
       .eq('id', id)

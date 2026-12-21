@@ -11,6 +11,7 @@ import {
 } from '@/lib/slots';
 import { fetchTimeOff, isSlotBlocked } from '@/lib/time-off';
 import { isValidLength, MIN_LENGTH_MIN, MAX_LENGTH_MIN } from '@/lib/schedule';
+import { doctorPlaces, pickPlace } from '@/lib/doctor/locations';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,6 +40,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const place = pickPlace(await doctorPlaces(supabase, account.doctor_id), body['location_id']);
+  if (!place) {
+    return NextResponse.json({ error: 'العيادة دي مش موجودة أو متوقفة' }, { status: 400 });
+  }
+
   if (daysOfWeek.length === 0 || times.length === 0) {
     return NextResponse.json({ error: 'اختار الأيام والمواعيد' }, { status: 400 });
   }
@@ -46,6 +52,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'عدد الأسابيع لازم يكون بين 1 و 12' }, { status: 400 });
   }
 
+  // Overlap below is checked across ALL the doctor's places.
   // Generate candidates as floating clinic-local wall clocks (naive Z) with pure
   // UTC calendar math, so the result never depends on the server's timezone.
   const nowMs = Date.now();
@@ -101,6 +108,7 @@ export async function POST(request: NextRequest) {
     duration_minutes: number;
     is_booked: boolean;
     source: string;
+    location_id: string;
   }> = [];
 
   for (const [iso, dur] of candidates) {
@@ -120,6 +128,7 @@ export async function POST(request: NextRequest) {
       duration_minutes: dur,
       is_booked: false,
       source: 'native',
+      location_id: place.id,
     });
   }
 
