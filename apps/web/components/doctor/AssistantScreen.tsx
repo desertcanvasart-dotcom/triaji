@@ -1,5 +1,6 @@
 "use client";
 
+import { placeQuery, storedWorkPlace, useWorkPlace } from "@/lib/doctor/work-place-client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Lang } from "@triaji/shared/i18n";
@@ -146,9 +147,12 @@ export default function AssistantScreen({ lang }: { lang: Lang }) {
   const [walkIn, setWalkIn] = useState({ name: "", phone: "", complaint: "" });
   const [now, setNow] = useState(() => new Date());
 
+  // "I'm at": the clinic this device works at today (stage D).
+  const workPlace = useWorkPlace();
+
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/doctor/today?locale=${lang}`, {
+      const res = await fetch(`/api/doctor/today?locale=${lang}${placeQuery(workPlace)}`, {
         cache: "no-store",
       });
       if (!res.ok) throw new Error();
@@ -157,7 +161,7 @@ export default function AssistantScreen({ lang }: { lang: Lang }) {
     } catch {
       setLoadError(true);
     }
-  }, [lang]);
+  }, [lang, workPlace]);
 
   useEffect(() => {
     void load();
@@ -187,7 +191,7 @@ export default function AssistantScreen({ lang }: { lang: Lang }) {
       const res = await fetch("/api/doctor/today", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, locale: lang, ...payload }),
+        body: JSON.stringify({ action, locale: lang, location_id: storedWorkPlace() ?? undefined, ...payload }),
       });
       const result = (await res.json().catch(() => ({}))) as {
         success?: boolean;
