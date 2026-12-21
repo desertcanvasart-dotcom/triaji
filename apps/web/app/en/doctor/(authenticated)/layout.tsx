@@ -42,6 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Visit types & prices', icon: '🏷️', href: '/en/doctor/visit-types' },
   { label: 'Reports', icon: '📊', href: '/en/doctor/reports' },
   { label: 'Expenses', icon: '💸', href: '/en/doctor/expenses' },
+  { label: 'Insurance', icon: '🛡️', href: '/en/doctor/insurance' },
   { label: 'Assistants', icon: '🧑‍💼', href: '/en/doctor/assistants' },
   { label: 'Settings', icon: '⚙️', href: '/en/doctor/settings' },
 ];

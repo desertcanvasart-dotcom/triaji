@@ -31,6 +31,9 @@ const T = {
   outstanding: { ar: 'لسه متحصّلش', en: 'Still owed' },
   insurance:   { ar: 'على التأمين', en: 'On insurance' },
   insShare:    { ar: 'من إجمالي الدخل', en: 'of total income' },
+  insReceived: { ar: 'استلمت من الشركات', en: 'received from insurers' },
+  insLink:     { ar: 'تحصيلات التأمين', en: 'Insurer collections' },
+  byInsurer:   { ar: 'المستلم من شركات التأمين', en: 'Received from insurers' },
   discounts:   { ar: 'خصومات', en: 'Discounts' },
   cancelled:   { ar: 'مواعيد اتلغت', en: 'Cancelled appointments' },
   byDay:       { ar: 'يوم بيوم', en: 'Day by day' },
@@ -44,7 +47,7 @@ const T = {
   spent:       { ar: 'المصروفات', en: 'Expenses' },
   netProfit:   { ar: 'صافي الربح', en: 'Net profit' },
   netLoss:     { ar: 'صافي الخسارة', en: 'Net loss' },
-  profitHint:  { ar: 'اللي اتحصّل ناقص كل المصروفات (المدفوع وغير المدفوع)', en: 'Collected minus all expenses, paid or not' },
+  profitHint:  { ar: 'اللي اتحصّل من المرضى وشركات التأمين ناقص كل المصروفات (المدفوع وغير المدفوع)', en: 'Collected from patients and insurers, minus all expenses, paid or not' },
   noExpenses:  { ar: 'مفيش مصروفات متسجّلة', en: 'No expenses recorded' },
   unpaidPart:  { ar: 'منها لسه متدفعش', en: 'of which not yet paid' },
   addExpenses: { ar: 'سجّل المصروفات', en: 'Record expenses' },
@@ -92,6 +95,7 @@ interface Report {
   by_method: { method: string; collected_egp: number }[];
   expenses?: { total_egp: number; unpaid_egp?: number; by_category: { category: string; total_egp: number }[] } | null;
   net_profit_egp?: number | null;
+  insurers?: { received_egp: number; by_insurer: { name: string; received_egp: number }[] } | null;
 }
 
 /** Today on the clinic's (Cairo) calendar, as YYYY-MM-DD. */
@@ -199,7 +203,8 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
     report.appointments.total === 0 &&
     report.income.invoices === 0 &&
     report.income.collected_egp === 0 &&
-    (report.expenses?.total_egp ?? 0) === 0;
+    (report.expenses?.total_egp ?? 0) === 0 &&
+    (report.insurers?.received_egp ?? 0) === 0;
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="max-w-5xl mx-auto p-4 sm:p-6 font-cairo">
@@ -302,7 +307,17 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
             </div>
           )}
           <div className="mt-3 grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Card label={t('insurance')} value={money(report.income.insurance_egp)} hint={`${pct(report.income.insurance_share)} ${t('insShare')}`} small />
+            <Card
+              label={t('insurance')}
+              value={money(report.income.insurance_egp)}
+              hint={
+                report.insurers && report.insurers.received_egp > 0
+                  ? `${money(report.insurers.received_egp)} ${t('insReceived')}`
+                  : `${pct(report.income.insurance_share)} ${t('insShare')}`
+              }
+              action={report.insurers ? { href: `/${lang}/doctor/insurance`, label: t('insLink') } : undefined}
+              small
+            />
             <Card label={t('discounts')} value={money(report.income.discount_egp)} small />
             <Card
               label={t('avgWait')}
@@ -379,6 +394,19 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
                         <li key={c.category} className="px-4 py-2 flex items-center justify-between gap-3">
                           <span className="text-gray-900">{expenseCategoryLabel(c.category, lang)}</span>
                           <span className="font-medium text-gray-900 whitespace-nowrap">{money(c.total_egp)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                {report.insurers && report.insurers.by_insurer.length > 0 && (
+                  <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                    <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('byInsurer')}</h2>
+                    <ul className="divide-y divide-gray-50 text-sm">
+                      {report.insurers.by_insurer.map((i) => (
+                        <li key={i.name} className="px-4 py-2 flex items-center justify-between gap-3">
+                          <bdi className="text-gray-900">{i.name}</bdi>
+                          <span className="font-medium text-gray-900 whitespace-nowrap">{money(i.received_egp)}</span>
                         </li>
                       ))}
                     </ul>
