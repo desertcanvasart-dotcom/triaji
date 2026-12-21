@@ -8,6 +8,7 @@ import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { useDoctorView } from './DoctorViewContext';
 import BookAppointmentForm from './BookAppointmentForm';
 import SelfCheckInDialog from './SelfCheckInDialog';
+import { NowSeeingCard, queueParts } from './NowSeeing';
 
 type RowState = 'expected' | 'waiting' | 'called' | 'completed' | 'no_show' | 'cancelled' | 'left';
 
@@ -90,12 +91,9 @@ const REFRESH_MS = 30_000;
 const T = {
   title:         { ar: 'يوم العمل', en: 'Today' },
   refresh:       { ar: 'تحديث', en: 'Refresh' },
-  callNext:      { ar: 'نداء المريض التالي', en: 'Call next patient' },
   addWalkIn:     { ar: 'إضافة مريض بدون حجز', en: 'Add walk-in' },
   bookAppt:      { ar: '📅 حجز موعد', en: '📅 Book appointment' },
   screen:        { ar: 'شاشة الانتظار', en: 'Waiting-room screen' },
-  inRoom:        { ar: 'داخل الكشف الآن', en: 'In the room now' },
-  noneInRoom:    { ar: 'مفيش مريض داخل الكشف دلوقتي', en: 'No patient in the room right now' },
   openExam:      { ar: 'فتح الكشف', en: 'Open exam' },
   markDone:      { ar: 'تم الكشف', en: 'Mark done' },
   checkIn:       { ar: 'تسجيل حضور', en: 'Check in' },
@@ -379,10 +377,9 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
     );
   }
 
-  const current = data.rows.find((r) => r.state === 'called') ?? null;
+  const { current, next: nextUp } = queueParts(data.rows);
   const visitTypes = data.visit_types ?? [];
   const walkInTypeId = walkIn.typeId || (visitTypes.find((v) => v.is_default) ?? visitTypes[0])?.id || '';
-  const hasWaiting = data.stats.waiting > 0;
   const hasClinic = data.has_clinic;
   // Assistants run the front desk; the exam itself is the doctor's.
   const canExam = (view?.role ?? data.viewer_role) !== 'assistant';
@@ -558,15 +555,6 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
               >
                 {t('addWalkIn')}
               </button>
-              <button
-                type="button"
-                onClick={() => run('call_next')}
-                disabled={!hasWaiting || busy !== null}
-                className="px-4 py-2 bg-coral-600 hover:bg-coral-700 shadow-glow-coral disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold transition-colors"
-              >
-                {t('callNext')}
-                {hasWaiting ? ` (${data.stats.waiting})` : ''}
-              </button>
             </>
           )}
         </div>
@@ -729,55 +717,19 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
         </form>
       )}
 
-      {/* Current patient */}
-      <div
-        className={`rounded-2xl p-5 transition-all ${
-          current
-            ? 'bg-gradient-to-br from-amber-50 via-white to-coral-50 ring-2 ring-amber-300 shadow-raised'
-            : 'border-2 border-dashed border-teal-200 bg-white/70'
-        }`}
-      >
-        {current ? (
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="flex items-center gap-2 text-xs font-semibold text-amber-700">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:hidden" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-500" />
-                </span>
-                {t('inRoom')}
-              </p>
-              <p className="text-xl font-bold text-navy mt-1">
-                {current.queue_number != null && <span className="text-amber-700">#{current.queue_number} — </span>}
-                {current.patient_name ?? t('unknown')}
-              </p>
-              {current.chief_complaint && (
-                <p className="text-sm text-gray-600 mt-1">{current.chief_complaint}</p>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {canExam && current.booking_id && (
-                <Link
-                  href={consultHref(current.booking_id)}
-                  className="px-5 py-2.5 bg-coral-600 hover:bg-coral-700 shadow-glow-coral text-white rounded-xl text-sm font-bold transition-colors"
-                >
-                  {t('openExam')}
-                </Link>
-              )}
-              <button
-                type="button"
-                onClick={() => run('complete', { queue_id: current.queue_id, booking_id: current.booking_id }, current.key)}
-                disabled={busy !== null}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-sm font-semibold shadow-sm transition-colors"
-              >
-                ✓ {t('markDone')}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <p className="text-center text-gray-500 text-sm">{t('noneInRoom')}</p>
-        )}
-      </div>
+      {/* Current patient, who is next, and the buttons that move the queue */}
+      {hasClinic && (
+        <NowSeeingCard
+          lang={lang}
+          current={current}
+          next={nextUp}
+          waitingCount={data.stats.waiting}
+          canExam={canExam}
+          busy={busy !== null}
+          onDone={(p) => run('complete', { queue_id: p.queue_id, booking_id: p.booking_id }, p.key)}
+          onCallNext={() => run('call_next')}
+        />
+      )}
 
       {/* Stats */}
       <div className={`grid grid-cols-2 sm:grid-cols-4 gap-3 ${showTotals ? 'lg:grid-cols-7' : 'lg:grid-cols-5'}`}>
