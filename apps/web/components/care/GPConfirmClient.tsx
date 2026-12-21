@@ -152,8 +152,8 @@ export default function GPConfirmClient({ gpRequestId, lang }: GPConfirmClientPr
   if (error) {
     return (
       <div className="max-w-lg mx-auto p-6 text-center" dir={isRTL ? 'rtl' : 'ltr'}>
-        <div className="bg-red-50 border border-red-200 rounded-xl p-8">
-          <p className="text-red-700 text-lg">{error}</p>
+        <div className="bg-rose-50 border border-rose-200 rounded-xl p-8">
+          <p className="text-rose-700 text-lg">{error}</p>
         </div>
       </div>
     );
@@ -162,7 +162,7 @@ export default function GPConfirmClient({ gpRequestId, lang }: GPConfirmClientPr
   const doctor = gpRequest?.doctor;
 
   return (
-    <div className="min-h-screen bg-gray-50" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="max-w-lg mx-auto p-6 space-y-6 font-cairo">
         {/* Header */}
         <div className="text-center space-y-2">
@@ -178,7 +178,7 @@ export default function GPConfirmClient({ gpRequestId, lang }: GPConfirmClientPr
 
         {/* Doctor info card */}
         {doctor && (
-          <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+          <div className="bg-white rounded-2xl p-6 space-y-4 shadow-card">
             <div className="text-center">
               <div className="w-20 h-20 bg-teal-600 shadow-glow rounded-full flex items-center justify-center mx-auto mb-3">
                 <span className="text-white text-2xl font-bold">

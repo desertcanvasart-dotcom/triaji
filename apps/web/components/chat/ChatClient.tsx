@@ -554,7 +554,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
 
                     {/* Error */}
                     {gateError && (
-                      <p className="text-red-500 text-xs mb-3 text-center">{gateError}</p>
+                      <p className="text-rose-500 text-xs mb-3 text-center">{gateError}</p>
                     )}
 
                     {/* Submit button */}
@@ -639,7 +639,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
                       className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-900 text-sm text-center tracking-widest font-mono focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent mb-3"
                     />
                     {gateError && (
-                      <p className="text-red-500 text-xs mb-3 text-center">{gateError}</p>
+                      <p className="text-rose-500 text-xs mb-3 text-center">{gateError}</p>
                     )}
                     <button
                       disabled={gateOtp.length < 6 || gateLoading}
@@ -760,7 +760,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
                   <img src={url} alt="" className="w-16 h-16 rounded-lg object-cover" />
                   <button
                     onClick={() => removePendingImage(i)}
-                    className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center"
+                    className="absolute -top-1 -right-1 bg-rose-500 text-white rounded-full w-5 h-5 text-xs flex items-center justify-center"
                   >
                     ✕
                   </button>
@@ -853,7 +853,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
 
       {/* Booking error toast */}
       {bookingError && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 bg-red-500 text-white px-4 py-2 rounded-lg shadow-lg text-sm z-50">
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 bg-rose-500 text-white px-4 py-2 rounded-lg shadow-lg text-sm z-50">
           {bookingError}
           <button onClick={() => setBookingError(null)} className={`${isRtl ? 'mr-2' : 'ml-2'} font-bold`}>✕</button>
         </div>

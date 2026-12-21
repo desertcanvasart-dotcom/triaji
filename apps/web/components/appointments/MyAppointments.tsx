@@ -113,7 +113,7 @@ const STATUS_STYLE: Record<string, string> = {
   confirmed: 'bg-teal-100 text-teal-800',
   cancelled: 'bg-gray-200 text-gray-600',
   completed: 'bg-emerald-100 text-emerald-800',
-  no_show: 'bg-red-100 text-red-700',
+  no_show: 'bg-rose-100 text-rose-700',
 };
 
 export default function MyAppointments({ lang }: { lang: Lang }) {
@@ -236,8 +236,8 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
         {b.is_upcoming && b.cancel_block === null && (
           <div className="mt-4">
             {confirmingId === b.id ? (
-              <div className="rounded-lg bg-red-50 border border-red-200 p-3">
-                <p className="text-sm font-semibold text-red-900 mb-2">{c.confirmQuestion}</p>
+              <div className="rounded-lg bg-rose-50 border border-rose-200 p-3">
+                <p className="text-sm font-semibold text-rose-900 mb-2">{c.confirmQuestion}</p>
                 <div className="space-y-1.5 mb-3">
                   {PATIENT_CANCEL_REASONS.map((r) => (
                     <label key={r.code} className="flex items-center gap-2 text-sm text-gray-800 cursor-pointer">
@@ -247,7 +247,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
                         value={r.code}
                         checked={reason === r.code}
                         onChange={() => setReason(r.code)}
-                        className="accent-red-600"
+                        className="accent-rose-600"
                       />
                       {r[lang]}
                     </label>
@@ -259,14 +259,14 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
                   placeholder={c.notePlaceholder}
                   maxLength={300}
                   rows={2}
-                  className="w-full mb-3 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300"
+                  className="w-full mb-3 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-300"
                 />
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => void cancel(b.id)}
                     disabled={cancellingId === b.id || !reason}
-                    className="bg-red-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-red-700 disabled:opacity-60"
+                    className="bg-rose-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-rose-700 disabled:opacity-60"
                   >
                     {cancellingId === b.id ? c.cancelling : c.confirmYes}
                   </button>
@@ -284,7 +284,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
               <button
                 type="button"
                 onClick={() => { setNotice(null); setReason(''); setNote(''); setConfirmingId(b.id); }}
-                className="text-red-700 border border-red-200 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-red-50"
+                className="text-rose-700 border border-rose-200 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-rose-50"
               >
                 {c.cancel}
               </button>
@@ -309,7 +309,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
           </p>
         )}
 
-        {b.status === 'no_show' && <p className="mt-3 text-xs text-red-700">{c.noShowNote}</p>}
+        {b.status === 'no_show' && <p className="mt-3 text-xs text-rose-700">{c.noShowNote}</p>}
 
         {b.is_upcoming && b.cancel_block === 'paid' && (
           <p className="mt-4 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">
@@ -331,7 +331,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
   };
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-3 flex-wrap">
           <h1 className="text-xl font-bold">{c.title}</h1>
@@ -349,7 +349,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
         {notice && (
           <p
             role="status"
-            className={`mb-4 rounded-lg px-4 py-3 text-sm ${notice.tone === 'ok' ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-red-50 text-red-900 border border-red-200'}`}
+            className={`mb-4 rounded-lg px-4 py-3 text-sm ${notice.tone === 'ok' ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-rose-50 text-rose-900 border border-rose-200'}`}
           >
             {notice.text}
           </p>

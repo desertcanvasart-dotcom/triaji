@@ -20,7 +20,7 @@ function SuccessContent() {
   return (
     <div
       dir="rtl"
-      className="min-h-screen bg-gray-50 flex items-center justify-center px-4"
+      className="min-h-screen flex items-center justify-center px-4 bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]"
       style={{
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
@@ -77,7 +77,7 @@ function SuccessContent() {
         {/* Back to home */}
         <a
           href="/ar"
-          className="block w-full mt-6 bg-blue-600 text-white font-semibold rounded-xl py-3 text-center min-h-[44px] flex items-center justify-center active:bg-blue-700 transition-colors"
+          className="block w-full mt-6 bg-teal-600 text-white font-semibold rounded-xl py-3 text-center min-h-[44px] flex items-center justify-center active:bg-teal-700 transition-colors"
         >
           {t('payment.backToHome', lang)}
         </a>
@@ -90,8 +90,8 @@ export default function ArabicPaySuccessPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-          <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+        <div className="min-h-screen flex items-center justify-center bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
+          <div className="w-10 h-10 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

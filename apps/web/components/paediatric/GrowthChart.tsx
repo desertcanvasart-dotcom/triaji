@@ -245,7 +245,7 @@ export default function GrowthChart({
           P3–P15 / P85–P97
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-0.5 w-4 bg-red-400" />
+          <span className="inline-block h-0.5 w-4 bg-rose-400" />
           P3 / P97
         </span>
         <span className="flex items-center gap-1">

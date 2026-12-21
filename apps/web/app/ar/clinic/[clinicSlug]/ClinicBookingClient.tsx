@@ -245,7 +245,7 @@ export default function ClinicBookingClient({
             />
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-rose-600">{error}</p>}
 
           <div className="flex gap-3">
             <button

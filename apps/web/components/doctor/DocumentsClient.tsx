@@ -161,7 +161,7 @@ export default function DocumentsClient({ lang }: Props) {
     : COPY.backToStatus[lang];
 
   return (
-    <div className="min-h-screen bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       <nav className="bg-white border-b border-gray-100 px-4 py-3">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <Link href="/" className="text-xl font-bold text-teal-600">
@@ -198,7 +198,7 @@ export default function DocumentsClient({ lang }: Props) {
         )}
 
         {error && (
-          <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3 mb-6">{error}</div>
+          <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3 mb-6">{error}</div>
         )}
 
         {loading ? (
@@ -256,7 +256,7 @@ function DocumentRow({
             {label}
             <span
               className={`ms-2 text-xs font-normal ${
-                spec.required ? 'text-red-500' : 'text-gray-400'
+                spec.required ? 'text-rose-500' : 'text-gray-400'
               }`}
             >
               {spec.required ? COPY.required[lang] : COPY.optional[lang]}
@@ -268,7 +268,7 @@ function DocumentRow({
       </div>
 
       {doc?.status === 'rejected' && doc.review_note && (
-        <p className="text-xs text-red-600 bg-red-50 rounded-lg px-3 py-2 mt-2">{doc.review_note}</p>
+        <p className="text-xs text-rose-600 bg-rose-50 rounded-lg px-3 py-2 mt-2">{doc.review_note}</p>
       )}
 
       <div className="flex items-center gap-3 mt-3">
@@ -297,7 +297,7 @@ function DocumentRow({
             type="button"
             disabled={busy}
             onClick={() => onRemove(doc)}
-            className="text-sm text-gray-400 hover:text-red-600 disabled:opacity-40"
+            className="text-sm text-gray-400 hover:text-rose-600 disabled:opacity-40"
           >
             {COPY.remove[lang]}
           </button>
@@ -317,7 +317,7 @@ function StatusBadge({ lang, status }: { lang: Lang; status: DoctorDocumentStatu
   const map = {
     pending: { text: COPY.statusPending[lang], className: 'bg-amber-50 text-amber-700' },
     approved: { text: COPY.statusApproved[lang], className: 'bg-teal-50 text-teal-700' },
-    rejected: { text: COPY.statusRejected[lang], className: 'bg-red-50 text-red-700' },
+    rejected: { text: COPY.statusRejected[lang], className: 'bg-rose-50 text-rose-700' },
   }[status];
 
   return (

@@ -79,7 +79,7 @@ export default async function LabProfilePage({ params }: Props) {
   const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="ltr">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="ltr">
       {/* Lab Header */}
       <header className="bg-brand-deep text-white py-8 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto text-center">
@@ -179,7 +179,7 @@ export default async function LabProfilePage({ params }: Props) {
                         <p className="text-sm font-medium text-gray-900">{svc.name_en}</p>
                         <div className="flex gap-2 mt-1">
                           {svc.fasting_required && (
-                            <span className="text-xs text-red-600">Fasting required</span>
+                            <span className="text-xs text-rose-600">Fasting required</span>
                           )}
                         </div>
                       </div>

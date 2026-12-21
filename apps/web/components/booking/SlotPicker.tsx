@@ -96,7 +96,7 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
 
           {error && (
             <div className="text-center py-8">
-              <p className="text-red-500 mb-3">{error}</p>
+              <p className="text-rose-500 mb-3">{error}</p>
               <button onClick={fetchSlots} className="text-teal-600 font-semibold underline">
                 حاول مرة أخرى
               </button>

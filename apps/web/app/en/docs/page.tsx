@@ -24,7 +24,7 @@ const ROLE_EN: Record<string, string> = {
 
 export default function EnglishDocsPage() {
   return (
-    <div dir="ltr" className="min-h-screen bg-[#FAFAF8]">
+    <div dir="ltr" className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
       <SiteNavbar lang="en" />
       <main className="mx-auto max-w-3xl px-4 py-16">
         <p className="mb-3 inline-block rounded-full bg-teal-50 px-4 py-1 text-sm font-semibold text-teal-700">Help Centre</p>

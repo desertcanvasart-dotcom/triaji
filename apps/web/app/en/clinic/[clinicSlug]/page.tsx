@@ -53,7 +53,7 @@ export default async function ClinicPage({ params }: Props) {
   const clinicDisplayName = tenant.name_en ?? tenant.name_ar;
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="ltr">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="ltr">
       {/* Clinic Header */}
       <header className="bg-brand-deep text-white py-8 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto text-center">

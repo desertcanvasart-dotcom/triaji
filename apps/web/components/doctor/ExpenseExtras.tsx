@@ -125,7 +125,7 @@ function Modal({ title, error, saving, onSave, onClose, labels, children }: {
     <div className="fixed inset-0 z-50 bg-teal-950/40 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => !saving && onClose()}>
       <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <h2 className="text-lg font-bold text-navy">{title}</h2>
-        {error && <div className="rounded-lg bg-red-50 text-red-700 text-sm px-3 py-2">{error}</div>}
+        {error && <div className="rounded-lg bg-rose-50 text-rose-700 text-sm px-3 py-2">{error}</div>}
         {children}
         <div className="flex gap-2 pt-2">
           <button type="button" onClick={onSave} disabled={saving} className={`flex-1 ${primary}`}>
@@ -221,7 +221,7 @@ export function ExpenseVendors({ lang, onChanged }: { lang: Lang; onChanged: () 
           + {t('vAdd')}
         </button>
       </div>
-      {error && <div className="mt-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{error}</div>}
+      {error && <div className="mt-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3">{error}</div>}
       {!data && !error && <p className="mt-8 text-sm text-gray-500">{t('loading')}</p>}
 
       {data && (
@@ -271,7 +271,7 @@ export function ExpenseVendors({ lang, onChanged }: { lang: Lang; onChanged: () 
                           >
                             {t('change')}
                           </button>
-                          <button type="button" onClick={() => remove(v.id)} className="ms-3 text-xs font-medium text-red-600 hover:text-red-700">
+                          <button type="button" onClick={() => remove(v.id)} className="ms-3 text-xs font-medium text-rose-600 hover:text-rose-700">
                             {t('remove')}
                           </button>
                         </td>
@@ -430,7 +430,7 @@ export function ExpenseRecurring({ lang, vendors }: { lang: Lang; vendors: Vendo
           </button>
         </div>
       </div>
-      {error && <div className="mt-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{error}</div>}
+      {error && <div className="mt-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3">{error}</div>}
       {notice && <div className="mt-4 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-sm px-4 py-3">{notice}</div>}
       {!items && !error && <p className="mt-8 text-sm text-gray-500">{t('loading')}</p>}
 
@@ -472,7 +472,7 @@ export function ExpenseRecurring({ lang, vendors }: { lang: Lang; vendors: Vendo
                       >
                         {t('change')}
                       </button>
-                      <button type="button" onClick={() => remove(r.id)} className="ms-3 text-xs font-medium text-red-600 hover:text-red-700">
+                      <button type="button" onClick={() => remove(r.id)} className="ms-3 text-xs font-medium text-rose-600 hover:text-rose-700">
                         {t('remove')}
                       </button>
                     </td>
@@ -603,7 +603,7 @@ export function ExpenseBudgets({ lang }: { lang: Lang }) {
           <input type="month" value={month} max={cairoToday().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} className="block mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-gray-900" />
         </label>
       </div>
-      {error && <div className="mt-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{error}</div>}
+      {error && <div className="mt-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3">{error}</div>}
       {!rows && !error && <p className="mt-8 text-sm text-gray-500">{t('loading')}</p>}
 
       {rows && (
@@ -636,7 +636,7 @@ export function ExpenseBudgets({ lang }: { lang: Lang }) {
                     return (
                       <tr key={r.category}>
                         <td className="px-4 py-2 text-gray-900 whitespace-nowrap">{expenseCategoryLabel(r.category, lang)}</td>
-                        <td className={`px-4 py-2 whitespace-nowrap font-medium ${over ? 'text-red-600' : 'text-gray-900'}`}>{money(r.actual_egp)}</td>
+                        <td className={`px-4 py-2 whitespace-nowrap font-medium ${over ? 'text-rose-600' : 'text-gray-900'}`}>{money(r.actual_egp)}</td>
                         <td className="px-4 py-2">
                           <input
                             type="number"
@@ -661,7 +661,7 @@ export function ExpenseBudgets({ lang }: { lang: Lang }) {
                                   style={{ width: `${Math.min(100, (r.actual_egp / r.budget_egp) * 100)}%` }}
                                 />
                               </div>
-                              <span className={`text-xs whitespace-nowrap ${over ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>{pct(r.actual_egp, r.budget_egp)}</span>
+                              <span className={`text-xs whitespace-nowrap ${over ? 'text-rose-600 font-semibold' : 'text-gray-500'}`}>{pct(r.actual_egp, r.budget_egp)}</span>
                             </div>
                           ) : (
                             <span className="text-xs text-gray-300">—</span>
@@ -688,7 +688,7 @@ export function ExpenseBudgets({ lang }: { lang: Lang }) {
 }
 
 function Tile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'good' | 'warn' | 'bad' }) {
-  const color = tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-navy';
+  const color = tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-rose-600' : 'text-navy';
   return (
     <div className="bg-white rounded-2xl p-4 shadow-card">
       <p className="text-xs text-gray-500">{label}</p>

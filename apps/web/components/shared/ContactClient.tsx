@@ -197,7 +197,7 @@ export default function ContactClient({ lang }: { lang: Lang }) {
                 {formStatus === 'sending' ? '...' : c.form.submit}
               </button>
               {formStatus === 'error' && (
-                <p className="text-red-500 text-xs text-center">Something went wrong. Please try again.</p>
+                <p className="text-rose-500 text-xs text-center">Something went wrong. Please try again.</p>
               )}
             </form>
           )}

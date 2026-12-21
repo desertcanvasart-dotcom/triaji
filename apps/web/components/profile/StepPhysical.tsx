@@ -29,8 +29,8 @@ function getBMICategory(bmi: number): BMICategory {
   if (bmi < 18.5) return { label: 'نحيف', color: 'text-yellow-500' };
   if (bmi < 25) return { label: 'طبيعي ✓', color: 'text-green-600' };
   if (bmi < 30) return { label: 'زيادة وزن', color: 'text-orange-500' };
-  if (bmi < 35) return { label: 'سمنة درجة أولى', color: 'text-red-400' };
-  return { label: 'سمنة مفرطة', color: 'text-red-600' };
+  if (bmi < 35) return { label: 'سمنة درجة أولى', color: 'text-rose-400' };
+  return { label: 'سمنة مفرطة', color: 'text-rose-600' };
 }
 
 export default function StepPhysical({ data, onChange }: StepPhysicalProps) {

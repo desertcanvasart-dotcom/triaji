@@ -67,7 +67,7 @@ export default function LatestResults({ results, lang }: LatestResultsProps) {
         {deduped.map((r) => (
           <div
             key={r.testCode}
-            className="bg-white border border-gray-200 rounded-lg p-3 flex items-center justify-between gap-3"
+            className="bg-white rounded-lg p-3 flex items-center justify-between gap-3 shadow-card"
           >
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">

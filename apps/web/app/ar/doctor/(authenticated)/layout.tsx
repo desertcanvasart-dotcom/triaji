@@ -367,10 +367,10 @@ export default function DoctorAuthenticatedLayout({
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors disabled:opacity-50"
           >
             {loggingOut ? (
-              <span className="inline-block w-4 h-4 border-2 border-red-300 border-t-red-600 rounded-full animate-spin" />
+              <span className="inline-block w-4 h-4 border-2 border-rose-300 border-t-red-600 rounded-full animate-spin" />
             ) : (
               <svg
                 className="w-4 h-4"

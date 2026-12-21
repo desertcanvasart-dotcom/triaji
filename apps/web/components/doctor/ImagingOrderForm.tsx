@@ -175,7 +175,7 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
                     <button
                       type="button"
                       onClick={() => removeImaging(req.id)}
-                      className="text-red-500 text-sm font-cairo hover:text-red-700"
+                      className="text-rose-500 text-sm font-cairo hover:text-rose-700"
                     >
                       🗑 حذف
                     </button>

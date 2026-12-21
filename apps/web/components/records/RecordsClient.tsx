@@ -255,7 +255,7 @@ export default function RecordsClient({ lang }: RecordsClientProps) {
 
         {/* Upload Error */}
         {uploadError && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4 text-sm text-red-700">
+          <div className="bg-rose-50 border border-rose-200 rounded-lg p-3 mb-4 text-sm text-rose-700">
             {uploadError}
           </div>
         )}
@@ -272,7 +272,7 @@ export default function RecordsClient({ lang }: RecordsClientProps) {
         {isLoading ? (
           <div className="text-center py-12 text-gray-400 animate-pulse">{s.common.loading[lang]}</div>
         ) : error ? (
-          <div className="text-center py-12 text-red-500">{error}</div>
+          <div className="text-center py-12 text-rose-500">{error}</div>
         ) : records.length === 0 ? (
           <div className="text-center py-12">
             <div className="text-4xl mb-3">📋</div>
@@ -326,7 +326,7 @@ export default function RecordsClient({ lang }: RecordsClientProps) {
                   </button>
                   <button
                     onClick={() => handleDelete(record.id)}
-                    className="text-xs text-red-500 font-medium hover:text-red-600"
+                    className="text-xs text-rose-500 font-medium hover:text-rose-600"
                   >
                     {s.common.delete[lang]}
                   </button>

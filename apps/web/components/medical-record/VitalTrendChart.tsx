@@ -68,7 +68,7 @@ function CustomTooltip({
   });
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg shadow-lg px-3 py-2 text-xs">
+    <div className="bg-white rounded-lg px-3 py-2 text-xs shadow-raised">
       <p className="font-semibold text-gray-700 mb-1">{date}</p>
       {entry.clinicValue != null && (
         <p className="text-teal-600">
@@ -115,7 +115,7 @@ export default function VitalTrendChart({
   }
 
   return (
-    <div dir={isRtl ? 'rtl' : 'ltr'} className="bg-white border border-gray-200 rounded-xl p-4">
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="bg-white rounded-2xl p-4 shadow-card">
       <h4 className="text-sm font-bold text-gray-900 mb-3">
         {title} <span className="text-gray-400 font-normal">({unit})</span>
       </h4>

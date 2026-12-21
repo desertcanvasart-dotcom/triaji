@@ -73,7 +73,7 @@ export default function VitalSelfReport({ lang, onSaved }: VitalSelfReportProps)
       <h3 className="text-base font-bold text-gray-900 mb-3">
         {t('medicalRecord.logVitals', lang)}
       </h3>
-      <div className="bg-white border border-gray-200 rounded-xl p-4 space-y-4">
+      <div className="bg-white rounded-2xl p-4 space-y-4 shadow-card">
         {/* Weight */}
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">

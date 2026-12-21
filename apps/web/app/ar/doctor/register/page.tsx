@@ -245,10 +245,10 @@ export default function DoctorRegisterPage() {
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
         <Navbar />
         <main className="max-w-md mx-auto px-4 pt-12 pb-20">
-          <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
+          <div className="bg-white rounded-2xl p-8 text-center shadow-raised">
             <div className="w-16 h-16 bg-teal-100 rounded-full flex items-center justify-center mx-auto mb-6">
               <svg className="w-8 h-8 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -274,15 +274,15 @@ export default function DoctorRegisterPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
       <Navbar />
       <main className="max-w-md mx-auto px-4 pt-8 pb-20">
-        <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
+        <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-raised">
           <h1 className="text-2xl font-bold text-navy mb-2">تسجيل طبيب جديد</h1>
           <p className="text-gray-500 text-sm mb-8">سجّل بياناتك وهنراجعها في أقرب وقت</p>
 
           {errors.general && (
-            <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3 mb-6">
+            <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3 mb-6">
               {errors.general}
             </div>
           )}
@@ -348,7 +348,7 @@ export default function DoctorRegisterPage() {
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                 مكان الشغل
-                <span className="text-red-500 mr-1">*</span>
+                <span className="text-rose-500 mr-1">*</span>
               </label>
               <div className="space-y-2">
                 {(
@@ -534,7 +534,7 @@ function InputField({
     <div>
       <label className="block text-sm font-semibold text-gray-700 mb-1.5">
         {label}
-        {required && <span className="text-red-500 mr-1">*</span>}
+        {required && <span className="text-rose-500 mr-1">*</span>}
       </label>
       <input
         type={type}
@@ -546,11 +546,11 @@ function InputField({
         dir={dir}
         className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-colors ${
           error
-            ? 'border-red-400 focus:border-red-500 bg-red-50'
+            ? 'border-rose-400 focus:border-rose-500 bg-rose-50'
             : 'border-gray-200 focus:border-teal-500 bg-white'
         }`}
       />
-      {error && <p className="text-red-600 text-xs mt-1">{error}</p>}
+      {error && <p className="text-rose-600 text-xs mt-1">{error}</p>}
     </div>
   );
 }
@@ -574,14 +574,14 @@ function SelectField({ label, value, onChange, error, placeholder, options }: Se
     <div>
       <label className="block text-sm font-semibold text-gray-700 mb-1.5">
         {label}
-        <span className="text-red-500 mr-1">*</span>
+        <span className="text-rose-500 mr-1">*</span>
       </label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className={`w-full border rounded-xl px-4 py-2.5 text-sm outline-none transition-colors appearance-none bg-no-repeat ${
           error
-            ? 'border-red-400 focus:border-red-500 bg-red-50'
+            ? 'border-rose-400 focus:border-rose-500 bg-rose-50'
             : 'border-gray-200 focus:border-teal-500 bg-white'
         } ${!value ? 'text-gray-400' : 'text-gray-900'}`}
       >
@@ -594,7 +594,7 @@ function SelectField({ label, value, onChange, error, placeholder, options }: Se
           </option>
         ))}
       </select>
-      {error && <p className="text-red-600 text-xs mt-1">{error}</p>}
+      {error && <p className="text-rose-600 text-xs mt-1">{error}</p>}
     </div>
   );
 }

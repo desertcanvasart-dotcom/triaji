@@ -206,7 +206,7 @@ export default function PrescriptionTemplates({ lang, getDraft, canSave, onApply
         </form>
       )}
 
-      {error && <p className="text-xs text-red-600 font-cairo">{error}</p>}
+      {error && <p className="text-xs text-rose-600 font-cairo">{error}</p>}
       {notice && <p className="text-xs text-emerald-700 font-cairo">✓ {notice}</p>}
 
       {loading ? (
@@ -250,7 +250,7 @@ export default function PrescriptionTemplates({ lang, getDraft, canSave, onApply
                   onClick={() => remove(template)}
                   aria-label={t('delete')}
                   title={t('delete')}
-                  className="px-2 py-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 border-s border-teal-100"
+                  className="px-2 py-1.5 text-gray-400 hover:bg-rose-50 hover:text-rose-600 border-s border-teal-100"
                 >
                   ×
                 </button>

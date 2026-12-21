@@ -98,10 +98,10 @@ export default function DoctorForgotPasswordPage() {
 
   if (isDone) {
     return (
-      <div className="min-h-screen bg-gray-50" dir="ltr">
+      <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="ltr">
         <Navbar />
         <main className="max-w-md mx-auto px-4 pt-16 pb-20">
-          <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
+          <div className="bg-white rounded-2xl p-8 text-center shadow-raised">
             <div className="w-16 h-16 bg-teal-100 rounded-full flex items-center justify-center mx-auto mb-6">
               <svg className="w-8 h-8 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -119,10 +119,10 @@ export default function DoctorForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="ltr">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="ltr">
       <Navbar />
       <main className="max-w-md mx-auto px-4 pt-16 pb-20">
-        <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
+        <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-raised">
           <h1 className="text-2xl font-bold text-navy mb-2">Forgot password</h1>
           <p className="text-gray-500 text-sm mb-8">
             {step === 'email'
@@ -133,7 +133,7 @@ export default function DoctorForgotPasswordPage() {
           </p>
 
           {error && (
-            <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3 mb-6">{error}</div>
+            <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3 mb-6">{error}</div>
           )}
 
           {step === 'email' ? (

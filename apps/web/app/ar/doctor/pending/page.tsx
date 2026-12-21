@@ -54,7 +54,7 @@ export default function DoctorPendingPage() {
   const isRejected = status === 'rejected';
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
       <nav className="bg-white border-b border-gray-100 px-4 py-3">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <Link href="/" className="text-xl font-bold text-teal-600">
@@ -63,7 +63,7 @@ export default function DoctorPendingPage() {
           <button
             onClick={handleLogout}
             disabled={isLoggingOut}
-            className="text-sm font-semibold text-gray-500 hover:text-red-600 transition-colors disabled:opacity-50"
+            className="text-sm font-semibold text-gray-500 hover:text-rose-600 transition-colors disabled:opacity-50"
           >
             {isLoggingOut ? 'جاري الخروج...' : 'تسجيل خروج'}
           </button>
@@ -71,14 +71,14 @@ export default function DoctorPendingPage() {
       </nav>
 
       <main className="max-w-md mx-auto px-4 pt-16 pb-20">
-        <div className="bg-white rounded-2xl shadow-lg p-8 text-center">
+        <div className="bg-white rounded-2xl p-8 text-center shadow-raised">
           <div
             className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 ${
-              isRejected ? 'bg-red-100' : 'bg-amber-100'
+              isRejected ? 'bg-rose-100' : 'bg-amber-100'
             }`}
           >
             {isRejected ? (
-              <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-8 h-8 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             ) : (
@@ -98,9 +98,9 @@ export default function DoctorPendingPage() {
                 للأسف مقدرناش نوثّق حسابك حاليًا. صحّح المطلوب تحت وارفع المستندات تاني.
               </p>
               {rejectionReason && (
-                <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 text-start">
-                  <p className="text-sm text-red-900 font-semibold mb-1">سبب المراجعة</p>
-                  <p className="text-sm text-red-800 leading-relaxed">{rejectionReason}</p>
+                <div className="bg-rose-50 border border-rose-200 rounded-xl p-4 mb-6 text-start">
+                  <p className="text-sm text-rose-900 font-semibold mb-1">سبب المراجعة</p>
+                  <p className="text-sm text-rose-800 leading-relaxed">{rejectionReason}</p>
                 </div>
               )}
             </>

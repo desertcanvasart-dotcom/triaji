@@ -39,7 +39,7 @@ const PAYMENT_BADGE_MAP: Record<string, { ar: string; en: string; className: str
   expired: {
     ar: 'انتهت المدة',
     en: 'Expired',
-    className: 'bg-red-100 text-red-700',
+    className: 'bg-rose-100 text-rose-700',
   },
   processing: {
     ar: 'قيد المعالجة',
@@ -276,7 +276,7 @@ export default function HistoryClient({ lang }: HistoryClientProps) {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{s.history.title[lang]}</h1>
@@ -290,7 +290,7 @@ export default function HistoryClient({ lang }: HistoryClientProps) {
   }
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <h1 className="text-xl font-bold">{s.history.title[lang]}</h1>

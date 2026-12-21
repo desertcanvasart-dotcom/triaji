@@ -125,8 +125,8 @@ function getBMICategoryAr(bmi: number): { label: string; color: string } {
   if (bmi < 18.5) return { label: 'نحيف', color: 'text-yellow-500' };
   if (bmi < 25) return { label: 'طبيعي \u2713', color: 'text-green-600' };
   if (bmi < 30) return { label: 'زيادة وزن', color: 'text-orange-500' };
-  if (bmi < 35) return { label: 'سمنة درجة أولى', color: 'text-red-400' };
-  return { label: 'سمنة مفرطة', color: 'text-red-600' };
+  if (bmi < 35) return { label: 'سمنة درجة أولى', color: 'text-rose-400' };
+  return { label: 'سمنة مفرطة', color: 'text-rose-600' };
 }
 
 /* ─── Types ─── */
@@ -215,7 +215,7 @@ function ReviewSection({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white">
+    <div className="rounded-2xl bg-white shadow-card">
       <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
         <h3 className="text-sm font-bold text-gray-900">{title}</h3>
         <button

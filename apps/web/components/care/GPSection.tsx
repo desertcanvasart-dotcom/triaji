@@ -58,7 +58,7 @@ export default function GPSection({ gp, lang }: GPSectionProps) {
   const isRTL = lang === 'ar';
 
   return (
-    <section className="bg-white rounded-xl border border-gray-200 p-5">
+    <section className="bg-white rounded-2xl p-5 shadow-card">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-bold text-navy flex items-center gap-2">
           <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

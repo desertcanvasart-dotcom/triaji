@@ -76,7 +76,7 @@ export default function LoginClient({ lang }: LoginClientProps) {
   };
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <h1 className="text-xl font-bold">{s.common.appName[lang]}</h1>
@@ -111,7 +111,7 @@ export default function LoginClient({ lang }: LoginClientProps) {
                 </div>
 
                 {error && (
-                  <p className="text-sm text-red-500 bg-red-50 rounded-lg px-3 py-2">{error}</p>
+                  <p className="text-sm text-rose-500 bg-rose-50 rounded-lg px-3 py-2">{error}</p>
                 )}
 
                 <button
@@ -151,7 +151,7 @@ export default function LoginClient({ lang }: LoginClientProps) {
                 </div>
 
                 {error && (
-                  <p className="text-sm text-red-500 bg-red-50 rounded-lg px-3 py-2">{error}</p>
+                  <p className="text-sm text-rose-500 bg-rose-50 rounded-lg px-3 py-2">{error}</p>
                 )}
 
                 <button

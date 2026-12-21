@@ -535,7 +535,7 @@ export default function PrescriptionForm({
                         <button
                           type="button"
                           onClick={() => removeMedication(med.id)}
-                          className="text-red-500 text-sm font-cairo hover:text-red-700"
+                          className="text-rose-500 text-sm font-cairo hover:text-rose-700"
                         >
                           حذف
                         </button>
@@ -771,7 +771,7 @@ export default function PrescriptionForm({
 
           {/* Save blocked warning */}
           {saveBlocked && (
-            <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-cairo">
+            <div className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 font-cairo">
               {STRINGS.saveBlocked[lang]}
             </div>
           )}

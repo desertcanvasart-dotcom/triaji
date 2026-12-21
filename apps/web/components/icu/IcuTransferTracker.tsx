@@ -154,7 +154,7 @@ export default function IcuTransferTracker({ lang, transferId }: Props) {
   // ── Loading state ───────────────────────────────────────────────────
   if (loading) {
     return (
-      <div dir={dir} className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div dir={dir} className="min-h-screen flex items-center justify-center bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
         <p className="text-gray-500">{t('common.loading', lang)}</p>
       </div>
     );
@@ -162,7 +162,7 @@ export default function IcuTransferTracker({ lang, transferId }: Props) {
 
   if (error && !transfer) {
     return (
-      <div dir={dir} className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div dir={dir} className="min-h-screen flex items-center justify-center bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
         <div className="text-center">
           <p className="text-red-600 mb-4">{error}</p>
           <button
@@ -188,7 +188,7 @@ export default function IcuTransferTracker({ lang, transferId }: Props) {
       : unitInfo?.unit_name_en || unitInfo?.unit_name_ar || '';
 
   return (
-    <div dir={dir} className="min-h-screen bg-gray-50">
+    <div dir={dir} className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
       {/* ── Header ──────────────────────────────────────────────────── */}
       <header className="bg-white border-b border-gray-200 px-4 py-5">
         <div className="max-w-2xl mx-auto">
@@ -239,7 +239,7 @@ export default function IcuTransferTracker({ lang, transferId }: Props) {
 
         {/* ── Timeline ──────────────────────────────────────────────── */}
         {!isTerminal && (
-          <div className="bg-white rounded-xl border border-gray-200 p-5">
+          <div className="bg-white rounded-2xl p-5 shadow-card">
             <div className="space-y-0">
               {TIMELINE_STEPS.map((step, idx) => {
                 const state = getStepState(idx, transfer);
@@ -294,7 +294,7 @@ export default function IcuTransferTracker({ lang, transferId }: Props) {
 
         {/* ── Details card ──────────────────────────────────────────── */}
         {transfer.status === 'accepted' || transfer.status === 'en_route' || transfer.status === 'arrived' ? (
-          <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
+          <div className="bg-white rounded-2xl p-5 space-y-3 shadow-card">
             {transfer.bed_assigned_ar && (
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">{t('icu.bedAssigned', lang)}</span>

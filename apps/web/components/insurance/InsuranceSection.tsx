@@ -131,15 +131,15 @@ export default function InsuranceSection({ lang }: InsuranceSectionProps) {
     const isExpired = policy.status === 'expired';
     return (
       <div className="bg-white rounded-2xl shadow-card p-5" dir={isRtl ? 'rtl' : 'ltr'}>
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+        <div className="bg-rose-50 border border-rose-200 rounded-lg p-4">
           <div className="flex items-start gap-3">
             <span className="text-lg">🚫</span>
             <div>
-              <h3 className="font-semibold text-red-800">
+              <h3 className="font-semibold text-rose-800">
                 {isExpired ? t('insurance.policyExpired', lang) : t('insurance.policySuspended', lang)}
               </h3>
-              <p className="text-sm text-red-600 mt-1">{policy.insurer_name}</p>
-              <p className="text-xs text-red-500 mt-0.5 font-mono">{policy.policy_number}</p>
+              <p className="text-sm text-rose-600 mt-1">{policy.insurer_name}</p>
+              <p className="text-xs text-rose-500 mt-0.5 font-mono">{policy.policy_number}</p>
             </div>
           </div>
         </div>

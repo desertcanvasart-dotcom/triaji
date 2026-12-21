@@ -268,7 +268,7 @@ export default function EnhancedTimeline({ lang }: EnhancedTimelineProps) {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{s.history.title[lang]}</h1>
@@ -284,7 +284,7 @@ export default function EnhancedTimeline({ lang }: EnhancedTimelineProps) {
   // ─── Render ───────────────────────────────────────────────────────────
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
       <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
@@ -611,7 +611,7 @@ function PrescriptionContent({ record, lang }: { record: TimelineRecord; lang: L
               ? 'bg-green-100 text-green-700'
               : record.status === 'sent_to_pharmacy'
                 ? 'bg-yellow-100 text-yellow-700'
-                : 'bg-red-100 text-red-700'
+                : 'bg-rose-100 text-rose-700'
           }`}
         >
           {record.status === 'dispensed'
@@ -661,17 +661,17 @@ function FollowUpContent({ record, lang }: { record: TimelineRecord; lang: Lang 
       <div className="flex items-center gap-2 mt-1.5">
         {isOverdue && (
           <>
-            <span className="text-xs font-semibold text-red-600">
+            <span className="text-xs font-semibold text-rose-600">
               {t('medicalRecord.overdueFollowUp', lang)}
             </span>
             {record.days_overdue != null && (
-              <span className="text-xs text-red-500">
+              <span className="text-xs text-rose-500">
                 {record.days_overdue} {t('followUp.daysOverdue', lang)}
               </span>
             )}
             <a
               href={`/${lang}/chat`}
-              className="text-xs bg-red-600 text-white px-2 py-0.5 rounded-lg font-medium hover:bg-red-700 transition-colors"
+              className="text-xs bg-rose-600 text-white px-2 py-0.5 rounded-lg font-medium hover:bg-rose-700 transition-colors"
             >
               {t('medicalRecord.bookNow', lang)}
             </a>

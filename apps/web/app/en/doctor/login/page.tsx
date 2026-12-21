@@ -76,15 +76,15 @@ export default function DoctorLoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="ltr">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="ltr">
       <Navbar />
       <main className="max-w-md mx-auto px-4 pt-16 pb-20">
-        <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
+        <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-raised">
           <h1 className="text-2xl font-bold text-navy mb-2">Doctor login</h1>
           <p className="text-gray-500 text-sm mb-8">Sign in to manage your account and appointments</p>
 
           {error && (
-            <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3 mb-6">
+            <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3 mb-6">
               {error}
             </div>
           )}

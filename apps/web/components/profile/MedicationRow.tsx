@@ -39,7 +39,7 @@ export default function MedicationRow({
       {/* Drug name — required */}
       <div className="flex-1 min-w-0">
         <label className="mb-1 block text-xs font-medium text-gray-500">
-          اسم الدواء <span className="text-red-500">*</span>
+          اسم الدواء <span className="text-rose-500">*</span>
         </label>
         <input
           type="text"
@@ -103,7 +103,7 @@ export default function MedicationRow({
           type="button"
           onClick={onRemove}
           aria-label="حذف الدواء"
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 active:bg-red-100"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-rose-50 hover:text-rose-500 active:bg-rose-100"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"

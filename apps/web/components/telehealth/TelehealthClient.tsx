@@ -197,7 +197,7 @@ export default function TelehealthClient({ bookingId, lang }: TelehealthClientPr
   // Error state
   if (state === 'error') {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50">
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{s.telehealth.header[lang]}</h1>
@@ -219,7 +219,7 @@ export default function TelehealthClient({ bookingId, lang }: TelehealthClientPr
   // Loading state
   if (state === 'loading') {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-gray-50">
+      <main className="min-h-screen flex items-center justify-center bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
         <div className="text-gray-400 animate-pulse">{s.common.loading[lang]}</div>
       </main>
     );
@@ -232,7 +232,7 @@ export default function TelehealthClient({ bookingId, lang }: TelehealthClientPr
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <h1 className="text-lg font-bold">{s.telehealth.header[lang]}</h1>
           {state === 'incall' && (
-            <span className="text-sm font-mono text-red-400 ltr-nums">
+            <span className="text-sm font-mono text-rose-400 ltr-nums">
               {formatDuration(callDuration)}
             </span>
           )}
@@ -242,7 +242,7 @@ export default function TelehealthClient({ bookingId, lang }: TelehealthClientPr
       <div className="flex-1 flex items-center justify-center p-6">
         {/* Waiting Room */}
         {state === 'waiting' && (
-          <div className="bg-white rounded-2xl shadow-lg p-8 text-center max-w-md w-full">
+          <div className="bg-white rounded-2xl p-8 text-center max-w-md w-full shadow-raised">
             <div className="w-20 h-20 rounded-full bg-teal-100 flex items-center justify-center mx-auto mb-4">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-10 h-10 text-teal-600">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -271,7 +271,7 @@ export default function TelehealthClient({ bookingId, lang }: TelehealthClientPr
 
         {/* Pre-call Checks */}
         {state === 'precall' && (
-          <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full">
+          <div className="bg-white rounded-2xl p-8 max-w-md w-full shadow-raised">
             <h2 className="text-xl font-bold text-gray-900 mb-4 text-center">
               {s.telehealth.testCameraAndMic[lang]}
             </h2>
@@ -290,13 +290,13 @@ export default function TelehealthClient({ bookingId, lang }: TelehealthClientPr
 
             <div className="space-y-2 mb-4">
               <div className="flex items-center gap-2">
-                <span className={cameraOk ? 'text-green-500' : 'text-red-500'}>
+                <span className={cameraOk ? 'text-green-500' : 'text-rose-500'}>
                   {cameraOk ? '\u2713' : '\u2717'}
                 </span>
                 <span className="text-sm text-gray-700">{s.telehealth.camera[lang]}</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className={micOk ? 'text-green-500' : 'text-red-500'}>
+                <span className={micOk ? 'text-green-500' : 'text-rose-500'}>
                   {micOk ? '\u2713' : '\u2717'}
                 </span>
                 <span className="text-sm text-gray-700">{s.telehealth.microphone[lang]}</span>
@@ -381,7 +381,7 @@ export default function TelehealthClient({ bookingId, lang }: TelehealthClientPr
               </button>
               <button
                 onClick={endCall}
-                className="bg-red-600 text-white p-4 rounded-full hover:bg-red-700 transition-colors"
+                className="bg-rose-600 text-white p-4 rounded-full hover:bg-rose-700 transition-colors"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
                   <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91" />
@@ -394,7 +394,7 @@ export default function TelehealthClient({ bookingId, lang }: TelehealthClientPr
 
         {/* Post-call */}
         {state === 'postcall' && (
-          <div className="bg-white rounded-2xl shadow-lg p-8 text-center max-w-md w-full">
+          <div className="bg-white rounded-2xl p-8 text-center max-w-md w-full shadow-raised">
             <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8 text-green-600">
                 <polyline points="20 6 9 17 4 12" />

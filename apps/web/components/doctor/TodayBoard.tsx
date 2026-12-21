@@ -178,8 +178,8 @@ const STATE_LABEL: Record<RowState, { ar: string; en: string; className: string 
   waiting:   { ar: 'في الانتظار', en: 'Waiting', className: 'bg-amber-100 text-amber-800' },
   called:    { ar: 'داخل الكشف', en: 'In the room', className: 'bg-indigo-100 text-indigo-700' },
   completed: { ar: 'تم الكشف', en: 'Seen', className: 'bg-emerald-100 text-emerald-700' },
-  no_show:   { ar: 'لم يحضر', en: 'No-show', className: 'bg-red-50 text-red-700' },
-  left:      { ar: 'مشي', en: 'Left', className: 'bg-red-50 text-red-700' },
+  no_show:   { ar: 'لم يحضر', en: 'No-show', className: 'bg-rose-50 text-rose-700' },
+  left:      { ar: 'مشي', en: 'Left', className: 'bg-rose-50 text-rose-700' },
   cancelled: { ar: 'ملغي', en: 'Cancelled', className: 'bg-gray-100 text-gray-500' },
 };
 
@@ -361,15 +361,15 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
   if (loadError || !data) {
     return (
       <div className="p-6 md:p-8" dir={isRtl ? 'rtl' : 'ltr'}>
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
-          <p className="text-red-700">{t('loadFailed')}</p>
+        <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 text-center">
+          <p className="text-rose-700">{t('loadFailed')}</p>
           <button
             type="button"
             onClick={() => {
               setLoading(true);
               load();
             }}
-            className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors text-sm"
+            className="mt-4 px-4 py-2 bg-rose-600 text-white rounded-lg hover:bg-rose-700 transition-colors text-sm"
           >
             {t('retry')}
           </button>
@@ -574,7 +574,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
         <SelfCheckInDialog lang={lang} doctorName={data.doctor_name_ar || null} onClose={() => setCheckinOpen(false)} />
       )}
 
-      {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
+      {error && <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3">{error}</div>}
       {notice && <div className="bg-green-50 text-green-800 text-sm rounded-lg p-3">{notice}</div>}
 
       {/* Message everyone who is waiting (doctor running late, …) */}
@@ -782,7 +782,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
         <Stat bar="bg-slate-400" label={t('statExpected')} value={String(data.stats.expected)} accent="text-slate-600" />
         <Stat bar="bg-amber-400" label={t('statWaiting')} value={String(data.stats.waiting)} accent="text-amber-600" />
         <Stat bar="bg-emerald-400" label={t('statDone')} value={String(data.stats.completed)} accent="text-emerald-600" />
-        <Stat bar="bg-rose-400" label={t('statNoShow')} value={String(data.stats.no_show)} accent="text-red-600" />
+        <Stat bar="bg-rose-400" label={t('statNoShow')} value={String(data.stats.no_show)} accent="text-rose-600" />
         <Stat label={`${t('collected')} (${t('egp')})`} value={money(data.stats.collected, lang)} accent="text-teal-700" bar="bg-teal-400" />
         <Stat label={`${t('outstanding')} (${t('egp')})`} value={money(data.stats.outstanding, lang)} accent="text-coral-600" bar="bg-coral-400" />
       </div>
@@ -1128,7 +1128,7 @@ function InvoiceDialog({
                     <button
                       type="button"
                       onClick={() => setItems(items.filter((_, j) => j !== i))}
-                      className="text-gray-400 hover:text-red-600"
+                      className="text-gray-400 hover:text-rose-600"
                       aria-label="×"
                     >
                       ×
@@ -1188,7 +1188,7 @@ function InvoiceDialog({
                 <span>{t('subtotal')}</span>
                 <span>{money(subtotal, lang)} {t('egp')}</span>
               </div>
-              <div className={`flex justify-between font-bold ${invalid ? 'text-red-600' : 'text-navy'}`}>
+              <div className={`flex justify-between font-bold ${invalid ? 'text-rose-600' : 'text-navy'}`}>
                 <span>{t('pays')}</span>
                 <span>{money(Math.max(pays, 0), lang)} {t('egp')}</span>
               </div>
@@ -1219,7 +1219,7 @@ function InvoiceDialog({
           </label>
         )}
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-rose-600">{error}</p>}
 
         <div className="flex gap-2">
           <button
@@ -1252,7 +1252,7 @@ const TONES: Record<'teal' | 'amber' | 'emerald' | 'red', string> = {
   teal: 'bg-teal-600 hover:bg-teal-700 text-white',
   amber: 'bg-amber-100 hover:bg-amber-200 text-amber-800',
   emerald: 'bg-emerald-600 hover:bg-emerald-700 text-white',
-  red: 'bg-white border border-red-200 hover:bg-red-50 text-red-700',
+  red: 'bg-white border border-rose-200 hover:bg-rose-50 text-rose-700',
 };
 
 function ActionButton({

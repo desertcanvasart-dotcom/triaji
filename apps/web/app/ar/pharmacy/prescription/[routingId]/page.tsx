@@ -123,7 +123,7 @@ export default async function PrescriptionStatusPage({ params }: Props) {
   const isReady = currentStatus === 'ready' || currentStatus === 'partial_ready';
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="rtl">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="rtl">
       {/* Header */}
       <header className="bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 text-white py-6 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto">

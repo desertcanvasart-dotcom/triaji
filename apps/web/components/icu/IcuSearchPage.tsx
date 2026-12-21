@@ -229,7 +229,7 @@ export default function IcuSearchPage({ lang }: Props) {
   };
 
   return (
-    <div dir={dir} className="min-h-screen bg-gray-50">
+    <div dir={dir} className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <header className="bg-white border-b border-gray-200 px-4 py-5">
         <div className="max-w-2xl mx-auto">
@@ -244,7 +244,7 @@ export default function IcuSearchPage({ lang }: Props) {
 
       <main className="max-w-2xl mx-auto px-4 py-6 space-y-6">
         {/* ── Location ────────────────────────────────────────────────── */}
-        <section className="bg-white rounded-xl border border-gray-200 p-4">
+        <section className="bg-white rounded-2xl p-4 shadow-card">
           <div className="flex items-center gap-3">
             <button
               onClick={getLocation}

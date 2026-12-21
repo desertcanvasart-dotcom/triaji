@@ -78,7 +78,7 @@ export default function ProviderRegister({ lang }: { lang: Lang }) {
   }
 
   return (
-    <main dir={isRtl ? 'rtl' : 'ltr'} className="min-h-screen bg-gray-50 font-cairo">
+    <main dir={isRtl ? 'rtl' : 'ltr'} className="min-h-screen font-cairo bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
       <nav className="bg-white border-b border-gray-100 px-4 py-3">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <Link href={`/${lang}`} className="text-xl font-bold text-teal-600">دكتور تريو</Link>
@@ -89,7 +89,7 @@ export default function ProviderRegister({ lang }: { lang: Lang }) {
       </nav>
 
       <div className="max-w-md mx-auto px-4 pt-12 pb-20">
-        <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
+        <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-raised">
           {done ? (
             <div className="text-center py-6">
               <h1 className="text-2xl font-bold text-navy mb-3">{T.successTitle[lang]}</h1>
@@ -103,7 +103,7 @@ export default function ProviderRegister({ lang }: { lang: Lang }) {
               <h1 className="text-2xl font-bold text-navy mb-2">{T.title[lang]}</h1>
               <p className="text-gray-500 text-sm mb-8">{T.subtitle[lang]}</p>
 
-              {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3 mb-6">{error}</div>}
+              {error && <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3 mb-6">{error}</div>}
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <Field label={T.facilityName[lang]}>

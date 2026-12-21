@@ -212,7 +212,7 @@ export default function LabBookingPage({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="min-h-screen flex items-center justify-center bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-gray-500 mt-3">{t('common.loading', lang)}</p>
@@ -222,7 +222,7 @@ export default function LabBookingPage({
   }
 
   return (
-    <div className="min-h-screen bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
       <header className="bg-brand-deep text-white py-6 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto">
@@ -257,7 +257,7 @@ export default function LabBookingPage({
                     : (firstSlot.branchNameEn ?? firstSlot.branchName ?? branchKey);
 
                   return (
-                    <div key={branchKey} className="bg-white rounded-xl shadow-sm overflow-hidden">
+                    <div key={branchKey} className="bg-white rounded-2xl overflow-hidden shadow-card">
                       {/* Branch header */}
                       <div className="bg-gray-50 px-5 py-3 border-b border-gray-100">
                         <div className="flex items-center justify-between">
@@ -310,7 +310,7 @@ export default function LabBookingPage({
             ) : (
               /* ─── Generic time picker fallback ─────────────────────── */
               <div className="space-y-4">
-                <div className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+                <div className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
                   <h2 className="text-lg font-semibold text-gray-900">
                     {t('labChain.genericTimePicker', lang)}
                   </h2>
@@ -376,7 +376,7 @@ export default function LabBookingPage({
               </div>
             )}
 
-            <div className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+            <div className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   {t('labChain.patientName', lang)}
@@ -432,7 +432,7 @@ export default function LabBookingPage({
             </div>
 
             {error && (
-              <div className="bg-red-50 text-red-700 text-sm p-3 rounded-xl">{error}</div>
+              <div className="bg-rose-50 text-rose-700 text-sm p-3 rounded-xl">{error}</div>
             )}
 
             <div className="flex gap-3">

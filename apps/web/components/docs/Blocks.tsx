@@ -21,7 +21,7 @@ export function ShotFigure({ shot }: { shot: Shot }) {
       <div className={`overflow-hidden border border-gray-200 bg-white shadow-lg shadow-gray-200/70 ${phone ? 'rounded-[1.75rem] border-4 border-gray-800' : 'rounded-xl'}`}>
         {!phone && (
           <div className="flex items-center gap-1.5 border-b border-gray-200 bg-gray-50 px-3 py-2" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-red-300" />
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-300" />
             <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
             <span className="h-2.5 w-2.5 rounded-full bg-green-300" />
           </div>
@@ -143,7 +143,7 @@ export default function Blocks({ blocks, accent }: { blocks: Block[]; accent: Ac
             return (
               <div key={i} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {b.items.map((card, j) => (
-                  <div key={j} className="rounded-2xl border border-gray-200 bg-white p-4">
+                  <div key={j} className="rounded-2xl bg-white p-4 shadow-card">
                     <p className="font-bold text-gray-900"><span className="me-2" aria-hidden="true">{card.icon}</span>{card.title}</p>
                     <p className="mt-1 text-sm leading-7 text-gray-600"><Inline text={card.text} /></p>
                   </div>

@@ -43,13 +43,13 @@ function formatDate(dateStr: string, lang: Lang): string {
 function getComplianceColor(pct: number): string {
   if (pct >= 80) return 'text-green-700 bg-green-100';
   if (pct >= 50) return 'text-amber-700 bg-amber-100';
-  return 'text-red-700 bg-red-100';
+  return 'text-rose-700 bg-rose-100';
 }
 
 function getProgressColor(pct: number): string {
   if (pct >= 80) return 'bg-green-500';
   if (pct >= 50) return 'bg-amber-500';
-  return 'bg-red-500';
+  return 'bg-rose-500';
 }
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -58,7 +58,7 @@ export default function ProtocolSection({ protocols, lang }: ProtocolSectionProp
   const isRTL = lang === 'ar';
 
   return (
-    <section className="bg-white rounded-xl border border-gray-200 p-5">
+    <section className="bg-white rounded-2xl p-5 shadow-card">
       <h3 className="font-bold text-navy mb-4 flex items-center gap-2">
         <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}

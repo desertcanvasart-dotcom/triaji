@@ -12,7 +12,7 @@ interface VaccineTrackerProps {
 const STATUS_STYLES: Record<VaccineStatus, { bg: string; text: string }> = {
   given: { bg: 'bg-green-100', text: 'text-green-700' },
   due: { bg: 'bg-blue-100', text: 'text-blue-700' },
-  overdue: { bg: 'bg-red-100', text: 'text-red-700' },
+  overdue: { bg: 'bg-rose-100', text: 'text-rose-700' },
   skipped: { bg: 'bg-gray-100', text: 'text-gray-500' },
   deferred: { bg: 'bg-yellow-100', text: 'text-yellow-700' },
 };
@@ -143,7 +143,7 @@ export default function VaccineTracker({ childId, lang }: VaccineTrackerProps) {
                 <div
                   key={vacc.id}
                   className={`rounded-xl border p-4 ${
-                    vacc.status === 'overdue' ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-white'
+                    vacc.status === 'overdue' ? 'border-rose-200 bg-rose-50' : 'border-gray-200 bg-white'
                   }`}
                 >
                   <div className="flex items-start justify-between">

@@ -68,10 +68,10 @@ export default function PatientForm({ onSubmit, onBack, isSubmitting }: PatientF
               onChange={(e) => setName(e.target.value)}
               placeholder="اسمك بالكامل"
               className={`w-full border rounded-xl px-4 py-3 text-right focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent ${
-                nameError ? 'border-red-400' : 'border-gray-300'
+                nameError ? 'border-rose-400' : 'border-gray-300'
               }`}
             />
-            {nameError && <p className="text-red-500 text-xs mt-1">{nameError}</p>}
+            {nameError && <p className="text-rose-500 text-xs mt-1">{nameError}</p>}
           </div>
 
           {/* Phone */}
@@ -84,10 +84,10 @@ export default function PatientForm({ onSubmit, onBack, isSubmitting }: PatientF
               onChange={(e) => setPhone(e.target.value)}
               placeholder="010XXXXXXXX"
               className={`w-full border rounded-xl px-4 py-3 text-left focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent ${
-                phoneError ? 'border-red-400' : 'border-gray-300'
+                phoneError ? 'border-rose-400' : 'border-gray-300'
               }`}
             />
-            {phoneError && <p className="text-red-500 text-xs mt-1">{phoneError}</p>}
+            {phoneError && <p className="text-rose-500 text-xs mt-1">{phoneError}</p>}
           </div>
         </div>
 

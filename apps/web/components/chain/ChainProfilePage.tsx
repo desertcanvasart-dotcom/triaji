@@ -176,9 +176,9 @@ export default function ChainProfilePage({ slug, lang }: ChainProfilePageProps) 
   if (loading) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-8 space-y-4" dir={isRtl ? 'rtl' : 'ltr'}>
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-40" />
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-24" />
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-24" />
+        <div className="bg-white rounded-2xl animate-pulse h-40 shadow-card" />
+        <div className="bg-white rounded-2xl animate-pulse h-24 shadow-card" />
+        <div className="bg-white rounded-2xl animate-pulse h-24 shadow-card" />
       </div>
     );
   }
@@ -217,7 +217,7 @@ export default function ChainProfilePage({ slug, lang }: ChainProfilePageProps) 
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       {/* Chain Header */}
-      <div className="bg-white rounded-xl shadow-sm p-6 text-center">
+      <div className="bg-white rounded-2xl p-6 text-center shadow-card">
         {chain.logo_url && (
           <img
             src={chain.logo_url}
@@ -269,7 +269,7 @@ export default function ChainProfilePage({ slug, lang }: ChainProfilePageProps) 
         </h2>
 
         {activeBranches.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm p-8 text-center">
+          <div className="bg-white rounded-2xl p-8 text-center shadow-card">
             <p className="text-gray-500">
               {lang === 'ar' ? 'لا توجد فروع متاحة حالياً' : 'No branches available'}
             </p>

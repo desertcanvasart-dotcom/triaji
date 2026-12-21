@@ -83,7 +83,7 @@ const STATUS: Record<BookingStatus, { ar: string; en: string; className: string 
   payment_pending: { ar: 'في انتظار الدفع', en: 'Awaiting payment', className: 'bg-amber-100 text-amber-800' },
   confirmed:       { ar: 'مؤكد', en: 'Confirmed', className: 'bg-teal-100 text-teal-800' },
   completed:       { ar: 'تم الكشف', en: 'Seen', className: 'bg-emerald-100 text-emerald-700' },
-  no_show:         { ar: 'لم يحضر', en: 'No-show', className: 'bg-red-50 text-red-700' },
+  no_show:         { ar: 'لم يحضر', en: 'No-show', className: 'bg-rose-50 text-rose-700' },
   cancelled:       { ar: 'ملغي', en: 'Cancelled', className: 'bg-gray-100 text-gray-500' },
 };
 
@@ -289,12 +289,12 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
       )}
 
       {loadError ? (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
-          <p className="text-red-700">{t('loadFailed')}</p>
+        <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 text-center">
+          <p className="text-rose-700">{t('loadFailed')}</p>
           <button
             type="button"
             onClick={load}
-            className="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
+            className="mt-4 px-4 py-2 bg-rose-600 text-white rounded-lg hover:bg-rose-700 text-sm"
           >
             {t('retry')}
           </button>
@@ -325,7 +325,7 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
                 const isSelected = day.date === selected;
 
                 const tone = clash
-                  ? 'bg-red-50 border-red-300'
+                  ? 'bg-rose-50 border-rose-300'
                   : fullOff
                     ? 'bg-gray-100 border-gray-200'
                     : working || n > 0
@@ -356,7 +356,7 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
                       <p className="mt-1 text-[10px] sm:text-xs font-medium text-gray-500">{t('partOff')}</p>
                     ) : null}
                     {n > 0 && (
-                      <p className={`mt-0.5 leading-none ${clash ? 'text-red-700' : 'text-indigo-700'}`}>
+                      <p className={`mt-0.5 leading-none ${clash ? 'text-rose-700' : 'text-indigo-700'}`}>
                         <span className="text-base sm:text-xl font-bold">{n}</span>
                         <span className="hidden sm:inline text-[11px]"> {t('appts')}</span>
                       </p>
@@ -375,7 +375,7 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-4 text-[11px] text-gray-500">
               <Legend className="bg-teal-50 border-teal-200" label={t('legendWork')} />
               <Legend className="bg-gray-100 border-gray-200" label={t('legendOff')} />
-              <Legend className="bg-red-50 border-red-300" label={t('legendClash')} />
+              <Legend className="bg-rose-50 border-rose-300" label={t('legendClash')} />
               <Legend className="bg-white border-gray-200" label={t('legendNone')} />
             </div>
           </div>
@@ -472,7 +472,7 @@ function DayDetail({
                   type="button"
                   onClick={() => onRemoveTimeOff(o.id)}
                   disabled={busy}
-                  className="shrink-0 text-xs font-medium text-red-700 hover:underline disabled:opacity-50"
+                  className="shrink-0 text-xs font-medium text-rose-700 hover:underline disabled:opacity-50"
                 >
                   {t('removeOff')}
                 </button>
@@ -480,7 +480,7 @@ function DayDetail({
             </div>
           ))}
           {active.length > 0 && (
-            <p className="text-xs text-red-700 bg-red-50 rounded-lg p-2">⚠️ {t('clashWarn')}</p>
+            <p className="text-xs text-rose-700 bg-rose-50 rounded-lg p-2">⚠️ {t('clashWarn')}</p>
           )}
         </div>
       )}
@@ -553,7 +553,7 @@ function DayDetail({
           {offFormOpen ? (
             <div className="space-y-2">
               <p className="text-xs text-gray-500">{t('offNote')}</p>
-              {active.length > 0 && <p className="text-xs text-red-700">⚠️ {t('clashWarn')}</p>}
+              {active.length > 0 && <p className="text-xs text-rose-700">⚠️ {t('clashWarn')}</p>}
               <input
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}

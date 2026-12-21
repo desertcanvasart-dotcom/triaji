@@ -109,7 +109,7 @@ export default function ChainBranchFinder({
 
       {/* Loading */}
       {loading && (
-        <div className="bg-white rounded-xl shadow-sm p-8 text-center">
+        <div className="bg-white rounded-2xl p-8 text-center shadow-card">
           <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-gray-500 mt-3 text-sm">{t('labChain.locatingYou', lang)}</p>
         </div>
@@ -117,8 +117,8 @@ export default function ChainBranchFinder({
 
       {/* Location denied error */}
       {!loading && locationError && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-5 text-center">
-          <p className="text-red-700 text-sm">{t('labChain.locationDenied', lang)}</p>
+        <div className="bg-rose-50 border border-rose-200 rounded-xl p-5 text-center">
+          <p className="text-rose-700 text-sm">{t('labChain.locationDenied', lang)}</p>
           <button
             onClick={fetchBranches}
             className="mt-3 text-sm text-teal-600 hover:underline"
@@ -130,8 +130,8 @@ export default function ChainBranchFinder({
 
       {/* Fetch error */}
       {!loading && fetchError && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-5 text-center">
-          <p className="text-red-700 text-sm">{fetchError}</p>
+        <div className="bg-rose-50 border border-rose-200 rounded-xl p-5 text-center">
+          <p className="text-rose-700 text-sm">{fetchError}</p>
           <button
             onClick={fetchBranches}
             className="mt-3 text-sm text-teal-600 hover:underline"
@@ -143,7 +143,7 @@ export default function ChainBranchFinder({
 
       {/* No branches found */}
       {!loading && !locationError && !fetchError && branches.length === 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-8 text-center">
+        <div className="bg-white rounded-2xl p-8 text-center shadow-card">
           <p className="text-gray-500 text-sm">{t('labChain.noBranchesFound', lang)}</p>
         </div>
       )}
@@ -159,7 +159,7 @@ export default function ChainBranchFinder({
             return (
               <div
                 key={branch.branchId}
-                className="bg-white rounded-xl shadow-sm p-5 space-y-3"
+                className="bg-white rounded-2xl p-5 space-y-3 shadow-card"
               >
                 {/* Branch name + distance */}
                 <div className="flex items-start justify-between">
