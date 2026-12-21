@@ -76,7 +76,7 @@ export default function StampSetup({
 
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-bold text-[#1A2F4A]">الختم</h3>
+      <h3 className="text-lg font-bold text-navy">الختم</h3>
 
       {/* ─── Toggle Switch ────────────────────────────────────────────────── */}
       <div className="flex items-center gap-4">
@@ -145,12 +145,12 @@ export default function StampSetup({
 
       {/* ─── Text Stamp Preview ──────────────────────────────────────────── */}
       {useTextStamp && (
-        <div className="border-2 border-[#1A2F4A] rounded-lg p-6 bg-white max-w-[320px] text-center space-y-1">
-          <p className="text-base font-bold text-[#1A2F4A]">
+        <div className="border-2 border-navy rounded-lg p-6 bg-white max-w-[320px] text-center space-y-1">
+          <p className="text-base font-bold text-navy">
             د. {doctorName.ar}
           </p>
           {doctorName.en && (
-            <p className="text-sm text-[#1A2F4A]" dir="ltr">
+            <p className="text-sm text-navy" dir="ltr">
               Dr. {doctorName.en}
             </p>
           )}

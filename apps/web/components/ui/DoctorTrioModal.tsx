@@ -148,10 +148,10 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
         <div className="p-6 sm:p-8">
           {/* ─── Header ─── */}
           <div className="text-center mb-8">
-            <h2 className="text-[32px] font-bold text-[#0D7A7A] font-cairo tracking-[0.02em]">
+            <h2 className="text-[32px] font-bold text-teal-600 font-cairo tracking-[0.02em]">
               Doctor Trio
             </h2>
-            <p className="text-[16px] font-bold text-[#1A2F4A] font-cairo mt-1">
+            <p className="text-[16px] font-bold text-navy font-cairo mt-1">
               دوكتور تريو
             </p>
             <p className="text-[15px] text-gray-500 font-cairo mt-3 leading-relaxed">
@@ -169,14 +169,14 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
 
             {/* Session 1 */}
             <div className="relative flex gap-4 mb-8">
-              <div className={`absolute top-0 w-[24px] h-[24px] rounded-full bg-[#0D7A7A] text-white text-xs font-bold flex items-center justify-center shrink-0 z-10 ${isRtl ? 'right-[-24px]' : 'left-[-24px]'}`}>
+              <div className={`absolute top-0 w-[24px] h-[24px] rounded-full bg-teal-600 text-white text-xs font-bold flex items-center justify-center shrink-0 z-10 ${isRtl ? 'right-[-24px]' : 'left-[-24px]'}`}>
                 ①
               </div>
               <div className={`flex-1 ${isRtl ? 'mr-4' : 'ml-4'}`}>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[24px]">🩺👂</span>
                 </div>
-                <h3 className="text-[16px] font-bold text-[#1A2F4A] font-cairo">
+                <h3 className="text-[16px] font-bold text-navy font-cairo">
                   {MODAL.session1.title[lang]}
                 </h3>
                 <p className="text-[12px] text-gray-400 font-cairo mt-0.5">
@@ -190,14 +190,14 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
 
             {/* Session 2 */}
             <div className="relative flex gap-4 mb-8">
-              <div className={`absolute top-0 w-[24px] h-[24px] rounded-full bg-[#1A2F4A] text-white text-xs font-bold flex items-center justify-center shrink-0 z-10 ${isRtl ? 'right-[-24px]' : 'left-[-24px]'}`}>
+              <div className={`absolute top-0 w-[24px] h-[24px] rounded-full bg-navy text-white text-xs font-bold flex items-center justify-center shrink-0 z-10 ${isRtl ? 'right-[-24px]' : 'left-[-24px]'}`}>
                 ②
               </div>
               <div className={`flex-1 ${isRtl ? 'mr-4' : 'ml-4'}`}>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[24px]">🩺</span>
                 </div>
-                <h3 className="text-[16px] font-bold text-[#1A2F4A] font-cairo">
+                <h3 className="text-[16px] font-bold text-navy font-cairo">
                   {MODAL.session2.title[lang]}
                 </h3>
                 <p className="text-[12px] text-gray-400 font-cairo mt-0.5">
@@ -206,7 +206,7 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
                 <p className="text-[14px] text-gray-600 font-cairo mt-2 leading-relaxed">
                   {MODAL.session2.desc[lang]}
                 </p>
-                <span className="inline-block mt-2 text-[11px] font-bold text-white bg-[#1A2F4A] px-2.5 py-0.5 rounded-full">
+                <span className="inline-block mt-2 text-[11px] font-bold text-white bg-navy px-2.5 py-0.5 rounded-full">
                   {MODAL.session2.badge[lang]}
                 </span>
               </div>
@@ -214,14 +214,14 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
 
             {/* Session 3 */}
             <div className="relative flex gap-4">
-              <div className={`absolute top-0 w-[24px] h-[24px] rounded-full bg-[#0D7A7A] text-white text-xs font-bold flex items-center justify-center shrink-0 z-10 ${isRtl ? 'right-[-24px]' : 'left-[-24px]'}`}>
+              <div className={`absolute top-0 w-[24px] h-[24px] rounded-full bg-teal-600 text-white text-xs font-bold flex items-center justify-center shrink-0 z-10 ${isRtl ? 'right-[-24px]' : 'left-[-24px]'}`}>
                 ③
               </div>
               <div className={`flex-1 ${isRtl ? 'mr-4' : 'ml-4'}`}>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-[24px]">📱</span>
                 </div>
-                <h3 className="text-[16px] font-bold text-[#1A2F4A] font-cairo">
+                <h3 className="text-[16px] font-bold text-navy font-cairo">
                   {MODAL.session3.title[lang]}
                 </h3>
                 <p className="text-[12px] text-gray-400 font-cairo mt-0.5">
@@ -236,7 +236,7 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
 
           {/* ─── Pricing Section ─── */}
           <div className="mt-8 pt-6 border-t border-gray-200">
-            <h3 className="text-[18px] font-bold text-[#1A2F4A] font-cairo text-center mb-3">
+            <h3 className="text-[18px] font-bold text-navy font-cairo text-center mb-3">
               {MODAL.pricingTitle[lang]}
             </h3>
             <p className="text-[14px] text-gray-500 font-cairo text-center leading-relaxed mb-5">
@@ -250,9 +250,9 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
                 <span>{MODAL.comparison.items[lang]}</span>
               </div>
               <div className="border-t border-gray-200 pt-3 space-y-2">
-                <p className="font-bold text-[#1A2F4A] mb-1">{MODAL.comparison.withTrio[lang]}</p>
+                <p className="font-bold text-navy mb-1">{MODAL.comparison.withTrio[lang]}</p>
                 {MODAL.comparison.benefits[lang].map((benefit, i) => (
-                  <div key={i} className="flex items-center gap-2 text-[#0D7A7A]">
+                  <div key={i} className="flex items-center gap-2 text-teal-600">
                     <span>✓</span><span>{benefit}</span>
                   </div>
                 ))}
@@ -264,7 +264,7 @@ export default function DoctorTrioModal({ open, onClose, lang = 'ar' }: DoctorTr
           <div className="mt-8 space-y-3">
             <Link
               href={chatHref}
-              className="block w-full text-center bg-[#0D7A7A] text-white font-bold font-cairo text-[16px] py-3.5 rounded-xl hover:bg-[#0a6565] transition-colors duration-200"
+              className="block w-full text-center bg-teal-600 text-white font-bold font-cairo text-[16px] py-3.5 rounded-xl hover:bg-[#0a6565] transition-colors duration-200"
               onClick={onClose}
             >
               {MODAL.ctaStart[lang]}

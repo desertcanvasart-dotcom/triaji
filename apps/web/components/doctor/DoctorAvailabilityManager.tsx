@@ -220,7 +220,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
 
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-[#1A2F4A]">{T.title[lang]}</h1>
+          <h1 className="text-2xl font-bold text-navy">{T.title[lang]}</h1>
           <p className="text-sm text-gray-500 mt-1">{T.subtitle[lang]}</p>
         </div>
         <button onClick={() => setShowBulk((v) => !v)} className="btn-secondary">
@@ -312,7 +312,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
               <div
                 key={day}
                 className={`border rounded-lg p-3 min-h-[110px] cursor-pointer ${
-                  selectedDate === day ? 'border-teal-500 bg-teal-50' : off ? 'border-gray-200 bg-gray-100' : 'border-gray-200 bg-white'
+                  selectedDate === day ? 'border-teal-600 bg-teal-50' : off ? 'border-gray-200 bg-gray-100' : 'border-gray-200 bg-white'
                 }`}
                 onClick={() => setSelectedDate(day)}
               >

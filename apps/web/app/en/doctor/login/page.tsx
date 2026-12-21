@@ -80,7 +80,7 @@ export default function DoctorLoginPage() {
       <Navbar />
       <main className="max-w-md mx-auto px-4 pt-16 pb-20">
         <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
-          <h1 className="text-2xl font-bold text-[#1A2F4A] mb-2">Doctor login</h1>
+          <h1 className="text-2xl font-bold text-navy mb-2">Doctor login</h1>
           <p className="text-gray-500 text-sm mb-8">Sign in to manage your account and appointments</p>
 
           {error && (
@@ -154,7 +154,7 @@ function Navbar() {
         </Link>
         <Link
           href="/en/doctor/login"
-          className="text-sm font-semibold text-[#1A2F4A] hover:text-teal-600 transition-colors"
+          className="text-sm font-semibold text-navy hover:text-teal-600 transition-colors"
         >
           Doctor login
         </Link>

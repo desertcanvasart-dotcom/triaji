@@ -208,7 +208,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="max-w-5xl mx-auto p-4 sm:p-6 font-cairo">
-      <h1 className="text-2xl font-bold text-[#1A2F4A]">{t('title')}</h1>
+      <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
       <p className="mt-1 text-sm text-gray-500">{t('subtitle')}</p>
 
       <div className="mt-5 flex flex-wrap items-end gap-2">
@@ -218,7 +218,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
             type="button"
             onClick={() => pick(p)}
             className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${
-              preset === p ? 'bg-[#0D7A7A] text-white border-[#0D7A7A]' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+              preset === p ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
             }`}
           >
             {t(p)}
@@ -253,7 +253,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
               className="block mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-gray-900"
             />
           </label>
-          <button type="submit" className="px-4 py-2 rounded-lg text-sm font-medium bg-[#1A2F4A] text-white hover:bg-[#14253b]">
+          <button type="submit" className="px-4 py-2 rounded-lg text-sm font-medium bg-navy text-white hover:bg-[#14253b]">
             {t('show')}
           </button>
         </form>
@@ -332,7 +332,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
           ) : (
             <>
               <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{monthly ? t('byMonth') : t('byDay')}</h2>
+                <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{monthly ? t('byMonth') : t('byDay')}</h2>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-gray-50 text-gray-500 text-xs">
@@ -356,7 +356,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
                               <div className="h-1.5 rounded-full bg-gray-300" style={{ width: `${(r.billed_egp / peak) * 100}%` }} />
                             </div>
                             <div className="h-1.5 rounded-full bg-gray-100">
-                              <div className="h-1.5 rounded-full bg-[#0D7A7A]" style={{ width: `${(r.collected_egp / peak) * 100}%` }} />
+                              <div className="h-1.5 rounded-full bg-teal-600" style={{ width: `${(r.collected_egp / peak) * 100}%` }} />
                             </div>
                           </td>
                         </tr>
@@ -370,7 +370,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
               <div className="mt-6 grid md:grid-cols-2 gap-4">
                 {report.by_visit_type.length > 0 && (
                   <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                    <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('byType')}</h2>
+                    <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('byType')}</h2>
                     <ul className="divide-y divide-gray-50 text-sm">
                       {report.by_visit_type.map((v) => (
                         <li key={v.name || '-'} className="px-4 py-2 flex items-center justify-between gap-3">
@@ -388,7 +388,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
                 )}
                 {report.expenses && report.expenses.by_category.length > 0 && (
                   <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                    <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('bySpend')}</h2>
+                    <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('bySpend')}</h2>
                     <ul className="divide-y divide-gray-50 text-sm">
                       {report.expenses.by_category.map((c) => (
                         <li key={c.category} className="px-4 py-2 flex items-center justify-between gap-3">
@@ -401,7 +401,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
                 )}
                 {report.insurers && report.insurers.by_insurer.length > 0 && (
                   <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                    <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('byInsurer')}</h2>
+                    <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('byInsurer')}</h2>
                     <ul className="divide-y divide-gray-50 text-sm">
                       {report.insurers.by_insurer.map((i) => (
                         <li key={i.name} className="px-4 py-2 flex items-center justify-between gap-3">
@@ -414,7 +414,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
                 )}
                 {report.by_method.length > 0 && (
                   <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                    <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('byMethod')}</h2>
+                    <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('byMethod')}</h2>
                     <ul className="divide-y divide-gray-50 text-sm">
                       {report.by_method.map((m) => (
                         <li key={m.method} className="px-4 py-2 flex items-center justify-between gap-3">
@@ -450,7 +450,7 @@ function Card({
   action?: { href: string; label: string };
 }) {
   const color =
-    tone === 'good' ? 'text-[#0D7A7A]' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-[#1A2F4A]';
+    tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-navy';
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
       <p className="text-xs text-gray-500">{label}</p>

@@ -51,7 +51,7 @@ export default async function RootLayout({
   const locale = (await headers()).get('x-site-locale') === 'en' ? 'en' : 'ar';
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} className={`${notoArabic.variable} ${notoLatin.variable}`}>
-      <body className="font-cairo bg-white text-gray-900 antialiased">
+      <body className="font-cairo bg-canvas text-gray-900 antialiased">
         {children}
         <MarketingAnalytics configured={measurementId() !== null} />
       </body>

@@ -375,7 +375,7 @@ export default function AddChildForm({ lang }: AddChildFormProps) {
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors ${
                   vaccinationOption === 'fully_vaccinated'
-                    ? 'border-teal-500 bg-teal-50'
+                    ? 'border-teal-600 bg-teal-50'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
@@ -398,7 +398,7 @@ export default function AddChildForm({ lang }: AddChildFormProps) {
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors ${
                   vaccinationOption === 'unknown'
-                    ? 'border-teal-500 bg-teal-50'
+                    ? 'border-teal-600 bg-teal-50'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >
@@ -421,7 +421,7 @@ export default function AddChildForm({ lang }: AddChildFormProps) {
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-lg border p-4 transition-colors ${
                   vaccinationOption === 'enter_later'
-                    ? 'border-teal-500 bg-teal-50'
+                    ? 'border-teal-600 bg-teal-50'
                     : 'border-gray-200 hover:border-gray-300'
                 }`}
               >

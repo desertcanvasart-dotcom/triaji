@@ -97,7 +97,7 @@ export default async function DoctorResultsPage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-50" dir="rtl">
       {/* Header */}
-      <header className="bg-[#1A2F4A] text-white py-6 px-4">
+      <header className="bg-navy text-white py-6 px-4">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center justify-between">
             <div>

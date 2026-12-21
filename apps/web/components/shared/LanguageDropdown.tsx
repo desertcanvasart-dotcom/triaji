@@ -47,7 +47,7 @@ export default function LanguageDropdown({ lang }: { lang: Lang }) {
           >
             <span>{'\u{1F1EA}\u{1F1EC}'}</span>
             <span>{'\u0627\u0644\u0639\u0631\u0628\u064a\u0629'}</span>
-            {lang === 'ar' && <span className="text-teal-500 text-xs ms-auto">&#10003;</span>}
+            {lang === 'ar' && <span className="text-teal-600 text-xs ms-auto">&#10003;</span>}
           </a>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
@@ -56,7 +56,7 @@ export default function LanguageDropdown({ lang }: { lang: Lang }) {
           >
             <span>{'\u{1F1EC}\u{1F1E7}'}</span>
             <span>English</span>
-            {lang === 'en' && <span className="text-teal-500 text-xs ms-auto">&#10003;</span>}
+            {lang === 'en' && <span className="text-teal-600 text-xs ms-auto">&#10003;</span>}
           </a>
         </div>
       )}

@@ -48,7 +48,7 @@ export default function EnglishDocsPage() {
             </li>
           ))}
         </ul>
-        <Link href="/ar/docs" hrefLang="ar" className="mt-8 inline-block rounded-xl bg-teal-600 px-5 py-3 font-bold text-white transition-colors hover:bg-teal-500">
+        <Link href="/ar/docs" hrefLang="ar" className="mt-8 inline-block rounded-xl bg-teal-600 px-5 py-3 font-bold text-white transition-colors hover:bg-teal-700">
           Open the Arabic help centre
         </Link>
       </main>

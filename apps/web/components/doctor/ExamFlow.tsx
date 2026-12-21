@@ -200,7 +200,7 @@ export function ExamFlowStrip({
       {flow && (flow.visit || flow.next) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           {flow.visit && (
-            <span className="font-semibold text-[#1A2F4A]">
+            <span className="font-semibold text-navy">
               {t.queueNo} {flow.visit.queue_number}
             </span>
           )}
@@ -216,7 +216,7 @@ export function ExamFlowStrip({
           <span className="text-gray-500">
             {flow.next ? (
               <>
-                {t.next}: <span className="font-semibold text-[#1A2F4A]">#{flow.next.queue_number}</span> ·{' '}
+                {t.next}: <span className="font-semibold text-navy">#{flow.next.queue_number}</span> ·{' '}
                 {flow.next.name ?? t.patient}
                 {flow.waiting_count > 1 && <span> ({t.moreWaiting(flow.waiting_count - 1)})</span>}
               </>
@@ -233,7 +233,7 @@ export function ExamFlowStrip({
             key={item.id}
             type="button"
             onClick={() => onJump(item.id)}
-            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-medium text-[#1A2F4A] hover:border-teal-400 hover:text-teal-700 transition-colors"
+            className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-gray-200 text-xs font-medium text-navy hover:border-teal-400 hover:text-teal-700 transition-colors"
           >
             <span aria-hidden>{item.icon}</span>
             {item.label}
@@ -421,9 +421,9 @@ export function ExamBillingCard({
   const invoices = flow?.invoices ?? [];
 
   return (
-    <section id="exam-billing" className="bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4 scroll-mt-28">
+    <section id="exam-billing" className="bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4 scroll-mt-28">
       <div>
-        <h2 className="text-lg font-bold text-[#1A2F4A]">{t.title}</h2>
+        <h2 className="text-lg font-bold text-navy">{t.title}</h2>
         <p className="text-sm text-gray-500 mt-1">{t.hint}</p>
       </div>
 
@@ -435,7 +435,7 @@ export function ExamBillingCard({
         return (
           <div key={inv.id} className="rounded-xl border border-gray-200 p-4 space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-semibold text-[#1A2F4A]">
+              <p className="text-sm font-semibold text-navy">
                 {t.invoice} <span dir="ltr">{inv.invoice_number}</span>
               </p>
               <span
@@ -459,13 +459,13 @@ export function ExamBillingCard({
             </ul>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100 text-sm">
               <span className="text-gray-600">
-                {t.remaining}: <span className="font-semibold text-[#1A2F4A]" dir="ltr">{money(inv.remaining_egp)}</span> {t.egp}
+                {t.remaining}: <span className="font-semibold text-navy" dir="ltr">{money(inv.remaining_egp)}</span> {t.egp}
               </span>
               <div className="flex gap-2">
                 <Link
                   href={`/${lang}/doctor/invoice/${inv.id}`}
                   target="_blank"
-                  className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-[#1A2F4A] hover:bg-gray-50"
+                  className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-semibold text-navy hover:bg-gray-50"
                 >
                   🖨 {t.print}
                 </Link>
@@ -496,7 +496,7 @@ export function ExamBillingCard({
           ).map(([label, value]) => (
             <div key={label} className="rounded-xl bg-gray-50 p-3">
               <p className="text-xs text-gray-500">{label}</p>
-              <p className="font-bold text-[#1A2F4A] mt-1" dir="ltr">{money(value)}</p>
+              <p className="font-bold text-navy mt-1" dir="ltr">{money(value)}</p>
             </div>
           ))}
         </div>
@@ -504,7 +504,7 @@ export function ExamBillingCard({
 
       {/* The invoice being put together */}
       <div className="rounded-xl bg-teal-50/50 border border-teal-100 p-4 space-y-3">
-        <p className="text-sm font-semibold text-[#1A2F4A]">{invoices.length > 0 ? t.extras : t.newInvoice}</p>
+        <p className="text-sm font-semibold text-navy">{invoices.length > 0 ? t.extras : t.newInvoice}</p>
 
         {lines.length === 0 ? (
           <p className="text-sm text-gray-500">{t.empty}</p>
@@ -512,7 +512,7 @@ export function ExamBillingCard({
           <ul className="space-y-2">
             {lines.map((l) => (
               <li key={l.key} className="flex items-center justify-between gap-3 text-sm bg-white rounded-lg border border-gray-200 px-3 py-2">
-                <span className="text-[#1A2F4A]">
+                <span className="text-navy">
                   {l.description}
                   {l.qty > 1 && <span className="text-gray-400"> × {l.qty}</span>}
                 </span>
@@ -529,7 +529,7 @@ export function ExamBillingCard({
                 </span>
               </li>
             ))}
-            <li className="flex justify-between text-sm font-bold text-[#1A2F4A] px-3">
+            <li className="flex justify-between text-sm font-bold text-navy px-3">
               <span>{t.total}</span>
               <span>
                 <span dir="ltr">{money(draftTotal)}</span> {t.egp}
@@ -561,7 +561,7 @@ export function ExamBillingCard({
             type="button"
             onClick={addLine}
             disabled={!pick}
-            className="px-4 py-2 rounded-lg bg-[#1A2F4A] hover:bg-[#24405f] disabled:opacity-40 text-white text-sm font-semibold"
+            className="px-4 py-2 rounded-lg bg-navy hover:bg-[#24405f] disabled:opacity-40 text-white text-sm font-semibold"
           >
             {t.add}
           </button>

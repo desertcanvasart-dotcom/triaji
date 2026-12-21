@@ -165,7 +165,7 @@ export default function QuickIntakePage() {
 
       {/* Page header */}
       <div>
-        <h1 className="text-2xl font-bold text-[#1A2F4A]">Quick intake</h1>
+        <h1 className="text-2xl font-bold text-navy">Quick intake</h1>
         <p className="text-sm text-gray-500 mt-1">
           Quick assessment for a walk-in patient without a prior appointment
         </p>
@@ -176,7 +176,7 @@ export default function QuickIntakePage() {
         <div className="space-y-6">
           {/* Step 1: Basic info */}
           <section className="bg-white rounded-2xl shadow-sm p-6 space-y-5">
-            <h2 className="text-lg font-bold text-[#1A2F4A]">Basic information</h2>
+            <h2 className="text-lg font-bold text-navy">Basic information</h2>
 
             {/* Sex */}
             <div>
@@ -187,7 +187,7 @@ export default function QuickIntakePage() {
                   onClick={() => updateSex('male')}
                   className={`flex-1 py-2.5 rounded-xl text-sm font-semibold border-2 transition-colors ${
                     form.sex === 'male'
-                      ? 'border-teal-500 bg-teal-50 text-teal-700'
+                      ? 'border-teal-600 bg-teal-50 text-teal-700'
                       : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
                   }`}
                 >
@@ -198,7 +198,7 @@ export default function QuickIntakePage() {
                   onClick={() => updateSex('female')}
                   className={`flex-1 py-2.5 rounded-xl text-sm font-semibold border-2 transition-colors ${
                     form.sex === 'female'
-                      ? 'border-teal-500 bg-teal-50 text-teal-700'
+                      ? 'border-teal-600 bg-teal-50 text-teal-700'
                       : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
                   }`}
                 >
@@ -233,7 +233,7 @@ export default function QuickIntakePage() {
                   onClick={() => { if (!form.isSmoker) toggleSmoker(); }}
                   className={`flex-1 py-2.5 rounded-xl text-sm font-semibold border-2 transition-colors ${
                     form.isSmoker
-                      ? 'border-teal-500 bg-teal-50 text-teal-700'
+                      ? 'border-teal-600 bg-teal-50 text-teal-700'
                       : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
                   }`}
                 >
@@ -244,7 +244,7 @@ export default function QuickIntakePage() {
                   onClick={() => { if (form.isSmoker) toggleSmoker(); }}
                   className={`flex-1 py-2.5 rounded-xl text-sm font-semibold border-2 transition-colors ${
                     !form.isSmoker
-                      ? 'border-teal-500 bg-teal-50 text-teal-700'
+                      ? 'border-teal-600 bg-teal-50 text-teal-700'
                       : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
                   }`}
                 >
@@ -270,7 +270,7 @@ export default function QuickIntakePage() {
                       onChange={() => toggleCondition(condition.key)}
                       className="w-5 h-5 rounded border-gray-300 text-teal-600 focus:ring-teal-500"
                     />
-                    <span className="text-sm font-medium text-[#1A2F4A]">{condition.label}</span>
+                    <span className="text-sm font-medium text-navy">{condition.label}</span>
                   </label>
                 ))}
               </div>
@@ -279,7 +279,7 @@ export default function QuickIntakePage() {
 
           {/* Step 2: Symptoms */}
           <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#1A2F4A]">Symptoms</h2>
+            <h2 className="text-lg font-bold text-navy">Symptoms</h2>
             <textarea
               value={form.symptoms}
               onChange={(e) => updateSymptoms(e.target.value)}
@@ -309,7 +309,7 @@ export default function QuickIntakePage() {
         /* Step 4: Result display */
         <div className="space-y-6">
           <section className="bg-white rounded-2xl shadow-sm p-6 space-y-5">
-            <h2 className="text-lg font-bold text-[#1A2F4A]">Assessment result</h2>
+            <h2 className="text-lg font-bold text-navy">Assessment result</h2>
 
             {/* Urgency badge */}
             <div className="flex justify-center">
@@ -347,7 +347,7 @@ export default function QuickIntakePage() {
             {/* Summary */}
             <div>
               <h3 className="text-sm font-semibold text-gray-500 mb-2">Assessment summary</h3>
-              <p className="text-sm text-[#1A2F4A] leading-relaxed bg-gray-50 rounded-xl p-4">
+              <p className="text-sm text-navy leading-relaxed bg-gray-50 rounded-xl p-4">
                 {result.summary_ar}
               </p>
             </div>
@@ -358,7 +358,7 @@ export default function QuickIntakePage() {
                 <h3 className="text-sm font-semibold text-gray-500 mb-2">Suggested next steps</h3>
                 <ol className="space-y-2 pl-4">
                   {result.next_steps.map((step, idx) => (
-                    <li key={idx} className="flex gap-3 text-sm text-[#1A2F4A]">
+                    <li key={idx} className="flex gap-3 text-sm text-navy">
                       <span className="shrink-0 w-6 h-6 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center text-xs font-bold">
                         {idx + 1}
                       </span>

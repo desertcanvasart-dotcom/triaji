@@ -246,7 +246,7 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
                             onClick={() => setSlotId(s.id)}
                             aria-pressed={slotId === s.id}
                             className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${
-                              slotId === s.id ? 'bg-teal-600 border-teal-600 text-white' : 'border-gray-200 text-gray-800 hover:border-teal-500'
+                              slotId === s.id ? 'bg-teal-600 border-teal-600 text-white' : 'border-gray-200 text-gray-800 hover:border-teal-700'
                             }`}
                           >
                             {time(s.slotDatetime)}
@@ -308,7 +308,7 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
                     <button
                       type="button"
                       onClick={() => void pick(d)}
-                      className="w-full text-start bg-white rounded-xl border border-gray-200 p-4 hover:border-teal-500 transition-colors"
+                      className="w-full text-start bg-white rounded-xl border border-gray-200 p-4 hover:border-teal-700 transition-colors"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div>

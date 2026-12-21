@@ -300,7 +300,7 @@ export default function AssistantChat({ lang, initialSessionId }: AssistantChatP
                 <span className="text-xs font-semibold text-teal-700">
                   {t('healthAssistant.contextBanner', lang)}
                 </span>
-                <span className="text-teal-500 text-xs">
+                <span className="text-teal-600 text-xs">
                   {contextExpanded ? '▲' : '▼'}
                 </span>
               </div>

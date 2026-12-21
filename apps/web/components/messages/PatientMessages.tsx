@@ -147,7 +147,7 @@ export default function PatientMessages({ lang }: { lang: Lang }) {
                         }}
                         className={`flex w-full items-center gap-3 px-4 py-3 text-start ${x.id === activeId ? 'bg-teal-50' : 'hover:bg-slate-50'}`}
                       >
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 text-lg text-white" aria-hidden>
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-teal-600 to-emerald-500 text-lg text-white" aria-hidden>
                           🩺
                         </span>
                         <span className="min-w-0 flex-1">
@@ -291,7 +291,7 @@ function ConversationHeader({
       <button type="button" onClick={onBack} className="text-sm font-semibold text-teal-700 md:hidden">
         {lang === 'ar' ? '→' : '←'} {back}
       </button>
-      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-teal-500 to-emerald-500 text-white" aria-hidden>
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-teal-600 to-emerald-500 text-white" aria-hidden>
         🩺
       </span>
       <div className="min-w-0">

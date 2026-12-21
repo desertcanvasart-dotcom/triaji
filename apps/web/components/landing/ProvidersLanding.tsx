@@ -108,7 +108,7 @@ export default function ProvidersLanding({ lang }: { lang: Lang }) {
                 <ul className="space-y-1.5 mb-3">
                   {card.features.map((f, j) => (
                     <li key={j} className="text-gray-500 text-xs flex items-center gap-1.5">
-                      <span className="text-teal-500">✓</span>{f}
+                      <span className="text-teal-600">✓</span>{f}
                     </li>
                   ))}
                 </ul>

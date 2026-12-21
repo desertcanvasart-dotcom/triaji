@@ -152,7 +152,7 @@ export default function ExamFieldsCard({ bookingId, lang }: { bookingId: string;
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-[#1A2F4A]">{t('title')}</h2>
+        <h2 className="text-lg font-bold text-navy">{t('title')}</h2>
         <Link href={`/${lang}/doctor/exam-fields`} className="text-xs font-medium text-teal-700 hover:underline">
           {fields.length > 0 ? t('manage') : t('setup')}
         </Link>
@@ -291,7 +291,7 @@ function FileField({
   if (!file) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        {picker(`📎 ${labels.choose}`, 'px-4 py-2 rounded-lg text-sm border border-dashed border-gray-300 text-gray-700 hover:border-teal-500')}
+        {picker(`📎 ${labels.choose}`, 'px-4 py-2 rounded-lg text-sm border border-dashed border-gray-300 text-gray-700 hover:border-teal-700')}
         <span className="text-xs text-gray-400">{labels.hint}</span>
       </div>
     );

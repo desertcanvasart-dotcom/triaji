@@ -82,7 +82,7 @@ export default function ProviderRegister({ lang }: { lang: Lang }) {
       <nav className="bg-white border-b border-gray-100 px-4 py-3">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <Link href={`/${lang}`} className="text-xl font-bold text-teal-600">دكتور تريو</Link>
-          <Link href={`/${lang}/login`} className="text-sm font-semibold text-[#1A2F4A] hover:text-teal-600">
+          <Link href={`/${lang}/login`} className="text-sm font-semibold text-navy hover:text-teal-600">
             {T.login[lang]}
           </Link>
         </div>
@@ -92,7 +92,7 @@ export default function ProviderRegister({ lang }: { lang: Lang }) {
         <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
           {done ? (
             <div className="text-center py-6">
-              <h1 className="text-2xl font-bold text-[#1A2F4A] mb-3">{T.successTitle[lang]}</h1>
+              <h1 className="text-2xl font-bold text-navy mb-3">{T.successTitle[lang]}</h1>
               <p className="text-gray-500 text-sm leading-relaxed mb-8">{T.successBody[lang]}</p>
               <Link href={`/${lang}`} className="inline-block bg-teal-600 hover:bg-teal-700 text-white font-semibold px-6 py-3 rounded-xl transition-colors">
                 {T.backHome[lang]}
@@ -100,7 +100,7 @@ export default function ProviderRegister({ lang }: { lang: Lang }) {
             </div>
           ) : (
             <>
-              <h1 className="text-2xl font-bold text-[#1A2F4A] mb-2">{T.title[lang]}</h1>
+              <h1 className="text-2xl font-bold text-navy mb-2">{T.title[lang]}</h1>
               <p className="text-gray-500 text-sm mb-8">{T.subtitle[lang]}</p>
 
               {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3 mb-6">{error}</div>}

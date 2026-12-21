@@ -144,7 +144,7 @@ export default function GPPatientPanelPage() {
     <div className="p-6 md:p-8 space-y-6">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-[#1A2F4A]">المرضى المتابعين</h1>
+        <h1 className="text-2xl font-bold text-navy">المرضى المتابعين</h1>
         <p className="text-gray-500 mt-1">لوحة متابعة مرضى طبيب العائلة</p>
       </div>
 
@@ -159,7 +159,7 @@ export default function GPPatientPanelPage() {
               </svg>
             </div>
             <div>
-              <p className="text-2xl font-bold text-[#1A2F4A]">{stats.total}</p>
+              <p className="text-2xl font-bold text-navy">{stats.total}</p>
               <p className="text-sm text-gray-500">مريض نشط</p>
             </div>
           </div>
@@ -210,7 +210,7 @@ export default function GPPatientPanelPage() {
           ) : (
             <div className="mx-auto max-w-md space-y-3">
               <p className="text-4xl">👥</p>
-              <p className="text-lg font-bold text-[#1A2F4A]">لسه مفيش مرضى بتتابعهم</p>
+              <p className="text-lg font-bold text-navy">لسه مفيش مرضى بتتابعهم</p>
               <p className="text-sm text-gray-500">
                 هنا بيظهر المرضى اللي اختاروك دكتور العيلة ووافقت على طلبهم: قراءاتهم، البروتوكولات، والمتابعات المتأخرة.
                 لكل المرضى اللي كشفوا عندك افتح ملخصات المرضى.
@@ -240,13 +240,13 @@ export default function GPPatientPanelPage() {
                 {/* Patient header */}
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#1A2F4A] rounded-full flex items-center justify-center">
+                    <div className="w-10 h-10 bg-navy rounded-full flex items-center justify-center">
                       <span className="text-white text-sm font-bold">
                         {patient.nameAr ? patient.nameAr.charAt(0) : '?'}
                       </span>
                     </div>
                     <div>
-                      <p className="font-bold text-[#1A2F4A] text-sm">
+                      <p className="font-bold text-navy text-sm">
                         {patient.nameAr ?? maskPhone(patient.phone)}
                       </p>
                       <p className="text-xs text-gray-400">

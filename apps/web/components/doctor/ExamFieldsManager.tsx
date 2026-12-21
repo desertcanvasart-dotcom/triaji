@@ -211,7 +211,7 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
   return (
     <div className="px-4 pt-16 pb-6 sm:px-6 md:p-8 space-y-6 max-w-3xl" dir={isRtl ? 'rtl' : 'ltr'}>
       <div>
-        <h1 className="text-2xl font-bold text-[#1A2F4A]">{t('title')}</h1>
+        <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
         <p className="text-gray-500 mt-2 text-sm leading-relaxed">{t('subtitle')}</p>
       </div>
 
