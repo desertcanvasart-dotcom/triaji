@@ -1,25 +1,25 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
 import localFont from 'next/font/local';
 import './globals.css';
 import SessionSync from '@/components/auth/SessionSync';
 
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  display: 'swap',
-  variable: '--font-inter',
-});
-
-// Inter has no Arabic glyphs, so the Arabic clinic panel used to fall back to
-// whatever the device had. Noto Sans Arabic (SIL OFL, shipped with the repo)
-// matches the patient site.
+// The same font as the doctor portal: Noto Sans Arabic, shipped with the repo
+// (variable weight 100–900, SIL OFL) instead of fetched from Google Fonts,
+// which failed the build whenever the download did. Split by script as Google
+// serves it: the Arabic file first, the Latin letters and digits after it.
 const notoArabic = localFont({
   src: './fonts/NotoSansArabic-Arabic-Variable.woff2',
   weight: '100 900',
   style: 'normal',
   display: 'swap',
   variable: '--font-noto-arabic',
+});
+const notoLatin = localFont({
+  src: './fonts/NotoSansArabic-Latin-Variable.woff2',
+  weight: '100 900',
+  style: 'normal',
+  display: 'swap',
+  variable: '--font-noto-latin',
 });
 
 export const metadata: Metadata = {
@@ -40,7 +40,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" dir="ltr" className={`${inter.variable} ${notoArabic.variable}`}>
+    <html lang="en" dir="ltr" className={`${notoArabic.variable} ${notoLatin.variable}`}>
       <body className="bg-canvas text-gray-900 antialiased">
         <SessionSync />
         {children}
