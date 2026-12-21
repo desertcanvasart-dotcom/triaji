@@ -27,8 +27,8 @@ export default function TopBar({ name, role, sidebarCollapsed }: TopBarProps) {
 
   return (
     <header
-      className={`fixed top-0 right-0 h-14 bg-white/85 backdrop-blur border-b border-gray-100 shadow-sm flex items-center justify-between px-6 z-30 transition-all duration-300 ${
-        sidebarCollapsed ? 'left-16' : 'left-60'
+      className={`fixed top-0 end-0 h-14 bg-white/85 backdrop-blur border-b border-gray-100 shadow-sm flex items-center justify-between px-6 z-30 transition-all duration-300 ${
+        sidebarCollapsed ? 'start-16' : 'start-60'
       }`}
     >
       <div />
