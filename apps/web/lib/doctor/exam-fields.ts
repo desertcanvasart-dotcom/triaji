@@ -175,3 +175,12 @@ export function publicFileValue(value: string | null | undefined): string {
   const file = parseFileValue(value);
   return file ? JSON.stringify({ name: file.name, mime: file.mime, size: file.size }) : '';
 }
+
+/** The declared type is the browser's word; check the bytes really are one. */
+export function fileLooksLike(ext: string, b: Buffer): boolean {
+  if (ext === 'pdf') return b.subarray(0, 5).toString('latin1') === '%PDF-';
+  if (ext === 'jpg') return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
+  if (ext === 'png') return b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  if (ext === 'webp') return b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP';
+  return false;
+}

@@ -11,6 +11,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
 import ExamFieldsCard from '@/components/doctor/ExamFieldsCard';
+import PatientFileCard from '@/components/doctor/PatientFileCard';
 import LabResultsCard, { type ExamLabResult } from '@/components/doctor/LabResultsCard';
 import { ExamBillingCard, ExamFlowStrip, useExamFlow, type JumpItem } from '@/components/doctor/ExamFlow';
 
@@ -545,6 +546,7 @@ export default function ConsultationPage() {
     ...(profile ? [{ id: 'exam-patient', icon: '👤', label: 'Patient' }] : []),
     ...(summary ? [{ id: 'exam-complaint', icon: '🩺', label: 'Complaint' }] : []),
     ...(profile ? [{ id: 'exam-history', icon: '📋', label: 'History' }] : []),
+    { id: 'exam-file', icon: '🩸', label: 'Patient file' },
     { id: 'exam-records', icon: '🗂', label: 'Health record' },
     ...(images.length > 0 ? [{ id: 'exam-images', icon: '🖼', label: 'Images' }] : []),
     { id: 'exam-fields', icon: '🧾', label: 'Exam fields' },
@@ -809,6 +811,10 @@ export default function ConsultationPage() {
       )}
 
       {/* Card 4: Health records (consent-gated) */}
+      <section id="exam-file" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 shadow-card">
+        <PatientFileCard bookingId={bookingId} lang="en" />
+      </section>
+
       <section id="exam-records" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 shadow-card">
         <h2 className="text-lg font-bold text-navy">Health records</h2>
 
