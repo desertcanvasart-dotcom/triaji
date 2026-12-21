@@ -69,5 +69,6 @@ export async function GET(request: NextRequest) {
     totalRevenue: (payments ?? []).reduce((sum, p) => sum + Number(p.amount_egp), 0),
     byPaymentMethod,
     pendingInvoices: allInvoices.filter((i) => i.status !== 'paid' && i.status !== 'cancelled').length,
+    paidInvoices: allInvoices.filter((i) => i.status === 'paid').length,
   });
 }

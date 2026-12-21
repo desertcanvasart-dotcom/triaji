@@ -3,13 +3,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
 import PageHeader from '@/components/clinic/PageHeader';
+import { clinicToday } from '@/lib/clinic/today';
 
+/** What GET /api/admin/invoices/daily-summary returns (camelCase). */
 interface DailySummary {
-  total_revenue: number;
-  total_invoices: number;
-  paid_count: number;
-  unpaid_count: number;
-  by_payment_method: Record<string, { count: number; amount: number }>;
+  totalRevenue: number;
+  totalInvoices: number;
+  pendingInvoices: number;
+  paidInvoices?: number;
+  byPaymentMethod: { method: string; count: number; total: number }[];
 }
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -26,13 +28,10 @@ const PAYMENT_COLORS: Record<string, string> = {
   bank_transfer: 'bg-amber-50 border-amber-200',
 };
 
-function todayISO() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+const egp = (n: number | null | undefined) => (Number(n) || 0).toLocaleString('ar-EG');
 
 export default function DailySummaryPage() {
-  const [selectedDate, setSelectedDate] = useState(todayISO());
+  const [selectedDate, setSelectedDate] = useState(clinicToday());
   const [summary, setSummary] = useState<DailySummary | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -49,9 +48,7 @@ export default function DailySummaryPage() {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
 
-      if (res.ok) {
-        setSummary(await res.json());
-      }
+      setSummary(res.ok ? ((await res.json()) as DailySummary) : null);
     } catch {
       // Silently fail
     } finally {
@@ -96,29 +93,29 @@ export default function DailySummaryPage() {
             <div className="bg-white rounded-2xl p-5 shadow-card">
               <p className="text-xs text-gray-500">إجمالي الإيرادات</p>
               <p className="text-2xl font-bold text-emerald-700 mt-1">
-                {summary.total_revenue.toLocaleString('ar-EG')} ج.م
+                {egp(summary.totalRevenue)} ج.م
               </p>
             </div>
             <div className="bg-white rounded-2xl p-5 shadow-card">
               <p className="text-xs text-gray-500">عدد الفواتير</p>
-              <p className="text-2xl font-bold text-teal-700 mt-1">{summary.total_invoices}</p>
+              <p className="text-2xl font-bold text-teal-700 mt-1">{summary.totalInvoices ?? 0}</p>
             </div>
             <div className="bg-white rounded-2xl p-5 shadow-card">
               <p className="text-xs text-gray-500">مدفوعة</p>
-              <p className="text-2xl font-bold text-green-600 mt-1">{summary.paid_count}</p>
+              <p className="text-2xl font-bold text-green-600 mt-1">{summary.paidInvoices ?? 0}</p>
             </div>
             <div className="bg-white rounded-2xl p-5 shadow-card">
               <p className="text-xs text-gray-500">غير مدفوعة</p>
-              <p className="text-2xl font-bold text-amber-600 mt-1">{summary.unpaid_count}</p>
+              <p className="text-2xl font-bold text-amber-600 mt-1">{summary.pendingInvoices ?? 0}</p>
             </div>
           </div>
 
           {/* Breakdown by Payment Method */}
-          {Object.keys(summary.by_payment_method).length > 0 && (
+          {(summary.byPaymentMethod ?? []).length > 0 && (
             <div>
               <h2 className="text-lg font-semibold text-gray-900 mb-3">حسب طريقة الدفع</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {Object.entries(summary.by_payment_method).map(([method, data]) => (
+                {(summary.byPaymentMethod ?? []).map(({ method, ...data }) => (
                   <div
                     key={method}
                     className={`rounded-xl border p-5 ${PAYMENT_COLORS[method] ?? 'bg-gray-50 border-gray-200'}`}
@@ -131,7 +128,7 @@ export default function DailySummaryPage() {
                         <p className="text-xs text-gray-500 mt-0.5">{data.count} فاتورة</p>
                       </div>
                       <p className="text-xl font-bold text-gray-900">
-                        {data.amount.toLocaleString('ar-EG')} ج.م
+                        {egp(data.total)} ج.م
                       </p>
                     </div>
                   </div>
@@ -141,7 +138,7 @@ export default function DailySummaryPage() {
           )}
 
           {/* Empty state for no payment methods */}
-          {summary.total_invoices === 0 && (
+          {(summary.totalInvoices ?? 0) === 0 && (
             <div className="bg-white rounded-2xl text-center py-12 shadow-card">
               <p className="text-gray-400 text-sm">لا توجد فواتير لهذا التاريخ</p>
             </div>
