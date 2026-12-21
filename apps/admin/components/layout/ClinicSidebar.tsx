@@ -20,7 +20,13 @@ interface ClinicNavItem {
   icon: string;
   roles: string[];
   requiresSlots?: boolean; // Only show when booking mode is 'slots_only' or 'both'
+  /** Menu group heading; none for the dashboard at the top. */
+  group?: ClinicNavGroup;
 }
+
+type ClinicNavGroup = 'اليوم' | 'الفلوس' | 'العيادة';
+const GROUP_ORDER: Array<ClinicNavGroup | undefined> = [undefined, 'اليوم', 'الفلوس', 'العيادة'];
+const MONEY_ROLES = ['clinic_owner', 'clinic_billing', 'platform_admin'];
 
 const CLINIC_NAV_ITEMS: ClinicNavItem[] = [
   {
@@ -34,12 +40,14 @@ const CLINIC_NAV_ITEMS: ClinicNavItem[] = [
     href: '/clinic/day',
     icon: '🗓️',
     roles: ['clinic_owner', 'clinic_receptionist', 'clinic_billing', 'platform_admin'],
+    group: 'اليوم',
   },
   {
     label: 'الاستقبال',
     href: '/clinic/reception',
     icon: '👥',
     roles: ['clinic_owner', 'clinic_receptionist', 'clinic_doctor', 'platform_admin'],
+    group: 'اليوم',
   },
   {
     label: 'المواعيد',
@@ -47,26 +55,38 @@ const CLINIC_NAV_ITEMS: ClinicNavItem[] = [
     icon: '📅',
     roles: ['clinic_owner', 'clinic_receptionist', 'platform_admin'],
     requiresSlots: true,
+    group: 'اليوم',
   },
-  {
-    label: 'الفواتير',
-    href: '/clinic/billing',
-    icon: '💰',
-    roles: ['clinic_owner', 'clinic_billing', 'platform_admin'],
-  },
+  { label: 'الفواتير', href: '/clinic/billing', icon: '💰', roles: MONEY_ROLES, group: 'الفلوس' },
+  // These two had no link anywhere in the panel before.
+  { label: 'ملخص اليوم', href: '/clinic/billing/daily', icon: '🧾', roles: MONEY_ROLES, group: 'الفلوس' },
+  { label: 'التأمين', href: '/clinic/billing/insurance', icon: '🛡️', roles: MONEY_ROLES, group: 'الفلوس' },
   {
     label: 'الباقات والخصومات',
     href: '/clinic/packages',
     icon: '🎁',
     roles: ['clinic_owner', 'platform_admin'],
+    group: 'الفلوس',
   },
   {
     label: 'الإعدادات',
     href: '/clinic/settings',
     icon: '⚙️',
     roles: ['clinic_owner', 'platform_admin'],
+    group: 'العيادة',
   },
 ];
+
+/** The menu item a path belongs to: the longest matching href wins, so
+ *  /clinic/billing/daily marks ملخص اليوم and not الفواتير as well. */
+function activeHref(pathname: string, items: ClinicNavItem[]): string | null {
+  let best: string | null = null;
+  for (const item of items) {
+    const hit = pathname === item.href || pathname.startsWith(`${item.href}/`);
+    if (hit && (!best || item.href.length > best.length)) best = item.href;
+  }
+  return best;
+}
 
 const ROLE_AR: Partial<Record<AdminRole, string>> = {
   clinic_owner: 'صاحب العيادة',
@@ -93,6 +113,7 @@ export default function ClinicSidebar({ name, role, collapsed, onToggle, booking
   const filteredItems = CLINIC_NAV_ITEMS.filter(
     (item) => item.roles.includes(role) && (!item.requiresSlots || hasSlots)
   );
+  const current = activeHref(pathname, filteredItems);
 
   // Same look as the doctor portal's menu: a white panel, the brand card with
   // who is signed in, soft teal icon tiles, and sign out at the bottom.
@@ -139,35 +160,47 @@ export default function ClinicSidebar({ name, role, collapsed, onToggle, booking
         </div>
       )}
 
-      <nav className={`flex-1 space-y-0.5 overflow-y-auto pb-4 ${collapsed ? 'px-2' : 'px-3'}`}>
-        {filteredItems.map((item) => {
-          const isActive =
-            pathname === item.href ||
-            (item.href !== '/clinic/dashboard' && pathname.startsWith(item.href));
-
+      <nav className={`flex-1 overflow-y-auto pb-4 ${collapsed ? 'px-2' : 'px-3'}`}>
+        {GROUP_ORDER.map((group, gi) => {
+          const items = filteredItems.filter((item) => item.group === group);
+          if (items.length === 0) return null;
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`group flex items-center gap-3 rounded-xl py-2 text-sm font-medium transition-all duration-150 ${
-                collapsed ? 'justify-center px-0' : 'px-3'
-              } ${
-                isActive
-                  ? 'bg-teal-50 text-teal-900 shadow-card ring-1 ring-teal-100'
-                  : 'text-gray-700 hover:bg-gray-50 hover:text-ink'
-              }`}
-              title={collapsed ? item.label : undefined}
-            >
-              <span
-                aria-hidden
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-base text-teal-700 transition-transform group-hover:scale-105 ${
-                  isActive ? 'shadow-sm ring-2 ring-white' : 'opacity-90'
-                }`}
-              >
-                {item.icon}
-              </span>
-              {!collapsed && <span className="flex-1">{item.label}</span>}
-            </Link>
+            <div key={group ?? 'top'} className={gi === 0 ? 'space-y-0.5' : 'mt-3 space-y-0.5'}>
+              {group &&
+                (collapsed ? (
+                  <div aria-hidden className="mx-2 mb-2 border-t border-gray-100" />
+                ) : (
+                  <p className="px-3 pb-1 text-xs font-semibold text-gray-400">{group}</p>
+                ))}
+              {items.map((item) => {
+                const isActive = item.href === current;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`group flex items-center gap-3 rounded-xl py-2 text-sm font-medium transition-all duration-150 ${
+                      collapsed ? 'justify-center px-0' : 'px-3'
+                    } ${
+                      isActive
+                        ? 'bg-teal-50 text-teal-900 shadow-card ring-1 ring-teal-100'
+                        : 'text-gray-700 hover:bg-gray-50 hover:text-ink'
+                    }`}
+                    title={collapsed ? item.label : undefined}
+                    aria-current={isActive ? 'page' : undefined}
+                  >
+                    <span
+                      aria-hidden
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-base text-teal-700 transition-transform group-hover:scale-105 ${
+                        isActive ? 'shadow-sm ring-2 ring-white' : 'opacity-90'
+                      }`}
+                    >
+                      {item.icon}
+                    </span>
+                    {!collapsed && <span className="flex-1">{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
           );
         })}
       </nav>
