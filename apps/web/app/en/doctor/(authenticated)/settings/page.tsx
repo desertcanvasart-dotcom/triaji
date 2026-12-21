@@ -33,7 +33,7 @@ interface DoctorSettings {
   clinic_phone: string;
 }
 
-type TabId = 'profile' | 'signature';
+type TabId = 'profile' | 'signature' | 'clinic';
 
 interface TabConfig {
   id: TabId;
@@ -43,6 +43,7 @@ interface TabConfig {
 const TABS: TabConfig[] = [
   { id: 'profile', label: 'Profile' },
   { id: 'signature', label: 'Signature & stamp' },
+  { id: 'clinic', label: 'My clinic' },
 ];
 
 // ─── Loading Skeleton ────────────────────────────────────────────────────────
@@ -263,6 +264,12 @@ export default function DoctorSettingsPage() {
   const [settings, setSettings] = useState<DoctorSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>('signature');
+
+  // Deep link to a tab, e.g. /doctor/settings?tab=clinic.
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab && TABS.some((t) => t.id === tab)) setActiveTab(tab as TabId);
+  }, []);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const fetchSettings = useCallback(async () => {
@@ -423,9 +430,12 @@ export default function DoctorSettingsPage() {
             onUploadStamp={handleStampUpload}
             onToggleTextStamp={handleToggleTextStamp}
           />
+        </div>
+      )}
 
-          <hr className="border-gray-200" />
-
+      {/* ─── My Clinic Tab ────────────────────────────────────────────────── */}
+      {activeTab === 'clinic' && (
+        <div className="space-y-10">
           <ClinicDetailsForm
             initialData={{
               clinic_name_ar: settings.clinic_name_ar,
