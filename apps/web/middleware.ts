@@ -96,13 +96,34 @@ function detectLocale(request: NextRequest): Locale {
   return 'ar';
 }
 
+/**
+ * The hostname the visitor typed. Production runs through server.js, which
+ * hands Next a fixed hostname (0.0.0.0), so `request.nextUrl.hostname` is never
+ * www/app there — read it from the headers the proxy forwards instead.
+ */
+function visitorHostname(request: NextRequest): string {
+  const forwarded = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+  const host = forwarded?.split(',')[0]?.trim().replace(/:\d+$/, '').toLowerCase();
+  return host || request.nextUrl.hostname;
+}
+
+/** Doctor portal and its login/register pages, in either language. */
+function isDoctorPage(pathname: string): boolean {
+  return /^\/(ar|en)\/doctor(\/|$)/.test(pathname);
+}
+
 export function middleware(request: NextRequest) {
-  const { pathname, hostname } = request.nextUrl;
+  const { pathname } = request.nextUrl;
+  const hostname = visitorHostname(request);
   const isPublic = pathname === '/' || publicPage(pathname) !== null;
   const isStaticAsset = !pathname.startsWith('/api/') && /\.(avif|gif|ico|jpe?g|png|svg|webp|woff2?|ttf|css|js|map)$/.test(pathname);
-  // Keep the app hostname's clinical routes intact; consolidate public pages.
-  if (['GET', 'HEAD'].includes(request.method) && !pathname.startsWith('/api/') &&
-      (hostname === 'www.doctortrio.online' || (hostname === 'app.doctortrio.online' && isPublic))) {
+  // One hostname per page, because the session cookie belongs to a single
+  // hostname: a doctor signed in on one and sent to another looks signed out.
+  // www moves entirely; app keeps its patient-facing clinical routes but hands
+  // public pages and the doctor portal to the main site.
+  if (['GET', 'HEAD'].includes(request.method) && !pathname.startsWith('/api/') && !isStaticAsset &&
+      (hostname === 'www.doctortrio.online' ||
+        (hostname === 'app.doctortrio.online' && (isPublic || isDoctorPage(pathname))))) {
     return NextResponse.redirect(new URL(pathname + request.nextUrl.search, SITE_ORIGIN), 308);
   }
   const response = routeRequest(request);
