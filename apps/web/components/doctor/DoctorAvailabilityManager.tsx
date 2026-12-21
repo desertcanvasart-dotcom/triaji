@@ -20,6 +20,18 @@ interface Slot {
   is_booked: boolean;
   /** Live bookings in this slot (a slot can take several patients). */
   booked?: number;
+  /** How many patients the slot takes (from its clinic, migration 095). */
+  capacity?: number;
+  location_id?: string | null;
+}
+
+interface Place {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+  is_main: boolean;
+  is_active: boolean;
+  patients_per_slot: number;
 }
 
 const T = {
@@ -45,6 +57,11 @@ const T = {
     en: 'If you see more than one patient in the same time (e.g. quick follow-ups). A slot stays open until it is full.',
   },
   perSlotSaved: { ar: 'اتحفظ', en: 'Saved' },
+  clinic:      { ar: 'العيادة', en: 'Clinic' },
+  allClinics:  { ar: 'كل العيادات', en: 'All clinics' },
+  pickClinic:  { ar: 'اختار العيادة اللي هتضيف لها مواعيد', en: 'Choose the clinic to add slots to' },
+  forClinic:   { ar: 'في', en: 'at' },
+  manage:      { ar: 'عياداتي', en: 'My clinics' },
   open:        { ar: 'متاح', en: 'Open' },
   loading:     { ar: 'جاري التحميل...', en: 'Loading...' },
   pickDate:    { ar: 'اختار تاريخ الأول', en: 'Select a date first' },
@@ -108,6 +125,9 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [timeOff, setTimeOff] = useState<TimeOffBlock[]>([]);
   const [perSlot, setPerSlot] = useState(1);
+  const [places, setPlaces] = useState<Place[]>([]);
+  /** The clinic being worked on; '' = all clinics (view only). */
+  const [placeId, setPlaceId] = useState<string>('');
   const [perSlotSaving, setPerSlotSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
@@ -143,6 +163,26 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
     };
   }, []);
 
+  const several = places.length > 1;
+  const place = places.find((p) => p.id === placeId) ?? null;
+  const mainPlace = places.find((p) => p.is_main) ?? null;
+  /** Adding needs one clinic: the chosen one, or the only one. */
+  const target = several ? (place && place.is_active ? place : null) : mainPlace;
+  const placeName = (id: string | null | undefined) => {
+    const p = places.find((x) => x.id === id) ?? mainPlace;
+    return p ? (lang === 'en' ? p.name_en || p.name_ar : p.name_ar) : '';
+  };
+
+  // The per-slot setting shows the chosen clinic's own number.
+  const targetId = target?.id;
+  const targetPerSlot = target?.patients_per_slot;
+  useEffect(() => {
+    if (targetPerSlot) setPerSlot(targetPerSlot);
+  }, [targetId, targetPerSlot]);
+
+  /** The clinic's slots only, when one is chosen; slots of a deleted clinic count as the main one's. */
+  const visibleSlots = several && place ? slots.filter((s) => (s.location_id ?? mainPlace?.id) === place.id) : slots;
+
   const generatedTimes = buildDayTimes(bulkFrom, bulkTo, bulkLength, bulkBreak?.from, bulkBreak?.to);
   const bulkTimes = generatedTimes.filter((t) => !bulkLeftOut.includes(t));
 
@@ -169,7 +209,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
       const res = await fetch('/api/doctor/availability/capacity', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ patients_per_slot: n, locale: lang }),
+        body: JSON.stringify({ patients_per_slot: n, location_id: target?.id, locale: lang }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || '');
@@ -192,7 +232,14 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
       const data = await res.json().catch(() => null);
       setSlots(res.ok && data ? (data.slots ?? []) : []);
       setTimeOff(res.ok && data ? (data.time_off ?? []) : []);
-      if (res.ok && data && typeof data.patients_per_slot === 'number') setPerSlot(data.patients_per_slot);
+      if (res.ok && data && Array.isArray(data.locations)) {
+        const list = data.locations as Place[];
+        setPlaces(list);
+        // Start on the main clinic; keep the doctor's choice across reloads.
+        setPlaceId((cur) => (cur && list.some((p) => p.id === cur) ? cur : (list.find((p) => p.is_main)?.id ?? '')));
+      } else if (res.ok && data && typeof data.patients_per_slot === 'number') {
+        setPerSlot(data.patients_per_slot);
+      }
     } catch {
       setSlots([]);
       setTimeOff([]);
@@ -207,7 +254,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
   }, [fetchSlots]);
 
   const slotsByDate: Record<string, Slot[]> = {};
-  for (const s of slots) {
+  for (const s of visibleSlots) {
     const key = new Date(s.slot_datetime).toISOString().split('T')[0] ?? '';
     (slotsByDate[key] ??= []).push(s);
   }
@@ -233,19 +280,27 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
     const res = await fetch('/api/doctor/availability', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slot_datetime: iso }),
+      body: JSON.stringify({ slot_datetime: iso, location_id: target?.id }),
     });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (data.error) flash(data.error, false);
+    }
     return res.ok;
   }
 
   async function handleAddSingle() {
+    if (!target) {
+      flash(T.pickClinic[lang], false);
+      return;
+    }
     if (!selectedDate || !newTime) {
       flash(T.pickDateTime[lang], false);
       return;
     }
     setAdding(true);
     const ok = await addSlot(selectedDate, newTime);
-    flash(ok ? T.slotAdded[lang] : T.failed[lang], ok);
+    if (ok) flash(T.slotAdded[lang], true);
     if (ok) {
       setNewTime('');
       fetchSlots();
@@ -254,6 +309,10 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
   }
 
   async function handleQuickAdd(times: string[]) {
+    if (!target) {
+      flash(T.pickClinic[lang], false);
+      return;
+    }
     if (!selectedDate) {
       flash(T.pickDate[lang], false);
       return;
@@ -267,6 +326,10 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
   }
 
   async function handleBulk() {
+    if (!target) {
+      flash(T.pickClinic[lang], false);
+      return;
+    }
     if (!isValidLength(bulkLength)) {
       flash(T.badLength[lang], false);
       return;
@@ -279,7 +342,13 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
     const res = await fetch('/api/doctor/availability/bulk', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ days_of_week: bulkDays, times: bulkTimes, weeks: bulkWeeks, duration_minutes: bulkLength }),
+      body: JSON.stringify({
+        days_of_week: bulkDays,
+        times: bulkTimes,
+        weeks: bulkWeeks,
+        duration_minutes: bulkLength,
+        location_id: target.id,
+      }),
     });
     const data = await res.json().catch(() => ({}));
     flash(res.ok ? (data.message ?? T.slotAdded[lang]) : (data.error ?? T.failed[lang]), res.ok);
@@ -319,6 +388,30 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
           {showBulk ? T.hideWeekly[lang] : T.addWeekly[lang]}
         </button>
       </div>
+
+      {several && (
+        <div className="bg-white rounded-2xl p-4 mb-6 shadow-card flex flex-wrap items-center gap-2">
+          <span className="text-sm font-semibold text-gray-700 me-1">🏥 {T.clinic[lang]}:</span>
+          <button type="button" onClick={() => setPlaceId('')} aria-pressed={placeId === ''} className={chip(placeId === '')}>
+            {T.allClinics[lang]}
+          </button>
+          {places.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPlaceId(p.id)}
+              aria-pressed={placeId === p.id}
+              className={`${chip(placeId === p.id)} ${p.is_active ? '' : 'opacity-50'}`}
+            >
+              {lang === 'en' ? p.name_en || p.name_ar : p.name_ar}
+            </button>
+          ))}
+          <Link href={`/${lang}/doctor/clinics`} className="ms-auto text-xs font-medium text-teal-700 hover:underline">
+            {T.manage[lang]} {isRtl ? '←' : '→'}
+          </Link>
+          {!target && <p className="w-full text-xs text-amber-700">{T.pickClinic[lang]}</p>}
+        </div>
+      )}
 
       {showBulk && (
         <div className="bg-white rounded-2xl p-5 mb-6 space-y-4 shadow-card">
@@ -427,10 +520,18 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
 
       <div className="bg-white rounded-2xl p-5 mb-6 shadow-card flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 max-w-xl">
-          <h3 className="text-sm font-semibold text-gray-900">{T.perSlot[lang]}</h3>
+          <h3 className="text-sm font-semibold text-gray-900">
+            {T.perSlot[lang]}
+            {several && target && (
+              <span className="font-normal text-gray-500">
+                {' '}
+                {T.forClinic[lang]} «{placeName(target.id)}»
+              </span>
+            )}
+          </h3>
           <p className="mt-1 text-xs text-gray-500">{T.perSlotHint[lang]}</p>
         </div>
-        <div role="radiogroup" aria-label={T.perSlot[lang]} className="flex gap-1 rounded-xl bg-gray-50 p-1">
+        <div role="radiogroup" aria-label={T.perSlot[lang]} className={`flex gap-1 rounded-xl bg-gray-50 p-1 ${target ? '' : 'hidden'}`}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button
               key={n}
@@ -526,15 +627,18 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
                           s.is_booked ? 'bg-rose-50 text-rose-700' : hidden ? 'bg-gray-200 text-gray-500' : 'bg-green-50 text-green-700'
                         }`}
                       >
-                        <span className={hidden ? 'line-through' : ''}>
+                        <span className={`min-w-0 truncate ${hidden ? 'line-through' : ''}`}>
                           {formatSlotClock(s.slot_datetime, lang === 'ar' ? 'ar-EG' : 'en-US')}
+                          {several && !place && (
+                            <span className="ms-1 text-[10px] font-medium text-gray-500">· {placeName(s.location_id)}</span>
+                          )}
                         </span>
                         <div className="flex items-center gap-1">
                           <span>
                             {s.is_booked ? T.booked[lang] : hidden ? T.hidden[lang] : T.open[lang]}
-                            {perSlot > 1 && (
+                            {(s.capacity ?? perSlot) > 1 && (
                               <span dir="ltr" className="ms-1 font-semibold">
-                                {Math.min(s.booked ?? 0, perSlot)}/{perSlot}
+                                {Math.min(s.booked ?? 0, s.capacity ?? perSlot)}/{s.capacity ?? perSlot}
                               </span>
                             )}
                           </span>

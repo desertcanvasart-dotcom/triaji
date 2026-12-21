@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { fetchTimeOff } from '@/lib/time-off';
+import { doctorPlaces } from '@/lib/doctor/locations';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +29,8 @@ export interface CalendarBooking {
   appointment_type: 'in_person' | 'telehealth';
   cancelled_by: string | null;
   cancellation_reason: string | null;
+  /** The doctor's place (migration 095); null when unknown. */
+  location_id: string | null;
 }
 
 export interface CalendarDay {
@@ -78,18 +81,22 @@ export async function GET(request: NextRequest) {
 
     const doctorId = account.doctor_id;
     const supabase = getDoctorServiceClient();
+    // Optional clinic filter (migration 095).
+    const places = await doctorPlaces(supabase, doctorId);
+    const asked = request.nextUrl.searchParams.get('location') ?? '';
+    const locationFilter = places.some((p) => p.id === asked) ? asked : null;
 
     const [slotsRes, bookingsRes, blocks] = await Promise.all([
       supabase
         .from('doctor_availability')
-        .select('slot_datetime, is_booked')
+        .select('slot_datetime, is_booked, location_id')
         .eq('doctor_id', doctorId)
         .gte('slot_datetime', fromIso)
         .lt('slot_datetime', toIso)
         .order('slot_datetime', { ascending: true }),
       supabase
         .from('bookings')
-        .select('id, appointment_datetime, appointment_type, status, cancelled_by, cancellation_reason, patients(name_ar)')
+        .select('id, appointment_datetime, appointment_type, status, cancelled_by, cancellation_reason, location_id, patients(name_ar)')
         .eq('doctor_id', doctorId)
         .gte('appointment_datetime', fromIso)
         .lt('appointment_datetime', toIso)
@@ -116,7 +123,8 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    for (const slot of (slotsRes.data ?? []) as { slot_datetime: string; is_booked: boolean }[]) {
+    for (const slot of (slotsRes.data ?? []) as { slot_datetime: string; is_booked: boolean; location_id: string | null }[]) {
+      if (locationFilter && slot.location_id !== locationFilter) continue;
       const day = days.get(dateOf(slot.slot_datetime));
       if (!day) continue;
       if (slot.is_booked) day.booked_slots++;
@@ -133,9 +141,11 @@ export async function GET(request: NextRequest) {
       cancelled_by: string | null;
       cancellation_reason: string | null;
       status: BookingStatus;
+      location_id: string | null;
       patients: PatientEmbed | PatientEmbed[] | null;
     }[];
     for (const b of bookings) {
+      if (locationFilter && b.location_id !== locationFilter) continue;
       const day = days.get(dateOf(b.appointment_datetime));
       if (!day) continue;
       day.bookings.push({
@@ -146,6 +156,7 @@ export async function GET(request: NextRequest) {
         appointment_type: b.appointment_type ?? 'in_person',
         cancelled_by: b.cancelled_by ?? null,
         cancellation_reason: b.cancellation_reason ?? null,
+        location_id: b.location_id ?? null,
       });
     }
 
@@ -171,6 +182,7 @@ export async function GET(request: NextRequest) {
       month: `${match[1]}-${match[2]}`,
       days: Array.from(days.values()),
       viewer_role: account.actor.role,
+      locations: places.map((p) => ({ id: p.id, name_ar: p.name_ar, name_en: p.name_en, is_main: p.is_main })),
     });
   } catch (err) {
     console.error('[doctor/calendar] GET failed:', err instanceof Error ? err.message : err);

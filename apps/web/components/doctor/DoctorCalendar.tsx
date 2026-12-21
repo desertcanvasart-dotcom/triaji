@@ -16,6 +16,14 @@ interface CalendarBooking {
   appointment_type: 'in_person' | 'telehealth';
   cancelled_by?: string | null;
   cancellation_reason?: string | null;
+  location_id?: string | null;
+}
+
+interface Place {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+  is_main: boolean;
 }
 
 interface CalendarDay {
@@ -29,6 +37,8 @@ interface CalendarDay {
 }
 
 const T = {
+  clinic:       { ar: 'العيادة', en: 'Clinic' },
+  allClinics:   { ar: 'كل العيادات', en: 'All clinics' },
   title:        { ar: 'التقويم', en: 'Calendar' },
   subtitle:     {
     ar: 'مواعيدك وأيام شغلك وإجازاتك في شهر واحد. اضغط على أي يوم عشان تشوف تفاصيله.',
@@ -132,6 +142,8 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
   const today = cairoToday();
 
   const [month, setMonth] = useState(today.slice(0, 7));
+  const [places, setPlaces] = useState<Place[]>([]);
+  const [location, setLocation] = useState('');
   const [days, setDays] = useState<CalendarDay[]>([]);
   const [apiRole, setViewerRole] = useState<'doctor' | 'assistant'>('doctor');
   const view = useDoctorView();
@@ -147,13 +159,19 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/doctor/calendar?month=${month}&locale=${lang}`, { cache: 'no-store' });
+      const where = location ? `&location=${location}` : '';
+      const res = await fetch(`/api/doctor/calendar?month=${month}&locale=${lang}${where}`, { cache: 'no-store' });
       if (!res.ok) {
         setLoadError(true);
         return;
       }
-      const data = (await res.json()) as { days: CalendarDay[]; viewer_role?: 'doctor' | 'assistant' };
+      const data = (await res.json()) as {
+        days: CalendarDay[];
+        viewer_role?: 'doctor' | 'assistant';
+        locations?: Place[];
+      };
       setDays(data.days);
+      setPlaces(data.locations ?? []);
       setViewerRole(data.viewer_role ?? 'doctor');
       setLoadError(false);
     } catch {
@@ -161,7 +179,7 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
     } finally {
       setLoading(false);
     }
-  }, [month, lang]);
+  }, [month, lang, location]);
 
   useEffect(() => {
     load();
@@ -246,6 +264,24 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
         </Link>
         )}
       </div>
+
+      {places.length > 1 && (
+        <label className="flex items-center gap-2 text-sm text-gray-600">
+          🏥 {t('clinic')}
+          <select
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm focus:border-teal-500 focus:outline-none"
+          >
+            <option value="">{t('allClinics')}</option>
+            {places.map((p) => (
+              <option key={p.id} value={p.id}>
+                {lang === 'en' ? p.name_en || p.name_ar : p.name_ar}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {/* Month switcher */}
       <div className="flex items-center justify-between gap-2">
@@ -396,6 +432,14 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
                 setReason={setReason}
                 onAddDayOff={addDayOff}
                 onRemoveTimeOff={removeTimeOff}
+                placeName={
+                  places.length > 1 && !location
+                    ? (id) => {
+                        const p = places.find((x) => x.id === id);
+                        return p ? (lang === 'en' ? p.name_en || p.name_ar : p.name_ar) : null;
+                      }
+                    : null
+                }
               />
             ) : (
               <p className="text-sm text-gray-400 text-center py-6">—</p>
@@ -429,6 +473,7 @@ function DayDetail({
   setReason,
   onAddDayOff,
   onRemoveTimeOff,
+  placeName,
 }: {
   day: CalendarDay;
   lang: Lang;
@@ -442,6 +487,8 @@ function DayDetail({
   setReason: (v: string) => void;
   onAddDayOff: (date: string) => void;
   onRemoveTimeOff: (id: string) => void;
+  /** Set when the doctor has several clinics and all are shown. */
+  placeName: ((id: string | null | undefined) => string | null) | null;
 }) {
   const label = new Date(`${day.date}T00:00:00.000Z`).toLocaleDateString(NUM_LOCALE[lang], {
     weekday: 'long',
@@ -519,6 +566,9 @@ function DayDetail({
                     </span>
                     {b.appointment_type === 'telehealth' && (
                       <span className="ms-1 text-[11px] text-purple-700">· {t('online')}</span>
+                    )}
+                    {placeName && b.appointment_type !== 'telehealth' && placeName(b.location_id) && (
+                      <span className="ms-1 text-[11px] text-gray-500">· {placeName(b.location_id)}</span>
                     )}
                     {b.status === 'cancelled' && (b.cancelled_by || b.cancellation_reason) && (
                       <span className="block text-[11px] text-gray-500">

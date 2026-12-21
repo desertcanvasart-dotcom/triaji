@@ -28,6 +28,14 @@ interface Row {
   booked_by_role: string | null;
   patient_name: string | null;
   patient_phone: string | null;
+  location_id: string | null;
+}
+
+interface Place {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+  is_main: boolean;
 }
 
 interface ListResponse {
@@ -36,11 +44,14 @@ interface ListResponse {
   page: number;
   page_size: number;
   counts: Record<Status, number>;
+  locations?: Place[];
 }
 
 const STATUSES: Status[] = ['pending', 'confirmed', 'completed', 'no_show', 'cancelled'];
 
 const T = {
+  clinic: { ar: 'العيادة', en: 'Clinic' },
+  allClinics: { ar: 'كل العيادات', en: 'All clinics' },
   title: { ar: 'كل المواعيد', en: 'All appointments' },
   subtitle: {
     ar: 'كل حجوزاتك في مكان واحد: دوّر، صفّي بالحالة والتاريخ، وأكّد أو الغي من هنا.',
@@ -116,6 +127,7 @@ export default function DoctorAppointments({ lang }: { lang: Lang }) {
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
+  const [location, setLocation] = useState('');
   const [data, setData] = useState<ListResponse | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -137,6 +149,7 @@ export default function DoctorAppointments({ lang }: { lang: Lang }) {
     if (from) sp.set('from', from);
     if (to) sp.set('to', to);
     if (query) sp.set('q', query);
+    if (location) sp.set('location', location);
     try {
       const res = await fetch(`/api/doctor/appointments?${sp}`, { cache: 'no-store' });
       const body = await res.json().catch(() => ({}));
@@ -149,11 +162,18 @@ export default function DoctorAppointments({ lang }: { lang: Lang }) {
     } catch {
       setError(T.failed[lang]);
     }
-  }, [lang, status, page, from, to, query]);
+  }, [lang, status, page, from, to, query, location]);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const places = data?.locations ?? [];
+  const several = places.length > 1;
+  const placeName = (id: string | null) => {
+    const p = places.find((x) => x.id === id);
+    return p ? (lang === 'en' ? p.name_en || p.name_ar : p.name_ar) : '—';
+  };
 
   async function change(row: Row, next: Status, extra: Record<string, unknown> = {}) {
     setBusy(row.id);
@@ -243,6 +263,26 @@ export default function DoctorAppointments({ lang }: { lang: Lang }) {
               className="rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
             />
           </label>
+          {several && (
+            <label className="flex items-center gap-2 text-sm text-gray-600">
+              {t('clinic')}
+              <select
+                value={location}
+                onChange={(e) => {
+                  setLocation(e.target.value);
+                  setPage(1);
+                }}
+                className="rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
+              >
+                <option value="">{t('allClinics')}</option>
+                {places.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {lang === 'en' ? p.name_en || p.name_ar : p.name_ar}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="min-w-[14rem] flex-1 text-sm text-gray-600">
             <span className="sr-only">{t('search')}</span>
             <input
@@ -270,6 +310,7 @@ export default function DoctorAppointments({ lang }: { lang: Lang }) {
               setTo('');
               setQ('');
               setStatus('all');
+              setLocation('');
               setPage(1);
             }}
             className="rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
@@ -289,6 +330,7 @@ export default function DoctorAppointments({ lang }: { lang: Lang }) {
               <th className="px-4 py-3 text-start font-medium">{t('time')}</th>
               <th className="px-4 py-3 text-start font-medium">{t('patient')}</th>
               <th className="px-4 py-3 text-start font-medium">{t('type')}</th>
+              {several && <th className="px-4 py-3 text-start font-medium">{t('clinic')}</th>}
               <th className="px-4 py-3 text-start font-medium">{t('status')}</th>
               <th className="px-4 py-3 text-start font-medium">{t('actions')}</th>
             </tr>
@@ -297,14 +339,14 @@ export default function DoctorAppointments({ lang }: { lang: Lang }) {
             {data === null ? (
               [1, 2, 3].map((i) => (
                 <tr key={i}>
-                  <td colSpan={6} className="px-4 py-3">
+                  <td colSpan={several ? 7 : 6} className="px-4 py-3">
                     <div className="h-6 animate-pulse rounded bg-gray-100" />
                   </td>
                 </tr>
               ))
             ) : data.rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-gray-400">
+                <td colSpan={several ? 7 : 6} className="px-4 py-10 text-center text-gray-400">
                   {t('empty')}
                 </td>
               </tr>
@@ -335,6 +377,7 @@ export default function DoctorAppointments({ lang }: { lang: Lang }) {
                     <td className="px-4 py-3 text-gray-600">
                       {r.appointment_type === 'telehealth' ? t('online') : t('inPerson')}
                     </td>
+                    {several && <td className="px-4 py-3 text-gray-600">{placeName(r.location_id)}</td>}
                     <td className="px-4 py-3">
                       <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs ring-1 ring-inset ${label.cls}`}>
                         {label[lang]}
