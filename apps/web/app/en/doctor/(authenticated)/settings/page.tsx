@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+
 import { Suspense, useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -164,101 +166,6 @@ function ProfileTab({
 
 // ─── Clinic Form ─────────────────────────────────────────────────────────────
 
-interface ClinicFormData {
-  clinic_name_ar: string;
-  clinic_name_en: string;
-  clinic_address_ar: string;
-  clinic_address_en: string;
-  clinic_phone: string;
-}
-
-function ClinicDetailsForm({
-  initialData,
-  onSave,
-}: {
-  initialData: ClinicFormData;
-  onSave: (data: ClinicFormData) => Promise<void>;
-}) {
-  const [form, setForm] = useState<ClinicFormData>(initialData);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  function handleChange(field: keyof ClinicFormData, value: string) {
-    setForm((prev) => ({ ...prev, [field]: value }));
-    setSaved(false);
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-    setSaved(false);
-
-    try {
-      await onSave(form);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 3000);
-    } catch {
-      setError('Could not save the clinic details');
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const fields: { key: keyof ClinicFormData; label: string; dir?: 'ltr' }[] = [
-    { key: 'clinic_name_ar', label: 'Clinic name (Arabic)' },
-    { key: 'clinic_name_en', label: 'Clinic Name English', dir: 'ltr' },
-    { key: 'clinic_address_ar', label: 'Clinic address (Arabic)' },
-    { key: 'clinic_address_en', label: 'Clinic Address English', dir: 'ltr' },
-    { key: 'clinic_phone', label: 'Clinic phone number' },
-  ];
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <h3 className="text-lg font-bold text-navy">Clinic details</h3>
-
-      {fields.map((field) => (
-        <div key={field.key}>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            {field.label}
-          </label>
-          <input
-            type="text"
-            value={form[field.key] ?? ''}
-            onChange={(e) => handleChange(field.key, e.target.value)}
-            dir={field.dir}
-            className="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-colors"
-          />
-        </div>
-      ))}
-
-      {error && (
-        <p className="text-sm text-rose-600 font-medium">{error}</p>
-      )}
-
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={saving}
-          className="px-6 py-2.5 text-sm font-medium text-white bg-teal-600 hover:bg-teal-700 rounded-lg transition-colors disabled:opacity-50 flex items-center gap-2"
-        >
-          {saving && (
-            <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-          )}
-          Save clinic details
-        </button>
-
-        {saved && (
-          <span className="text-sm text-green-600 font-medium">
-            Saved
-          </span>
-        )}
-      </div>
-    </form>
-  );
-}
-
 // ─── Main Settings Page ──────────────────────────────────────────────────────
 
 // useSearchParams needs a Suspense boundary in a client page.
@@ -371,18 +278,6 @@ function DoctorSettings() {
 
   // ─── Clinic Save ──────────────────────────────────────────────────────────
 
-  async function handleClinicSave(data: ClinicFormData) {
-    const res = await fetch('/api/doctor/settings', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-
-    if (!res.ok) throw new Error('Update failed');
-
-    setSettings((prev) => (prev ? { ...prev, ...data } : prev));
-  }
-
   // ─── Render ───────────────────────────────────────────────────────────────
 
   if (loading) return <SettingsSkeleton />;
@@ -447,16 +342,16 @@ function DoctorSettings() {
       {/* ─── My Clinic Tab ────────────────────────────────────────────────── */}
       {activeTab === 'clinic' && (
         <div className="space-y-10">
-          <ClinicDetailsForm
-            initialData={{
-              clinic_name_ar: settings.clinic_name_ar,
-              clinic_name_en: settings.clinic_name_en,
-              clinic_address_ar: settings.clinic_address_ar,
-              clinic_address_en: settings.clinic_address_en,
-              clinic_phone: settings.clinic_phone,
-            }}
-            onSave={handleClinicSave}
-          />
+          <Link
+            href="/en/doctor/clinics"
+            className="block rounded-2xl border border-teal-100 bg-teal-50 p-5 hover:bg-teal-100/60"
+          >
+            <p className="font-bold text-navy">🏥 Your clinics&apos; addresses, prices and hours are now in &ldquo;My clinics&rdquo;</p>
+            <p className="mt-1 text-sm text-gray-600">
+              Add up to 5 clinics there, each with its own map pin. The main clinic is the one printed on prescriptions.
+            </p>
+            <span className="mt-2 inline-block text-sm font-semibold text-teal-700">Open My clinics →</span>
+          </Link>
 
           <hr className="border-gray-200" />
 

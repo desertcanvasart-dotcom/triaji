@@ -50,7 +50,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Expenses', icon: '💸', href: '/en/doctor/expenses', area: 'money' },
   { label: 'Insurance', icon: '🛡️', href: '/en/doctor/insurance', area: 'insurance' },
   { label: 'Assistants', icon: '🧑‍💼', href: '/en/doctor/assistants', area: 'settings' },
-  { label: 'My clinic', icon: '🏥', href: '/en/doctor/settings?tab=clinic', area: 'settings' },
+  { label: 'My clinics', icon: '🏥', href: '/en/doctor/clinics', area: 'settings' },
   { label: 'Settings', icon: '⚙️', href: '/en/doctor/settings', area: 'settings' },
 ];
 
