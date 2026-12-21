@@ -107,7 +107,7 @@ export default function StampSetup({
       </div>
 
       {error && (
-        <p className="text-sm text-red-600 font-medium">{error}</p>
+        <p className="text-sm text-rose-600 font-medium">{error}</p>
       )}
 
       {/* ─── Upload Mode ──────────────────────────────────────────────────── */}

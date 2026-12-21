@@ -81,7 +81,7 @@ const STATUS: Record<ClaimStatusKey, { ar: string; en: string; cls: string }> = 
   submitted: { ar: 'مُرسلة', en: 'Submitted', cls: 'bg-sky-100 text-sky-700' },
   partial: { ar: 'محصّلة جزئياً', en: 'Part paid', cls: 'bg-amber-100 text-amber-800' },
   paid: { ar: 'محصّلة', en: 'Paid', cls: 'bg-emerald-100 text-emerald-700' },
-  rejected: { ar: 'مرفوضة', en: 'Rejected', cls: 'bg-red-100 text-red-700' },
+  rejected: { ar: 'مرفوضة', en: 'Rejected', cls: 'bg-rose-100 text-rose-700' },
 };
 
 type Tab = 'claims' | 'collections' | 'report' | 'insurers';
@@ -409,7 +409,7 @@ function ClaimsTab({ lang, insurers }: { lang: Lang; insurers: InsurerOption[] }
                             <span className="block text-xs text-gray-400">
                               {c.paid > 0 ? `${t('collected')} ${money(c.paid)}` : ''}
                               {c.paid > 0 && c.rejected > 0 ? ' · ' : ''}
-                              {c.rejected > 0 ? <span className="text-red-500">{`${t('rejected')} ${money(c.rejected)}`}</span> : ''}
+                              {c.rejected > 0 ? <span className="text-rose-500">{`${t('rejected')} ${money(c.rejected)}`}</span> : ''}
                             </span>
                           )}
                         </td>
@@ -417,7 +417,7 @@ function ClaimsTab({ lang, insurers }: { lang: Lang; insurers: InsurerOption[] }
                         <td className="px-3 py-2 whitespace-nowrap">
                           <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[c.status].cls}`}>{STATUS[c.status][lang]}</span>
                           {c.outstanding > 0 && (
-                            <span className={`block mt-0.5 text-xs ${c.overdue ? 'text-red-600 font-semibold' : 'text-gray-400'}`}>
+                            <span className={`block mt-0.5 text-xs ${c.overdue ? 'text-rose-600 font-semibold' : 'text-gray-400'}`}>
                               {c.overdue ? `${t('overdue')} · ` : ''}
                               {count(c.age_days)} {t('days')}
                             </span>

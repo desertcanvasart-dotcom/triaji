@@ -348,7 +348,7 @@ export default function PaediatricDoseCalculator({
                             <p className="text-xs text-green-600 font-cairo">{s('perDose')}</p>
                           </div>
                         ) : (
-                          <span className="text-xs text-red-600 font-cairo">
+                          <span className="text-xs text-rose-600 font-cairo">
                             {t('paediatric.notSuitableForWeight', lang)}
                           </span>
                         )}

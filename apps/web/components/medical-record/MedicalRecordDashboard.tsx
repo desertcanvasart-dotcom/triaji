@@ -153,7 +153,7 @@ export default function MedicalRecordDashboard({ lang }: MedicalRecordDashboardP
 
   if (isLoading) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{t('medicalRecord.pageTitle', lang)}</h1>
@@ -170,7 +170,7 @@ export default function MedicalRecordDashboard({ lang }: MedicalRecordDashboardP
 
   if (error || !data) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{t('medicalRecord.pageTitle', lang)}</h1>
@@ -218,7 +218,7 @@ export default function MedicalRecordDashboard({ lang }: MedicalRecordDashboardP
   // ─── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
       <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto">
@@ -349,7 +349,7 @@ export default function MedicalRecordDashboard({ lang }: MedicalRecordDashboardP
                 {data.chronic_conditions.map((c, i) => (
                   <div
                     key={i}
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex items-center justify-between"
+                    className="bg-white rounded-lg px-3 py-2 flex items-center justify-between shadow-card"
                   >
                     <span className="text-sm text-gray-800">
                       {lang === 'ar' ? c.name_ar : c.name_en}
@@ -402,7 +402,7 @@ export default function MedicalRecordDashboard({ lang }: MedicalRecordDashboardP
                 {data.surgeries.map((s, i) => (
                   <div
                     key={i}
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex items-center justify-between"
+                    className="bg-white rounded-lg px-3 py-2 flex items-center justify-between shadow-card"
                   >
                     <span className="text-sm text-gray-800">
                       {lang === 'ar' ? s.name_ar : s.name_en}
@@ -435,7 +435,7 @@ export default function MedicalRecordDashboard({ lang }: MedicalRecordDashboardP
                       {entries.map((e, i) => (
                         <div
                           key={i}
-                          className="bg-white border border-gray-200 rounded-lg px-3 py-2"
+                          className="bg-white rounded-lg px-3 py-2 shadow-card"
                         >
                           <span className="text-sm text-gray-800">
                             {lang === 'ar' ? e.condition_ar : e.condition_en}
@@ -475,7 +475,7 @@ function SummaryCard({
     teal: 'bg-teal-50 border-teal-200 text-teal-700',
     green: 'bg-green-50 border-green-200 text-green-700',
     yellow: 'bg-yellow-50 border-yellow-200 text-yellow-700',
-    red: 'bg-red-50 border-red-200 text-red-700',
+    red: 'bg-rose-50 border-rose-200 text-rose-700',
   };
 
   return (

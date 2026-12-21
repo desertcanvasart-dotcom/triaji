@@ -213,7 +213,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
   return (
     <div className="p-6 md:p-8" dir={isRtl ? 'rtl' : 'ltr'}>
       {toast && (
-        <div className={`mb-4 rounded-lg px-4 py-2 text-sm ${toast.ok ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+        <div className={`mb-4 rounded-lg px-4 py-2 text-sm ${toast.ok ? 'bg-green-50 text-green-700' : 'bg-rose-50 text-rose-700'}`}>
           {toast.text}
         </div>
       )}
@@ -346,7 +346,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
                       <div
                         key={s.id}
                         className={`flex items-center justify-between px-2 py-1 rounded text-xs ${
-                          s.is_booked ? 'bg-red-50 text-red-700' : hidden ? 'bg-gray-200 text-gray-500' : 'bg-green-50 text-green-700'
+                          s.is_booked ? 'bg-rose-50 text-rose-700' : hidden ? 'bg-gray-200 text-gray-500' : 'bg-green-50 text-green-700'
                         }`}
                       >
                         <span className={hidden ? 'line-through' : ''}>
@@ -359,7 +359,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
                           {!s.is_booked && (
                             <button
                               onClick={(e) => { e.stopPropagation(); handleDelete(s.id); }}
-                              className="text-red-400 hover:text-red-600 ms-1"
+                              className="text-rose-400 hover:text-rose-600 ms-1"
                               title="×"
                             >
                               &times;

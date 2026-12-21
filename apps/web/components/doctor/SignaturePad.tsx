@@ -96,7 +96,7 @@ export default function SignaturePad({ currentSignatureUrl, onSave }: SignatureP
       </p>
 
       {error && (
-        <p className="text-sm text-red-600 font-medium">{error}</p>
+        <p className="text-sm text-rose-600 font-medium">{error}</p>
       )}
 
       <div className="flex items-center gap-3">
@@ -104,7 +104,7 @@ export default function SignaturePad({ currentSignatureUrl, onSave }: SignatureP
           type="button"
           onClick={handleClear}
           disabled={saving}
-          className="px-5 py-2.5 text-sm font-medium text-red-600 bg-white border border-red-300 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+          className="px-5 py-2.5 text-sm font-medium text-rose-600 bg-white border border-rose-300 hover:bg-rose-50 rounded-lg transition-colors disabled:opacity-50"
         >
           مسح
         </button>

@@ -180,7 +180,7 @@ export default function ExamFieldsCard({ bookingId, lang }: { bookingId: string;
                   <span className="text-sm font-medium text-gray-700">
                     {f.label}
                     {f.unit && <span className="text-xs text-gray-500 font-normal"> ({f.unit})</span>}
-                    {f.is_required && f.is_active && <span className="text-red-600"> *</span>}
+                    {f.is_required && f.is_active && <span className="text-rose-600"> *</span>}
                     {!f.is_active && <span className="text-xs text-gray-400 font-normal"> {t('archived')}</span>}
                   </span>
                   {f.field_type === 'long_text' ? (
@@ -232,7 +232,7 @@ export default function ExamFieldsCard({ bookingId, lang }: { bookingId: string;
             <div className="text-xs space-y-0.5">
               {missing > 0 && <p className="text-amber-700">{t('missing').replace('{n}', String(missing))}</p>}
               {dirty && <p className="text-gray-500">{t('unsaved')}</p>}
-              {message && <p className={message.ok ? 'text-emerald-700' : 'text-red-600'}>{message.ok ? '✓ ' : ''}{message.text}</p>}
+              {message && <p className={message.ok ? 'text-emerald-700' : 'text-rose-600'}>{message.ok ? '✓ ' : ''}{message.text}</p>}
             </div>
             <button
               type="button"
@@ -308,7 +308,7 @@ function FileField({
       )}
       <span className="ms-auto flex gap-3">
         {picker(labels.replace, 'text-xs font-medium text-gray-600 hover:text-gray-900')}
-        <button type="button" onClick={onRemove} className="text-xs font-medium text-red-600 hover:text-red-700">
+        <button type="button" onClick={onRemove} className="text-xs font-medium text-rose-600 hover:text-rose-700">
           {labels.remove}
         </button>
       </span>

@@ -174,8 +174,8 @@ export default function GPPatientDetailPage({
   if (error) {
     return (
       <div className="p-6 md:p-8">
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
-          <p className="text-red-700">{error}</p>
+        <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 text-center">
+          <p className="text-rose-700">{error}</p>
           <button
             type="button"
             onClick={() => router.back()}
@@ -287,7 +287,7 @@ export default function GPPatientDetailPage({
               <p className="text-sm text-gray-500 mb-2">الأمراض المزمنة</p>
               <div className="flex flex-wrap gap-1">
                 {(profile.chronicConditions as { condition_name_ar?: string; id: string }[]).map(c => (
-                  <span key={c.id} className="px-2 py-0.5 bg-red-50 text-red-700 text-xs rounded-full">
+                  <span key={c.id} className="px-2 py-0.5 bg-rose-50 text-rose-700 text-xs rounded-full">
                     {c.condition_name_ar ?? ''}
                   </span>
                 ))}
@@ -329,7 +329,7 @@ export default function GPPatientDetailPage({
           {/* Vitals summary */}
           <section className="bg-white rounded-2xl p-5 shadow-card">
             <h3 className="font-bold text-navy mb-4 flex items-center gap-2">
-              <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
               </svg>
@@ -370,7 +370,7 @@ export default function GPPatientDetailPage({
                     </div>
                     <span className={`px-2 py-0.5 text-xs rounded-full ${
                       fu.status === 'completed' ? 'bg-green-100 text-green-700' :
-                      fu.status === 'overdue' ? 'bg-red-100 text-red-700' :
+                      fu.status === 'overdue' ? 'bg-rose-100 text-rose-700' :
                       'bg-blue-100 text-blue-700'
                     }`}>
                       {fu.status === 'completed' ? 'مكتمل' : fu.status === 'overdue' ? 'متأخر' : 'مجدول'}

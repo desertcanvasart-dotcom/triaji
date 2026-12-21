@@ -297,7 +297,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
   const badge: Record<ExpenseStatus, string> = {
     paid: 'bg-emerald-100 text-emerald-700',
     partial: 'bg-amber-100 text-amber-800',
-    unpaid: 'bg-red-100 text-red-700',
+    unpaid: 'bg-rose-100 text-rose-700',
   };
 
   return (
@@ -412,7 +412,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
         )}
       </form>
 
-      {error && <div className="no-print mt-5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{error}</div>}
+      {error && <div className="no-print mt-5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3">{error}</div>}
       {loading && !data && <p className="mt-8 text-sm text-gray-500">{t('loading')}</p>}
       {data && !data.has_profile && <div className="mt-6 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3">{t('noProfile')}</div>}
       {data && data.has_profile && !data.available && (
@@ -509,7 +509,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
                             >
                               {t('change')}
                             </button>
-                            <button type="button" onClick={() => remove(e.id)} className="ms-3 text-xs font-medium text-red-600 hover:text-red-700">
+                            <button type="button" onClick={() => remove(e.id)} className="ms-3 text-xs font-medium text-rose-600 hover:text-rose-700">
                               {t('remove')}
                             </button>
                           </td>
@@ -545,7 +545,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
         <div className="no-print fixed inset-0 z-50 bg-teal-950/40 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => !saving && setForm(null)}>
           <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-lg font-bold text-navy">{form.id ? t('edit') : t('add')}</h2>
-            {formError && <div className="rounded-lg bg-red-50 text-red-700 text-sm px-3 py-2">{formError}</div>}
+            {formError && <div className="rounded-lg bg-rose-50 text-rose-700 text-sm px-3 py-2">{formError}</div>}
             <label className="block text-xs text-gray-600">
               {t('what')}
               <input value={form.title} maxLength={160} placeholder={t('whatHint')} onChange={(e) => setForm({ ...form, title: e.target.value })} className={input} autoFocus />

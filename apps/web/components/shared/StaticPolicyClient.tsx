@@ -371,7 +371,7 @@ export default function StaticPolicyClient({ lang, page }: StaticPolicyClientPro
   return (
     <main
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="min-h-screen bg-gray-50"
+      className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]"
       style={{ fontFamily: "'Cairo', sans-serif" }}
     >
       <SiteNavbar lang={lang} />

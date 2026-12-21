@@ -171,7 +171,7 @@ function ClinicDetailsForm({
       ))}
 
       {error && (
-        <p className="text-sm text-red-600 font-medium">{error}</p>
+        <p className="text-sm text-rose-600 font-medium">{error}</p>
       )}
 
       <div className="flex items-center gap-3">
@@ -296,7 +296,7 @@ export default function DoctorSettingsPage() {
   if (fetchError || !settings) {
     return (
       <div className="p-6 md:p-8">
-        <p className="text-red-600 font-medium">{fetchError || 'Could not load settings'}</p>
+        <p className="text-rose-600 font-medium">{fetchError || 'Could not load settings'}</p>
       </div>
     );
   }

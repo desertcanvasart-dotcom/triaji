@@ -261,7 +261,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
         </form>
       </div>
 
-      {error && <div className="mt-5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3">{error}</div>}
+      {error && <div className="mt-5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm px-4 py-3">{error}</div>}
       {loading && !report && <p className="mt-8 text-sm text-gray-500">{t('loading')}</p>}
 
       {report && !report.has_profile && (
@@ -452,7 +452,7 @@ function Card({
   action?: { href: string; label: string };
 }) {
   const color =
-    tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-navy';
+    tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-rose-600' : 'text-navy';
   const bar = tone === 'good' ? 'bg-teal-400' : tone === 'warn' ? 'bg-amber-400' : tone === 'bad' ? 'bg-rose-400' : 'bg-amber-300';
   return (
     <div className="relative overflow-hidden bg-white rounded-2xl p-4 shadow-card">

@@ -57,7 +57,7 @@ export default function InvoiceReceipt({ receipt, lang, backHref }: { receipt: R
           <div className="text-end">
             <p className="text-sm font-semibold text-teal-600">{t('receipt')}</p>
             <p className={`mt-1 inline-block rounded px-2 py-0.5 text-xs font-medium ${
-              r.status === 'paid' ? 'bg-emerald-50 text-emerald-700' : cancelled ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'
+              r.status === 'paid' ? 'bg-emerald-50 text-emerald-700' : cancelled ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'
             }`}>
               {receiptStatus(r.status, lang)}
             </p>

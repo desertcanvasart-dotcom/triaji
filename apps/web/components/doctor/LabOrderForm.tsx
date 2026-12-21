@@ -196,7 +196,7 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
                   <button
                     type="button"
                     onClick={() => removeTest(test.id)}
-                    className="text-red-500 text-sm font-cairo hover:text-red-700"
+                    className="text-rose-500 text-sm font-cairo hover:text-rose-700"
                   >
                     🗑 حذف
                   </button>

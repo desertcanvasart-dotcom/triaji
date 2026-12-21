@@ -50,7 +50,7 @@ export default async function LabBranchesPageAr({ params }: Props) {
   if (!chainData) notFound();
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="rtl">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="rtl">
       {/* Header */}
       <header className="bg-brand-deep text-white py-6 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto">

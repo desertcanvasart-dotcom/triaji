@@ -119,7 +119,7 @@ export default function SharedMedicalRecord({ lang }: SharedMedicalRecordProps) 
 
   if (isLoading) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{t('medicalRecord.sharedRecord', lang)}</h1>
@@ -136,18 +136,18 @@ export default function SharedMedicalRecord({ lang }: SharedMedicalRecordProps) 
 
   if (expired) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{t('medicalRecord.sharedRecord', lang)}</h1>
           </div>
         </header>
         <div className="flex-1 flex flex-col items-center justify-center gap-3 p-6">
-          <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center max-w-sm">
-            <p className="text-red-600 font-semibold text-lg mb-2">
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 text-center max-w-sm">
+            <p className="text-rose-600 font-semibold text-lg mb-2">
               {lang === 'ar' ? 'انتهت صلاحية الرابط' : 'Link expired'}
             </p>
-            <p className="text-red-500 text-sm">
+            <p className="text-rose-500 text-sm">
               {lang === 'ar'
                 ? 'رابط المشاركة ده انتهى. اطلب من المريض يشارك سجل جديد.'
                 : 'This share link has expired. Ask the patient to share a new record.'}
@@ -162,7 +162,7 @@ export default function SharedMedicalRecord({ lang }: SharedMedicalRecordProps) 
 
   if (error || !data) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{t('medicalRecord.sharedRecord', lang)}</h1>
@@ -196,7 +196,7 @@ export default function SharedMedicalRecord({ lang }: SharedMedicalRecordProps) 
   // ─── Render (read-only) ─────────────────────────────────────────────────
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
       <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto">
@@ -260,7 +260,7 @@ export default function SharedMedicalRecord({ lang }: SharedMedicalRecordProps) 
                 {data.chronic_conditions.map((c, i) => (
                   <div
                     key={i}
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex items-center justify-between"
+                    className="bg-white rounded-lg px-3 py-2 flex items-center justify-between shadow-card"
                   >
                     <span className="text-sm text-gray-800">
                       {lang === 'ar' ? c.name_ar : c.name_en}
@@ -311,7 +311,7 @@ export default function SharedMedicalRecord({ lang }: SharedMedicalRecordProps) 
                 {data.surgeries.map((s, i) => (
                   <div
                     key={i}
-                    className="bg-white border border-gray-200 rounded-lg px-3 py-2 flex items-center justify-between"
+                    className="bg-white rounded-lg px-3 py-2 flex items-center justify-between shadow-card"
                   >
                     <span className="text-sm text-gray-800">
                       {lang === 'ar' ? s.name_ar : s.name_en}
@@ -344,7 +344,7 @@ export default function SharedMedicalRecord({ lang }: SharedMedicalRecordProps) 
                       {entries.map((e, i) => (
                         <div
                           key={i}
-                          className="bg-white border border-gray-200 rounded-lg px-3 py-2"
+                          className="bg-white rounded-lg px-3 py-2 shadow-card"
                         >
                           <span className="text-sm text-gray-800">
                             {lang === 'ar' ? e.condition_ar : e.condition_en}
@@ -381,7 +381,7 @@ function SummaryCard({
     teal: 'bg-teal-50 border-teal-200 text-teal-700',
     green: 'bg-green-50 border-green-200 text-green-700',
     yellow: 'bg-yellow-50 border-yellow-200 text-yellow-700',
-    red: 'bg-red-50 border-red-200 text-red-700',
+    red: 'bg-rose-50 border-rose-200 text-rose-700',
   };
 
   return (

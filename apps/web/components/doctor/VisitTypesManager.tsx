@@ -239,7 +239,7 @@ export default function VisitTypesManager({ lang }: { lang: Lang }) {
             type="button"
             disabled={busy}
             onClick={() => remove(v)}
-            className="px-3 py-1.5 border border-red-200 rounded-lg text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
+            className="px-3 py-1.5 border border-rose-200 rounded-lg text-xs text-rose-700 hover:bg-rose-50 disabled:opacity-50"
           >
             {t('remove')}
           </button>
@@ -260,7 +260,7 @@ export default function VisitTypesManager({ lang }: { lang: Lang }) {
         )}
       </div>
 
-      {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
+      {error && <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3">{error}</div>}
 
       {loading ? (
         <div className="space-y-3 animate-pulse">

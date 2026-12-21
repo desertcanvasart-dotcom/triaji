@@ -58,7 +58,7 @@ export default function FollowUpList({ followUps, lang, readOnly = false }: Foll
         key={item.id}
         className={`rounded-lg border p-3 ${
           isOverdue
-            ? 'border-red-200 bg-red-50'
+            ? 'border-rose-200 bg-rose-50'
             : isCompleted
               ? 'border-gray-200 bg-gray-50'
               : 'border-green-200 bg-green-50'
@@ -75,18 +75,18 @@ export default function FollowUpList({ followUps, lang, readOnly = false }: Foll
           <div className="shrink-0 flex flex-col items-end gap-1">
             {isOverdue && (
               <>
-                <span className="text-xs font-semibold text-red-600">
+                <span className="text-xs font-semibold text-rose-600">
                   {t('medicalRecord.overdueFollowUp', lang)}
                 </span>
                 {item.days_overdue != null && (
-                  <span className="text-xs text-red-500">
+                  <span className="text-xs text-rose-500">
                     {item.days_overdue} {t('followUp.daysOverdue', lang)}
                   </span>
                 )}
                 {!readOnly && (
                   <a
                     href={`/${lang}/chat`}
-                    className="text-xs bg-red-600 text-white px-2.5 py-1 rounded-lg font-medium hover:bg-red-700 transition-colors mt-1"
+                    className="text-xs bg-rose-600 text-white px-2.5 py-1 rounded-lg font-medium hover:bg-rose-700 transition-colors mt-1"
                   >
                     {t('medicalRecord.bookNow', lang)}
                   </a>

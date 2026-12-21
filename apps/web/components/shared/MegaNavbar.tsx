@@ -140,7 +140,7 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 function MenuItemLink({ item }: { item: MenuItem }) {
-  const badgeCls = item.badgeColor === 'red' ? 'bg-red-100 text-red-600' : 'bg-teal-100 text-teal-600';
+  const badgeCls = item.badgeColor === 'red' ? 'bg-rose-100 text-rose-600' : 'bg-teal-100 text-teal-600';
   return (
     <Link href={item.href} className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-gray-50 transition-colors group">
       <span className="text-xl mt-0.5 shrink-0">{item.icon}</span>

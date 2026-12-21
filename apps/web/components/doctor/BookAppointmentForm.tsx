@@ -168,10 +168,10 @@ export default function BookAppointmentForm({
         <p className="text-xs text-gray-500 mt-0.5">{t('hint')}</p>
       </div>
 
-      {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
+      {error && <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3">{error}</div>}
 
       {loadError ? (
-        <p className="text-sm text-red-700">{t('loadFailed')}</p>
+        <p className="text-sm text-rose-700">{t('loadFailed')}</p>
       ) : slots === null ? (
         <p className="text-sm text-gray-500">{t('loading')}</p>
       ) : slots.length === 0 ? (

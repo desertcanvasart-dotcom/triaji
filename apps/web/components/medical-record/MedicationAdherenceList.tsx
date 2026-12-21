@@ -23,7 +23,7 @@ interface MedicationAdherenceListProps {
 const STATUS_STYLES: Record<string, string> = {
   dispensed: 'bg-green-100 text-green-700',
   sent_to_pharmacy: 'bg-yellow-100 text-yellow-700',
-  not_dispensed: 'bg-red-100 text-red-700',
+  not_dispensed: 'bg-rose-100 text-rose-700',
 };
 
 export default function MedicationAdherenceList({
@@ -81,7 +81,7 @@ export default function MedicationAdherenceList({
         {medications.map((med) => (
           <div
             key={med.id}
-            className="bg-white border border-gray-200 rounded-lg p-3 flex items-center justify-between gap-3"
+            className="bg-white rounded-lg p-3 flex items-center justify-between gap-3 shadow-card"
           >
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">

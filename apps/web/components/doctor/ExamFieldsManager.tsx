@@ -154,7 +154,7 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
           <p className="font-semibold text-gray-900">
             {f.label}
             {f.unit && <span className="text-xs text-gray-500 font-normal"> ({f.unit})</span>}
-            {f.is_required && <span className="text-red-600"> *</span>}
+            {f.is_required && <span className="text-rose-600"> *</span>}
           </p>
           <p className="text-xs text-gray-500 mt-0.5">
             {typeLabel(f.field_type)}
@@ -199,7 +199,7 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
             type="button"
             disabled={busy}
             onClick={() => remove(f)}
-            className="px-3 py-1.5 border border-red-200 rounded-lg text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
+            className="px-3 py-1.5 border border-rose-200 rounded-lg text-xs text-rose-700 hover:bg-rose-50 disabled:opacity-50"
           >
             {t('remove')}
           </button>
@@ -215,7 +215,7 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
         <p className="text-white/85 mt-2 text-sm leading-relaxed">{t('subtitle')}</p>
       </div>
 
-      {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
+      {error && <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3">{error}</div>}
       {notice && <div className="bg-amber-50 text-amber-800 text-sm rounded-lg p-3">{notice}</div>}
 
       {loading ? (

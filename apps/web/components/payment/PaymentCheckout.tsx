@@ -270,11 +270,11 @@ export default function PaymentCheckout({ reference, lang }: Props) {
     return (
       <div
         dir={dir}
-        className="min-h-screen bg-gray-50 flex items-center justify-center"
+        className="min-h-screen flex items-center justify-center bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]"
         style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-4 border-teal-500 border-t-transparent rounded-full animate-spin" />
           <p className="text-gray-600 text-base">{t('payment.processing', lang)}</p>
         </div>
       </div>
@@ -287,7 +287,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
     return (
       <div
         dir={dir}
-        className="min-h-screen bg-gray-50 flex items-center justify-center px-4"
+        className="min-h-screen flex items-center justify-center px-4 bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]"
         style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="bg-white rounded-2xl shadow-card p-6 w-full max-w-md text-center">
@@ -300,7 +300,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
           <p className="text-gray-600 mb-6 text-base">{t('payment.slotReleased', lang)}</p>
           <a
             href={`/${lang}`}
-            className="block w-full bg-blue-600 text-white font-semibold rounded-xl py-3 text-center min-h-[44px] flex items-center justify-center"
+            className="block w-full bg-teal-600 text-white font-semibold rounded-xl py-3 text-center min-h-[44px] flex items-center justify-center"
           >
             {t('payment.bookAgain', lang)}
           </a>
@@ -314,7 +314,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
   return (
     <div
       dir={dir}
-      className="min-h-screen bg-gray-50"
+      className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]"
       style={{
         paddingTop: 'env(safe-area-inset-top)',
         paddingBottom: 'env(safe-area-inset-bottom)',
@@ -345,24 +345,24 @@ export default function PaymentCheckout({ reference, lang }: Props) {
         {/* Processing overlay */}
         {state === 'processing' && (
           <div className="bg-white rounded-2xl shadow-card p-8 text-center">
-            <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+            <div className="w-12 h-12 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-gray-700 text-base font-medium">{t('payment.processing', lang)}</p>
           </div>
         )}
 
         {/* Error message */}
         {state === 'failed' && (
-          <div className="bg-red-50 border border-red-200 rounded-2xl p-5 text-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl p-5 text-center">
+            <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </div>
-            <h3 className="text-lg font-bold text-red-800 mb-2">{t('payment.payFailed', lang)}</h3>
-            <p className="text-red-600 mb-4 text-base">{error || t('payment.errorOccurred', lang)}</p>
+            <h3 className="text-lg font-bold text-rose-800 mb-2">{t('payment.payFailed', lang)}</h3>
+            <p className="text-rose-600 mb-4 text-base">{error || t('payment.errorOccurred', lang)}</p>
             <button
               onClick={() => { setState('ready'); setError(''); setSelectedMethod(null); }}
-              className="w-full bg-red-600 text-white font-semibold rounded-xl py-3 min-h-[44px]"
+              className="w-full bg-rose-600 text-white font-semibold rounded-xl py-3 min-h-[44px]"
             >
               {t('payment.tryAgain', lang)}
             </button>
@@ -379,9 +379,9 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             {/* Card / Paymob */}
             <button
               onClick={() => handleSelectMethod('paymob')}
-              className="w-full bg-white rounded-2xl shadow-card p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors hover:border-blue-300"
+              className="w-full bg-white rounded-2xl shadow-card p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors hover:border-teal-300"
             >
-              <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 bg-teal-50 rounded-xl flex items-center justify-center shrink-0">
                 <span className="text-2xl">💳</span>
               </div>
               <div className={`flex-1 ${isAr ? 'text-right' : 'text-left'}`}>
@@ -421,9 +421,9 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             {/* Vodafone Cash */}
             <button
               onClick={() => handleSelectMethod('vodafone_cash')}
-              className="w-full bg-white rounded-2xl shadow-card p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors hover:border-red-300"
+              className="w-full bg-white rounded-2xl shadow-card p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors hover:border-rose-300"
             >
-              <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 bg-rose-50 rounded-xl flex items-center justify-center shrink-0">
                 <span className="text-2xl">🔴</span>
               </div>
               <div className={`flex-1 ${isAr ? 'text-right' : 'text-left'}`}>
@@ -444,7 +444,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             {/* Back button */}
             <button
               onClick={() => { setSelectedMethod(null); setState('ready'); }}
-              className={`flex items-center gap-2 text-blue-600 font-medium min-h-[44px] ${isAr ? 'flex-row-reverse' : ''}`}
+              className={`flex items-center gap-2 text-teal-700 font-medium min-h-[44px] ${isAr ? 'flex-row-reverse' : ''}`}
             >
               <svg className={`w-5 h-5 ${isAr ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -505,7 +505,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             {/* Back button */}
             <button
               onClick={() => { setSelectedMethod(null); setState('ready'); }}
-              className={`flex items-center gap-2 text-blue-600 font-medium min-h-[44px] ${isAr ? 'flex-row-reverse' : ''}`}
+              className={`flex items-center gap-2 text-teal-700 font-medium min-h-[44px] ${isAr ? 'flex-row-reverse' : ''}`}
             >
               <svg className={`w-5 h-5 ${isAr ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -514,7 +514,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             </button>
 
             <div className="bg-white rounded-2xl shadow-card p-5 text-center">
-              <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-teal-50 rounded-full flex items-center justify-center mx-auto mb-4">
                 <span className="text-3xl">💳</span>
               </div>
               <p className="text-gray-700 text-base mb-6">
@@ -524,7 +524,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
               </p>
               <button
                 onClick={handlePaymobRedirect}
-                className="w-full bg-blue-600 text-white font-semibold rounded-xl py-3.5 text-base min-h-[48px] active:bg-blue-700 transition-colors"
+                className="w-full bg-teal-600 text-white font-semibold rounded-xl py-3.5 text-base min-h-[48px] active:bg-teal-700 transition-colors"
               >
                 {t('payment.payNow', lang)}
               </button>
@@ -538,7 +538,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             {/* Back button */}
             <button
               onClick={() => { setSelectedMethod(null); setState('ready'); }}
-              className={`flex items-center gap-2 text-blue-600 font-medium min-h-[44px] ${isAr ? 'flex-row-reverse' : ''}`}
+              className={`flex items-center gap-2 text-teal-700 font-medium min-h-[44px] ${isAr ? 'flex-row-reverse' : ''}`}
             >
               <svg className={`w-5 h-5 ${isAr ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -557,7 +557,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
                 value={vfPhone}
                 onChange={(e) => setVfPhone(e.target.value.replace(/\D/g, ''))}
                 maxLength={11}
-                className="w-full border border-gray-300 rounded-xl px-4 py-3 text-lg text-center font-mono min-h-[48px] focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                className="w-full border border-gray-300 rounded-xl px-4 py-3 text-lg text-center font-mono min-h-[48px] focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent"
               />
               <p className="text-sm text-gray-500 mt-2">
                 {t('payment.vfPhonePrompt', lang)}
@@ -566,7 +566,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
               <button
                 onClick={handleVodafoneSubmit}
                 disabled={vfPhone.length < 11}
-                className="w-full mt-4 bg-red-600 text-white font-semibold rounded-xl py-3.5 text-base min-h-[48px] active:bg-red-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+                className="w-full mt-4 bg-rose-600 text-white font-semibold rounded-xl py-3.5 text-base min-h-[48px] active:bg-rose-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
               >
                 {t('payment.confirmPay', lang)}
               </button>
@@ -577,8 +577,8 @@ export default function PaymentCheckout({ reference, lang }: Props) {
         {/* Vodafone Cash waiting */}
         {selectedMethod === 'vodafone_cash' && state === 'processing' && (
           <div className="bg-white rounded-2xl shadow-card p-8 text-center">
-            <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
-              <div className="w-8 h-8 border-4 border-red-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-8 h-8 border-4 border-rose-500 border-t-transparent rounded-full animate-spin" />
             </div>
             <p className="text-gray-700 text-base font-medium mb-2">
               {t('payment.vfWaiting', lang)}

@@ -139,7 +139,7 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
 
   if (state === 'error') {
     return (
-      <div className="text-xs text-red-500 bg-red-50 px-3 py-1.5 rounded-lg">
+      <div className="text-xs text-rose-500 bg-rose-50 px-3 py-1.5 rounded-lg">
         {errorMessage}
       </div>
     );
@@ -157,8 +157,8 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
   if (state === 'recording') {
     return (
       <div className="flex items-center gap-2">
-        <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse" />
-        <span className="text-sm text-red-600 font-medium ltr-nums">
+        <div className="w-3 h-3 bg-rose-500 rounded-full animate-pulse" />
+        <span className="text-sm text-rose-600 font-medium ltr-nums">
           {formatDuration(duration)}
         </span>
         <span className="text-xs text-gray-500">جارٍ التسجيل...</span>
@@ -172,7 +172,7 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
         <button
           type="button"
           onClick={cancelRecording}
-          className="text-gray-400 hover:text-red-500 transition-colors text-sm"
+          className="text-gray-400 hover:text-rose-500 transition-colors text-sm"
         >
           إلغاء
         </button>

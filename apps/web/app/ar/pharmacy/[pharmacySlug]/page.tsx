@@ -46,7 +46,7 @@ export default async function PharmacyProfilePage({ params }: Props) {
 
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="rtl">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="rtl">
       {/* Header */}
       <header className="bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 text-white py-8 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto text-center">

@@ -292,7 +292,7 @@ export default function QuickIntakePage() {
 
           {/* Error */}
           {error && (
-            <div className="bg-red-50 text-red-700 rounded-xl p-3 text-sm">{error}</div>
+            <div className="bg-rose-50 text-rose-700 rounded-xl p-3 text-sm">{error}</div>
           )}
 
           {/* Step 3: Submit */}

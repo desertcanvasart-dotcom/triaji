@@ -442,7 +442,7 @@ export default function AddChildForm({ lang }: AddChildFormProps) {
             </div>
 
             {error && (
-              <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              <div className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
                 {error}
               </div>
             )}

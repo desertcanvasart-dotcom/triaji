@@ -7,7 +7,7 @@ import DocsSearch from './DocsSearch';
 
 export default function DocsLanding() {
   return (
-    <div dir="rtl" className="min-h-screen bg-[#FAFAF8]">
+    <div dir="rtl" className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
       <SiteNavbar lang="ar" />
 
       {/* Hero + search */}
@@ -91,7 +91,7 @@ export default function DocsLanding() {
         <div className="mx-auto max-w-6xl">
           <h2 className="text-center text-3xl font-bold text-gray-900">مين بيستخدم إيه؟</h2>
           <p className="mb-8 mt-2 text-center text-gray-500">نظرة سريعة على كل دور: بيدخل منين وبيعمل إيه</p>
-          <div className="overflow-x-auto rounded-2xl border border-gray-200 bg-white">
+          <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
             <table className="w-full min-w-[640px] border-collapse text-sm">
               <thead>
                 <tr className="bg-teal-50 text-teal-800">

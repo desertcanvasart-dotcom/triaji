@@ -25,7 +25,7 @@ export default function ArabicHealthAssistantPage() {
   const [key, setKey] = useState(0);
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50" dir="rtl">
+    <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="rtl">
       {/* Header */}
       <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-4xl mx-auto flex items-center justify-between">

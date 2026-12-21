@@ -164,7 +164,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
 
   if (isLoading) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold font-cairo">{s('pageTitle')}</h1>
@@ -181,7 +181,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
 
   if (error || !data) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold font-cairo">{s('pageTitle')}</h1>
@@ -211,7 +211,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
   // ─── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
       <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto">
@@ -251,7 +251,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
           <AllergiesBanner allergies={data.allergies} lang={lang} />
 
           {/* 2. Growth summary */}
-          <section className="bg-white rounded-xl border border-gray-200 p-4">
+          <section className="bg-white rounded-2xl p-4 shadow-card">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-bold text-gray-900 font-cairo">{s('growthTitle')}</h3>
               <button
@@ -290,7 +290,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
           </section>
 
           {/* 3. Vaccination progress */}
-          <section className="bg-white rounded-xl border border-gray-200 p-4">
+          <section className="bg-white rounded-2xl p-4 shadow-card">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-bold text-gray-900 font-cairo">{s('vaccinationsTitle')}</h3>
               <button
@@ -334,7 +334,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
           </section>
 
           {/* 4. Milestone status */}
-          <section className="bg-white rounded-xl border border-gray-200 p-4">
+          <section className="bg-white rounded-2xl p-4 shadow-card">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-base font-bold text-gray-900 font-cairo">{s('milestonesTitle')}</h3>
               <button
@@ -361,7 +361,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
           </section>
 
           {/* 5. School health */}
-          <section className="bg-white rounded-xl border border-gray-200 p-4">
+          <section className="bg-white rounded-2xl p-4 shadow-card">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <span>🏫</span>
@@ -396,7 +396,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
                         ? 'bg-green-100 text-green-700'
                         : data.school_health.fit_for_school && data.school_health.has_restrictions
                           ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-red-100 text-red-700'
+                          : 'bg-rose-100 text-rose-700'
                     }`}
                   >
                     {data.school_health.fit_for_school
@@ -432,7 +432,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
                 {data.recent_visits.map((visit, i) => (
                   <div
                     key={i}
-                    className="bg-white border border-gray-200 rounded-lg px-4 py-3"
+                    className="bg-white rounded-lg px-4 py-3 shadow-card"
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-sm font-medium text-gray-800 font-cairo">

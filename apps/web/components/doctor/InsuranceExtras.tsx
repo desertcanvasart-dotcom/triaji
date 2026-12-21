@@ -221,7 +221,7 @@ export function RangePicker({ lang, onChange, initial = 'thisMonth' }: { lang: L
 }
 
 export function Tile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'good' | 'warn' | 'bad' }) {
-  const color = tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-navy';
+  const color = tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-rose-600' : 'text-navy';
   return (
     <div className="bg-white rounded-2xl p-4 shadow-card">
       <p className="text-xs text-gray-500">{label}</p>
@@ -249,7 +249,7 @@ export function Modal({ title, error, saving, onSave, onClose, saveLabel, lang, 
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-lg font-bold text-navy">{title}</h2>
-        {error && <div className="rounded-lg bg-red-50 text-red-700 text-sm px-3 py-2">{error}</div>}
+        {error && <div className="rounded-lg bg-rose-50 text-rose-700 text-sm px-3 py-2">{error}</div>}
         {children}
         <div className="flex gap-2 pt-2">
           <button type="button" onClick={onSave} disabled={saving} className={`flex-1 ${primaryCls}`}>
@@ -265,7 +265,7 @@ export function Modal({ title, error, saving, onSave, onClose, saveLabel, lang, 
 }
 
 const Notice = ({ children, tone = 'warn' }: { children: React.ReactNode; tone?: 'warn' | 'bad' }) => (
-  <div className={`mt-5 rounded-lg border text-sm px-4 py-3 ${tone === 'bad' ? 'bg-red-50 border-red-200 text-red-700' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>{children}</div>
+  <div className={`mt-5 rounded-lg border text-sm px-4 py-3 ${tone === 'bad' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>{children}</div>
 );
 export { Notice };
 
@@ -383,7 +383,7 @@ export function InsuranceCollections({ lang, insurers, onChanged }: { lang: Lang
                           )}
                         </td>
                         <td className="px-4 py-2 whitespace-nowrap text-end">
-                          <button type="button" onClick={() => remove(p.id)} className="text-xs font-medium text-red-600 hover:text-red-700">
+                          <button type="button" onClick={() => remove(p.id)} className="text-xs font-medium text-rose-600 hover:text-rose-700">
                             {t('remove')}
                           </button>
                         </td>
@@ -564,7 +564,7 @@ function PaymentDialog({ lang, insurers, onClose, onDone }: { lang: Lang; insure
             </ul>
           )}
           <div className="flex flex-wrap justify-between gap-2 px-3 py-2 border-t border-gray-100 text-xs">
-            <span className={over ? 'text-red-600 font-semibold' : 'text-gray-600'}>
+            <span className={over ? 'text-rose-600 font-semibold' : 'text-gray-600'}>
               {t('cAllocated')}: {money(allocated)}
             </span>
             <span className="text-gray-600">
@@ -702,7 +702,7 @@ export function InsuranceReport({ lang }: { lang: Lang }) {
                         <td className={`${td} text-gray-600`}>{count(r.claims)}</td>
                         <td className={`${td} text-gray-900`}>{amt(r.claimed_egp)}</td>
                         <td className={`${td} text-teal-600 font-medium`}>{amt(r.collected_egp)}</td>
-                        <td className={`${td} ${r.rejected_egp > 0 ? 'text-red-600' : 'text-gray-400'}`}>{amt(r.rejected_egp)}</td>
+                        <td className={`${td} ${r.rejected_egp > 0 ? 'text-rose-600' : 'text-gray-400'}`}>{amt(r.rejected_egp)}</td>
                         <td className={`${td} ${r.outstanding_egp > 0 ? 'text-amber-600 font-medium' : 'text-gray-400'}`}>{amt(r.outstanding_egp)}</td>
                         <td className={`${td} text-gray-600`}>{pct(r.collection_rate)}</td>
                         <td className={`${td} text-gray-600`}>{r.avg_days_to_pay != null ? `${count(r.avg_days_to_pay)} ${t('rDaysUnit')}` : '—'}</td>
@@ -753,11 +753,11 @@ export function InsuranceReport({ lang }: { lang: Lang }) {
                         <tr key={r.insurer_id ?? 'none'}>
                           <td className="px-2.5 py-2 text-gray-900">{name(r)}</td>
                           {AGING.map((a) => (
-                            <td key={a.key} className={`${td} ${r.aging[a.key] > 0 ? (a.key === 'd90_plus' ? 'text-red-600 font-medium' : 'text-gray-900') : 'text-gray-300'}`}>
+                            <td key={a.key} className={`${td} ${r.aging[a.key] > 0 ? (a.key === 'd90_plus' ? 'text-rose-600 font-medium' : 'text-gray-900') : 'text-gray-300'}`}>
                               {amt(r.aging[a.key])}
                             </td>
                           ))}
-                          <td className={`${td} ${r.overdue_egp > 0 ? 'text-red-600 font-semibold' : 'text-gray-300'}`}>{amt(r.overdue_egp)}</td>
+                          <td className={`${td} ${r.overdue_egp > 0 ? 'text-rose-600 font-semibold' : 'text-gray-300'}`}>{amt(r.overdue_egp)}</td>
                           <td className={`${td} font-semibold text-gray-900`}>{amt(Math.round(total * 100) / 100)}</td>
                         </tr>
                       );
@@ -952,7 +952,7 @@ export function InsuranceInsurers({ lang, onChanged }: { lang: Lang; onChanged: 
                       >
                         {t('change')}
                       </button>
-                      <button type="button" onClick={() => remove(i.id)} className="ms-3 text-xs font-medium text-red-600 hover:text-red-700">
+                      <button type="button" onClick={() => remove(i.id)} className="ms-3 text-xs font-medium text-rose-600 hover:text-rose-700">
                         {t('remove')}
                       </button>
                     </td>

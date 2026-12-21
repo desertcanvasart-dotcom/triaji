@@ -177,7 +177,7 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
   const headerLink = 'bg-white/20 text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-white/30 transition-colors';
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-3 flex-wrap">
           <h1 className="text-xl font-bold">{t('title')}</h1>
@@ -212,7 +212,7 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
           </div>
         ) : doctor ? (
           <form onSubmit={book} className="space-y-4">
-            <div className="bg-white rounded-xl border border-gray-200 p-4 flex items-start justify-between gap-3">
+            <div className="bg-white rounded-2xl p-4 flex items-start justify-between gap-3 shadow-card">
               <div>
                 <p className="font-bold text-gray-900"><bdi>{doctorName(doctor)}</bdi></p>
                 <p className="text-sm text-gray-600">
@@ -227,7 +227,7 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
               </button>
             </div>
 
-            <div className="bg-white rounded-xl border border-gray-200 p-4">
+            <div className="bg-white rounded-2xl p-4 shadow-card">
               <h2 className="text-sm font-semibold text-gray-900 mb-3">{t('choose')}</h2>
               {slots === null ? (
                 <p className="text-sm text-gray-500">{t('loading')}</p>
@@ -273,7 +273,7 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
               </label>
             )}
 
-            {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
+            {error && <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3">{error}</div>}
 
             <button
               type="submit"
@@ -294,11 +294,11 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
               aria-label={t('search')}
               className="w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-900 bg-white"
             />
-            {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
+            {error && <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3">{error}</div>}
             {doctors === null ? (
               <p className="text-sm text-gray-500">{t('loading')}</p>
             ) : visible.length === 0 ? (
-              <div className="bg-white rounded-xl border border-gray-200 p-6 text-center text-sm text-gray-500">
+              <div className="bg-white rounded-2xl p-6 text-center text-sm text-gray-500 shadow-card">
                 {doctors.length === 0 ? t('empty') : t('noMatch')}
               </div>
             ) : (

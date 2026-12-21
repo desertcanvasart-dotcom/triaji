@@ -520,7 +520,7 @@ export default function ConsultationPage() {
   if (error && !data) {
     return (
       <div className="p-8 max-w-4xl mx-auto">
-        <div className="bg-red-50 text-red-700 rounded-xl p-4 text-center">{error}</div>
+        <div className="bg-rose-50 text-rose-700 rounded-xl p-4 text-center">{error}</div>
         <Link
           href="/ar/doctor/dashboard"
           className="block mt-4 text-teal-600 hover:text-teal-700 text-sm font-medium text-center"
@@ -627,7 +627,7 @@ export default function ConsultationPage() {
 
       {/* Error banner */}
       {error && (
-        <div className="bg-red-50 text-red-700 rounded-xl p-3 text-sm">{error}</div>
+        <div className="bg-rose-50 text-rose-700 rounded-xl p-3 text-sm">{error}</div>
       )}
 
       {/* ═══════════ TAB: Summary ═══════════ */}
@@ -938,7 +938,7 @@ export default function ConsultationPage() {
             </div>
           )}
           {docError && (
-            <div className="bg-red-50 text-red-700 rounded-xl p-3 text-sm">
+            <div className="bg-rose-50 text-rose-700 rounded-xl p-3 text-sm">
               {docError}
             </div>
           )}

@@ -73,7 +73,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
 
   if (isLoading) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto flex items-center gap-3">
             <span className="text-2xl">🏫</span>
@@ -91,7 +91,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
 
   if (error) {
     return (
-      <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+      <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
         <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto flex items-center gap-3">
             <span className="text-2xl">🏫</span>
@@ -129,7 +129,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700 font-cairo">
+      <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-medium text-rose-700 font-cairo">
         {t('paediatric.notFit', lang)}
       </span>
     );
@@ -138,7 +138,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
   // ─── Render ─────────────────────────────────────────────────────────────
 
   return (
-    <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className="min-h-screen flex flex-col bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
       <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
@@ -167,7 +167,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
             records.map((record) => (
               <div
                 key={record.id}
-                className="bg-white rounded-xl border border-gray-200 overflow-hidden"
+                className="bg-white rounded-2xl overflow-hidden shadow-card"
               >
                 {/* Card header */}
                 <div className="px-4 py-3 bg-gray-50 border-b border-gray-200 flex items-center justify-between">

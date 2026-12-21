@@ -376,7 +376,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
               checked={fitnessStatus === 'not_fit'}
               onChange={() => setFitnessStatus('not_fit')}
             />
-            <span className="text-sm font-cairo font-medium text-red-700">
+            <span className="text-sm font-cairo font-medium text-rose-700">
               {t('paediatric.notFit', lang)}
             </span>
           </label>
@@ -402,7 +402,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
         </div>
       )}
       {error && (
-        <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-cairo">
+        <div className="rounded-lg bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-700 font-cairo">
           {error}
         </div>
       )}

@@ -168,7 +168,7 @@ export default function LabSelfBookPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center" dir="rtl">
+      <div className="min-h-screen flex items-center justify-center bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="rtl">
         <div className="text-center">
           <div className="w-8 h-8 border-2 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-gray-500 mt-3">جاري التحميل...</p>
@@ -179,9 +179,9 @@ export default function LabSelfBookPage() {
 
   if (error && !labInfo) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center" dir="rtl">
+      <div className="min-h-screen flex items-center justify-center bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="rtl">
         <div className="text-center">
-          <p className="text-red-600 text-lg">{error}</p>
+          <p className="text-rose-600 text-lg">{error}</p>
           <button
             onClick={() => router.back()}
             className="mt-4 text-teal-600 hover:underline"
@@ -194,7 +194,7 @@ export default function LabSelfBookPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="rtl">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="rtl">
       {/* Header */}
       <header className="bg-brand-deep text-white py-6 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto">
@@ -271,7 +271,7 @@ export default function LabSelfBookPage() {
                       تم اختيار {selectedServiceIds.size} تحاليل — الإجمالي: <strong>{totalPrice} ج.م</strong>
                     </p>
                     {hasFasting && (
-                      <p className="text-xs text-red-600 mt-1">
+                      <p className="text-xs text-rose-600 mt-1">
                         ⚠️ بعض التحاليل تتطلب صيام (8-12 ساعة)
                       </p>
                     )}
@@ -464,14 +464,14 @@ export default function LabSelfBookPage() {
                 </p>
               )}
               {hasFasting && (
-                <p className="text-xs text-red-600 font-medium">
+                <p className="text-xs text-rose-600 font-medium">
                   ⚠️ يرجى الصيام 8-12 ساعة قبل التحاليل
                 </p>
               )}
             </div>
 
             {error && (
-              <div className="bg-red-50 text-red-700 text-sm p-3 rounded-xl">{error}</div>
+              <div className="bg-rose-50 text-rose-700 text-sm p-3 rounded-xl">{error}</div>
             )}
 
             <div className="flex gap-3">

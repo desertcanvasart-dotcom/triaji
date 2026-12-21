@@ -90,7 +90,7 @@ export default async function DoctorResultsPage({ params }: Props) {
   const abnormalValues = labValues.filter((lv) => lv.is_abnormal);
 
   return (
-    <div className="min-h-screen bg-gray-50" dir="ltr">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="ltr">
       {/* Header */}
       <header className="bg-brand-deep text-white py-6 px-4 shadow-raised">
         <div className="max-w-4xl mx-auto">

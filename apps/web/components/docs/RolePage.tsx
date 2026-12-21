@@ -19,7 +19,7 @@ export default function RolePage({ role }: { role: RoleDoc }) {
   ];
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#FAFAF8]">
+    <div dir="rtl" className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
       <SiteNavbar lang="ar" />
 
       {/* Hero */}
@@ -85,7 +85,7 @@ export default function RolePage({ role }: { role: RoleDoc }) {
 
         <main className="min-w-0 space-y-8">
           {/* Quick start */}
-          <section id="quick-start" className="scroll-mt-24 rounded-3xl border border-gray-200 bg-white p-6 md:p-8">
+          <section id="quick-start" className="scroll-mt-24 rounded-3xl bg-white p-6 md:p-8 shadow-card">
             <h2 className="mb-1 text-2xl font-bold text-gray-900"><span className="me-2" aria-hidden="true">🚀</span>ابدأ في 5 دقايق</h2>
             <p className="mb-5 text-gray-500">الخطوات دي كفاية عشان تبدأ شغل. التفاصيل كلها تحت.</p>
             <ol className="space-y-3">
@@ -110,7 +110,7 @@ export default function RolePage({ role }: { role: RoleDoc }) {
           </section>
 
           {role.sections.map((s) => (
-            <section key={s.id} id={s.id} className="scroll-mt-24 rounded-3xl border border-gray-200 bg-white p-6 md:p-8">
+            <section key={s.id} id={s.id} className="scroll-mt-24 rounded-3xl bg-white p-6 md:p-8 shadow-card">
               <h2 className="text-2xl font-bold leading-snug text-gray-900">
                 <span className="me-2" aria-hidden="true">{s.icon}</span>{s.title}
               </h2>
@@ -122,7 +122,7 @@ export default function RolePage({ role }: { role: RoleDoc }) {
           ))}
 
           {/* FAQ */}
-          <section id="faq" className="scroll-mt-24 rounded-3xl border border-gray-200 bg-white p-6 md:p-8">
+          <section id="faq" className="scroll-mt-24 rounded-3xl bg-white p-6 md:p-8 shadow-card">
             <h2 className="mb-5 text-2xl font-bold text-gray-900"><span className="me-2" aria-hidden="true">❓</span>أسئلة شائعة</h2>
             <div className="divide-y divide-gray-100">
               {role.faq.map((f, i) => (

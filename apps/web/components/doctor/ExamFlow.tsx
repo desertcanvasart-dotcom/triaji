@@ -427,7 +427,7 @@ export function ExamBillingCard({
         <p className="text-sm text-gray-500 mt-1">{t.hint}</p>
       </div>
 
-      {error && <div className="bg-red-50 text-red-700 rounded-xl p-3 text-sm">{error}</div>}
+      {error && <div className="bg-rose-50 text-rose-700 rounded-xl p-3 text-sm">{error}</div>}
 
       {/* What has been billed already */}
       {invoices.map((inv) => {
@@ -521,7 +521,7 @@ export function ExamBillingCard({
                   <button
                     type="button"
                     onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))}
-                    className="text-red-500 hover:text-red-700 text-xs"
+                    className="text-rose-500 hover:text-rose-700 text-xs"
                     aria-label={t.remove}
                   >
                     ✕
@@ -641,7 +641,7 @@ export function ExamBillingCard({
                     <span>{i.name}</span>
                     <span className="flex items-center gap-3">
                       <span dir="ltr">{money(i.price_egp)}</span>
-                      <button type="button" onClick={() => removeFromList(i.id)} className="text-red-500 hover:text-red-700 text-xs">
+                      <button type="button" onClick={() => removeFromList(i.id)} className="text-rose-500 hover:text-rose-700 text-xs">
                         {t.remove}
                       </button>
                     </span>

@@ -323,7 +323,7 @@ export default function OnboardingClient({ lang }: OnboardingClientProps) {
   /* ── Loading state ── */
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center" dir="rtl">
+      <div className="min-h-screen flex items-center justify-center bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="rtl">
         <div className="flex flex-col items-center gap-4">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-teal-700" />
           <p className="text-sm text-gray-500">جاري تحميل البيانات...</p>
@@ -335,10 +335,10 @@ export default function OnboardingClient({ lang }: OnboardingClientProps) {
   /* ── Error state (load error only) ── */
   if (!catalogs) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center" dir="rtl">
+      <div className="min-h-screen flex items-center justify-center bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]" dir="rtl">
         <div className="flex flex-col items-center gap-4 text-center px-6">
           <div className="text-4xl">⚠️</div>
-          <p className="text-sm text-red-600">{error ?? 'فشل تحميل البيانات'}</p>
+          <p className="text-sm text-rose-600">{error ?? 'فشل تحميل البيانات'}</p>
           <button
             type="button"
             onClick={() => window.location.reload()}
@@ -355,7 +355,7 @@ export default function OnboardingClient({ lang }: OnboardingClientProps) {
   const displayStep = step + 1;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.16),transparent_55%)]">
       <div className="max-w-2xl mx-auto px-4 pt-6 pb-24">
         {/* Progress bar */}
         <StepProgress
@@ -366,7 +366,7 @@ export default function OnboardingClient({ lang }: OnboardingClientProps) {
 
         {/* Error banner */}
         {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" dir="rtl">
+          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" dir="rtl">
             {error}
           </div>
         )}

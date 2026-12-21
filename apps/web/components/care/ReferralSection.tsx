@@ -44,7 +44,7 @@ const STATUS_CONFIG: Record<string, { ar: string; en: string; className: string 
   pending: { ar: 'معلق', en: 'Pending', className: 'bg-amber-100 text-amber-700' },
   accepted: { ar: 'مقبول', en: 'Accepted', className: 'bg-green-100 text-green-700' },
   completed: { ar: 'مكتمل', en: 'Completed', className: 'bg-blue-100 text-blue-700' },
-  declined: { ar: 'مرفوض', en: 'Declined', className: 'bg-red-100 text-red-700' },
+  declined: { ar: 'مرفوض', en: 'Declined', className: 'bg-rose-100 text-rose-700' },
 };
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -53,7 +53,7 @@ export default function ReferralSection({ referrals, lang }: ReferralSectionProp
   const isRTL = lang === 'ar';
 
   return (
-    <section className="bg-white rounded-xl border border-gray-200 p-5">
+    <section className="bg-white rounded-2xl p-5 shadow-card">
       <h3 className="font-bold text-navy mb-4 flex items-center gap-2">
         <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}

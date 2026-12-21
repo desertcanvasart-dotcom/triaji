@@ -219,7 +219,7 @@ export default function GrowthDashboard({ childId, lang }: GrowthDashboardProps)
       </div>
 
       {/* Chart */}
-      <div className="rounded-xl border border-gray-200 bg-white p-4">
+      <div className="rounded-2xl bg-white p-4 shadow-card">
         <GrowthChart
           patientId={childId}
           sex={sex}
@@ -240,7 +240,7 @@ export default function GrowthDashboard({ childId, lang }: GrowthDashboardProps)
           {t('paediatric.addMeasurement', lang)}
         </button>
       ) : (
-        <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4 space-y-4">
+        <div className="mt-4 rounded-2xl bg-white p-4 space-y-4 shadow-card">
           <h3 className="font-semibold text-gray-900">
             {t('paediatric.addMeasurement', lang)}
           </h3>
@@ -302,7 +302,7 @@ export default function GrowthDashboard({ childId, lang }: GrowthDashboardProps)
           </div>
 
           {error && (
-            <div className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{error}</div>
+            <div className="rounded-lg bg-rose-50 p-2 text-sm text-rose-700">{error}</div>
           )}
 
           <div className="flex gap-3">
