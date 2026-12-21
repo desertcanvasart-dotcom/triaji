@@ -157,8 +157,10 @@ export default function DoctorExpenses({ lang }: { lang: Lang }) {
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="max-w-5xl mx-auto p-4 sm:p-6 font-cairo">
-      <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
-      <p className="mt-1 text-sm text-gray-500">{t('subtitle')}</p>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-coral-700 via-coral-600 to-coral-400 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-[''] mb-2">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>💸</span>{t('title')}</h1>
+        <p className="mt-1 text-sm text-white/85">{t('subtitle')}</p>
+      </div>
 
       <div className="mt-5 flex gap-1 border-b border-gray-200 overflow-x-auto" role="tablist">
         {tabs.map(([key, label]) => (
@@ -448,7 +450,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
             <p className="mt-6 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100 py-10">{t('empty')}</p>
           ) : (
             <div className="print-stack mt-6 grid grid-cols-1 gap-4 items-start">
-              <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+              <section className="bg-white rounded-2xl overflow-hidden shadow-card">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-gray-50 text-gray-500 text-xs">
@@ -518,7 +520,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
                 </div>
               </section>
 
-              <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+              <section className="bg-white rounded-2xl overflow-hidden shadow-card">
                 <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('byCategory')}</h2>
                 <ul className="divide-y divide-gray-50 text-sm">
                   {data.by_category.map((c) => (
@@ -527,8 +529,8 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
                         <span className="text-gray-900">{expenseCategoryLabel(c.category, lang)}</span>
                         <span className="font-medium text-gray-900 whitespace-nowrap">{money(c.total_egp)}</span>
                       </div>
-                      <div className="mt-1 h-1.5 rounded-full bg-gray-100">
-                        <div className="h-1.5 rounded-full bg-teal-600" style={{ width: `${data.total_egp > 0 ? (c.total_egp / data.total_egp) * 100 : 0}%` }} />
+                      <div className="mt-1 h-2 rounded-full bg-coral-50">
+                        <div className="h-2 rounded-full bg-gradient-to-r from-coral-600 to-coral-400" style={{ width: `${data.total_egp > 0 ? (c.total_egp / data.total_egp) * 100 : 0}%` }} />
                       </div>
                     </li>
                   ))}
@@ -622,8 +624,10 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
 
 function Stat({ label, value, hint, strong, tone }: { label: string; value: string; hint?: string; strong?: boolean; tone?: 'good' | 'warn' }) {
   const color = tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : 'text-navy';
+  const bar = tone === 'good' ? 'bg-teal-400' : tone === 'warn' ? 'bg-amber-400' : 'bg-coral-300';
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+    <div className="relative overflow-hidden bg-white rounded-2xl p-4 shadow-card">
+      <span aria-hidden className={`absolute inset-x-0 top-0 h-1 ${bar}`} />
       <p className="text-xs text-gray-500">{label}</p>
       <p className={`mt-1 font-bold ${strong ? 'text-2xl' : 'text-lg'} ${color}`}>{value}</p>
       {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}

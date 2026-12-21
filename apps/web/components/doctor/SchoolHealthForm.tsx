@@ -167,7 +167,7 @@ export default function SchoolHealthForm({ patientId, patientName, lang }: Schoo
   };
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5 space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="rounded-2xl bg-white p-5 space-y-6 shadow-card" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
       <div className="flex items-center gap-3">
         <span className="text-2xl">🏫</span>

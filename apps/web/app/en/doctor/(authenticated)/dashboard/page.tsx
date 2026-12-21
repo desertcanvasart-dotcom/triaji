@@ -142,7 +142,7 @@ function DashboardSkeleton() {
 
 function EmptyState({ openSlots }: { openSlots: number }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+    <div className="bg-white rounded-2xl p-12 text-center shadow-card">
       <div className="text-5xl mb-4">📋</div>
       <p className="text-gray-500 text-lg mb-2">
         {openSlots > 0 ? 'No bookings yet' : 'No upcoming appointments right now'}
@@ -181,7 +181,7 @@ const STAT_ACCENT: Record<string, string> = {
 
 function StatTile({ label, value, accent }: { label: string; value: number; accent: string }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4 text-center">
+    <div className="bg-white rounded-2xl p-4 text-center shadow-card">
       <p className={`text-3xl font-bold ${STAT_ACCENT[accent] ?? 'text-gray-800'}`}>{value}</p>
       <p className="text-xs text-gray-500 mt-1">{label}</p>
     </div>
@@ -265,11 +265,11 @@ export default function DoctorDashboardPage() {
   return (
     <div className="p-6 md:p-8 space-y-6" dir="ltr">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-navy">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-sky-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>📅</span>
           Welcome, Dr. {data?.doctor_name_ar}
         </h1>
-        <p className="text-gray-500 mt-1">{formatEnglishDate(new Date())}</p>
+        <p className="text-white/85 mt-1">{formatEnglishDate(new Date())}</p>
       </div>
 
       {/* Stat tiles */}
@@ -322,7 +322,7 @@ export default function DoctorDashboardPage() {
       {appointments.length === 0 ? (
         <EmptyState openSlots={data?.open_slots_count ?? 0} />
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-2xl overflow-hidden shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

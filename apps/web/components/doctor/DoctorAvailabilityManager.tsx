@@ -218,18 +218,18 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
         </div>
       )}
 
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-sky-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
         <div>
-          <h1 className="text-2xl font-bold text-navy">{T.title[lang]}</h1>
-          <p className="text-sm text-gray-500 mt-1">{T.subtitle[lang]}</p>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>🗓️</span>{T.title[lang]}</h1>
+          <p className="text-sm text-white/85 mt-1">{T.subtitle[lang]}</p>
         </div>
-        <button onClick={() => setShowBulk((v) => !v)} className="btn-secondary">
+        <button onClick={() => setShowBulk((v) => !v)} className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-teal-700 shadow-sm hover:bg-teal-50 transition-colors">
           {showBulk ? T.hideWeekly[lang] : T.addWeekly[lang]}
         </button>
       </div>
 
       {showBulk && (
-        <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6 space-y-4">
+        <div className="bg-white rounded-2xl p-5 mb-6 space-y-4 shadow-card">
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">{T.days[lang]}</label>
             <div className="flex flex-wrap gap-2">
@@ -272,7 +272,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-gray-200 p-5 mb-6">
+      <div className="bg-white rounded-2xl p-5 mb-6 shadow-card">
         <h3 className="text-sm font-semibold text-gray-900 mb-3">{T.addSlots[lang]}</h3>
         <div className="flex flex-wrap items-end gap-3">
           <div>

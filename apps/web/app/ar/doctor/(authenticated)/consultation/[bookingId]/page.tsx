@@ -582,9 +582,9 @@ export default function ConsultationPage() {
       </Link>
 
       {/* Page header */}
-      <div>
-        <h1 className="text-2xl font-bold text-navy">استشارة المريض</h1>
-        <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-600">
+      <div className="relative overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>🩺</span>استشارة المريض</h1>
+        <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-white/85">
           <span>{formatDateAr(booking.appointment_datetime)}</span>
           <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${typeBadge.className}`}>
             {typeBadge.label}
@@ -635,7 +635,7 @@ export default function ConsultationPage() {
 
       {/* Card 1: Patient basic info */}
       {profile && (
-        <section id="exam-patient" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-5">
+        <section id="exam-patient" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-5 shadow-card">
           <h2 className="text-lg font-bold text-navy">معلومات المريض الأساسية</h2>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
@@ -714,7 +714,7 @@ export default function ConsultationPage() {
 
       {/* Card 2: Chief complaint & symptoms */}
       {summary && (
-        <section id="exam-complaint" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4">
+        <section id="exam-complaint" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 shadow-card">
           <h2 className="text-lg font-bold text-navy">الشكوى الرئيسية والأعراض</h2>
 
           <p className="text-xl font-bold text-navy leading-relaxed">
@@ -753,7 +753,7 @@ export default function ConsultationPage() {
 
       {/* Card 3: Medical history */}
       {profile && (
-        <section id="exam-history" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4">
+        <section id="exam-history" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 shadow-card">
           <h2 className="text-lg font-bold text-navy">التاريخ الطبي</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
@@ -804,7 +804,7 @@ export default function ConsultationPage() {
       )}
 
       {/* Card 4: Health records (consent-gated) */}
-      <section id="exam-records" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4">
+      <section id="exam-records" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 shadow-card">
         <h2 className="text-lg font-bold text-navy">السجل الصحي</h2>
 
         {hasConsent ? (
@@ -858,7 +858,7 @@ export default function ConsultationPage() {
 
       {/* Card 5: Triage images */}
       {images.length > 0 && (
-        <section id="exam-images" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4">
+        <section id="exam-images" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 shadow-card">
           <h2 className="text-lg font-bold text-navy">الصور المرفوعة في جلسة الفرز</h2>
           <div className="grid grid-cols-3 gap-3">
             {images.map((src) => (
@@ -894,7 +894,7 @@ export default function ConsultationPage() {
       </div>
 
       {/* Card 6: Doctor notes */}
-      <section id="exam-notes" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4">
+      <section id="exam-notes" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 shadow-card">
         <h2 className="text-lg font-bold text-navy">ملاحظات الطبيب</h2>
 
         <textarea
@@ -944,7 +944,7 @@ export default function ConsultationPage() {
           )}
 
           {/* Accordion: Prescription */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="bg-white rounded-2xl overflow-hidden shadow-card">
             <button
               type="button"
               onClick={() => toggleAccordion('prescription')}
@@ -975,7 +975,7 @@ export default function ConsultationPage() {
           </div>
 
           {/* Accordion: Lab Order */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="bg-white rounded-2xl overflow-hidden shadow-card">
             <button
               type="button"
               onClick={() => toggleAccordion('lab_order')}
@@ -1001,7 +1001,7 @@ export default function ConsultationPage() {
           </div>
 
           {/* Accordion: Imaging Order */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="bg-white rounded-2xl overflow-hidden shadow-card">
             <button
               type="button"
               onClick={() => toggleAccordion('imaging_order')}
@@ -1027,7 +1027,7 @@ export default function ConsultationPage() {
           </div>
 
           {/* Accordion: Consultation Summary */}
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="bg-white rounded-2xl overflow-hidden shadow-card">
             <button
               type="button"
               onClick={() => toggleAccordion('consultation_summary')}

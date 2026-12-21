@@ -223,7 +223,7 @@ export function RangePicker({ lang, onChange, initial = 'thisMonth' }: { lang: L
 export function Tile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'good' | 'warn' | 'bad' }) {
   const color = tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-navy';
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+    <div className="bg-white rounded-2xl p-4 shadow-card">
       <p className="text-xs text-gray-500">{label}</p>
       <p className={`mt-1 font-bold text-lg ${color}`}>{value}</p>
       {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
@@ -352,7 +352,7 @@ export function InsuranceCollections({ lang, insurers, onChanged }: { lang: Lang
           {data.items.length === 0 ? (
             <p className="mt-6 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100 py-10">{t('cEmpty')}</p>
           ) : (
-            <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <section className="mt-6 bg-white rounded-2xl overflow-hidden shadow-card">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 text-gray-500 text-xs">
@@ -679,7 +679,7 @@ export function InsuranceReport({ lang }: { lang: Lang }) {
           {inPeriod.length === 0 ? (
             <p className="mt-6 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100 py-10">{t('rEmpty')}</p>
           ) : (
-            <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <section className="mt-6 bg-white rounded-2xl overflow-hidden shadow-card">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 text-gray-500 text-xs">
@@ -730,7 +730,7 @@ export function InsuranceReport({ lang }: { lang: Lang }) {
           )}
 
           {owing.length > 0 && (
-            <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <section className="mt-6 bg-white rounded-2xl overflow-hidden shadow-card">
               <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('rAging')}</h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
@@ -895,7 +895,7 @@ export function InsuranceInsurers({ lang, onChanged }: { lang: Lang; onChanged: 
         <p className="mt-6 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100 py-10">{t('iEmpty')}</p>
       )}
       {data?.available && data.insurers.length > 0 && (
-        <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <section className="mt-6 bg-white rounded-2xl overflow-hidden shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-gray-500 text-xs">

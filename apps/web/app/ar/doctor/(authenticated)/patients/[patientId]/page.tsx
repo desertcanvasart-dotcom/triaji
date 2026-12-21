@@ -250,7 +250,7 @@ export default function GPPatientDetailPage({
 
       {/* Patient profile summary */}
       {base && (
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <h3 className="font-bold text-navy mb-4">الملف الصحي</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             {base.blood_pressure && (
@@ -327,7 +327,7 @@ export default function GPPatientDetailPage({
         {/* Right: Vitals, Follow-ups, Referrals */}
         <div className="space-y-6">
           {/* Vitals summary */}
-          <section className="bg-white rounded-xl border border-gray-200 p-5">
+          <section className="bg-white rounded-2xl p-5 shadow-card">
             <h3 className="font-bold text-navy mb-4 flex items-center gap-2">
               <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -350,7 +350,7 @@ export default function GPPatientDetailPage({
           </section>
 
           {/* Follow-ups */}
-          <section className="bg-white rounded-xl border border-gray-200 p-5">
+          <section className="bg-white rounded-2xl p-5 shadow-card">
             <h3 className="font-bold text-navy mb-4 flex items-center gap-2">
               <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}

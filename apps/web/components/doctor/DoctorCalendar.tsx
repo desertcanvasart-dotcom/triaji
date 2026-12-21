@@ -232,15 +232,15 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
 
   return (
     <div className="px-4 pt-16 pb-6 sm:px-6 md:p-8 space-y-5" dir={isRtl ? 'rtl' : 'ltr'}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-sky-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
         <div>
-          <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
-          <p className="text-gray-500 mt-1 text-sm">{t('subtitle')}</p>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>📆</span>{t('title')}</h1>
+          <p className="text-white/85 mt-1 text-sm">{t('subtitle')}</p>
         </div>
         {viewerRole === 'doctor' && (
         <Link
           href={`/${lang}/doctor/availability`}
-          className="px-4 py-2 border border-teal-600 text-teal-700 rounded-lg text-sm font-medium hover:bg-teal-50 transition-colors"
+          className="px-4 py-2 bg-white text-teal-700 shadow-sm rounded-xl text-sm font-medium hover:bg-teal-50 transition-colors"
         >
           {t('manage')}
         </Link>
@@ -381,7 +381,7 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
           </div>
 
           {/* Day detail */}
-          <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-4 self-start">
+          <div className="bg-white rounded-2xl p-4 space-y-4 self-start shadow-card">
             {selectedDay ? (
               <DayDetail
                 day={selectedDay}

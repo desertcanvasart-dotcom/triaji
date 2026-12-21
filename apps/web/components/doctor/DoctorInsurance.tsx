@@ -107,8 +107,10 @@ export default function DoctorInsurance({ lang }: { lang: Lang }) {
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="max-w-6xl mx-auto p-4 sm:p-6 font-cairo">
       <div className="no-print">
-        <h1 className="text-2xl font-bold text-navy">{T.title[lang]}</h1>
-        <p className="mt-1 text-sm text-gray-500">{T.subtitle[lang]}</p>
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-700 via-violet-600 to-fuchsia-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-[''] mb-2">
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>🛡️</span>{T.title[lang]}</h1>
+          <p className="mt-1 text-sm text-white/85">{T.subtitle[lang]}</p>
+        </div>
         <div className="mt-5 flex gap-1 border-b border-gray-200 overflow-x-auto" role="tablist">
           {tabs.map(([key, label]) => (
             <button
@@ -227,7 +229,7 @@ function ClaimsTab({ lang, insurers }: { lang: Lang; insurers: InsurerOption[] }
   return (
     <div>
       <div className="mt-5 flex flex-wrap items-end gap-2">
-        <div className="inline-flex rounded-lg border border-gray-200 bg-white p-0.5">
+        <div className="inline-flex rounded-lg bg-white p-0.5 shadow-card">
           {(['open', 'period'] as const).map((s) => (
             <button
               key={s}
@@ -346,7 +348,7 @@ function ClaimsTab({ lang, insurers }: { lang: Lang; insurers: InsurerOption[] }
           {items.length === 0 ? (
             <p className="mt-6 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100 py-10">{t('empty')}</p>
           ) : (
-            <section className="mt-4 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <section className="mt-4 bg-white rounded-2xl overflow-hidden shadow-card">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 text-gray-500 text-xs">

@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { DoctorViewProvider, ASSISTANT_PREVIEW_KEY } from '@/components/doctor/DoctorViewContext';
 import LanguageToggle from '@/components/shared/LanguageToggle';
+import { AREA, type Area } from '@/components/ui/kit';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -26,26 +27,27 @@ interface NavItem {
   label: string;
   icon: string;
   href: string;
+  area: Area;
 }
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
 const NAV_ITEMS: NavItem[] = [
-  { label: 'Today', icon: '🩺', href: '/en/doctor/today' },
-  { label: 'Messages', icon: '💬', href: '/en/doctor/messages' },
-  { label: 'My Appointments', icon: '📅', href: '/en/doctor/dashboard' },
-  { label: 'Calendar', icon: '📆', href: '/en/doctor/calendar' },
-  { label: 'My Availability', icon: '🗓️', href: '/en/doctor/availability' },
-  { label: 'Followed Patients', icon: '👥', href: '/en/doctor/patients' },
-  { label: 'Patient Summaries', icon: '📋', href: '/en/doctor/patient-summaries' },
-  { label: 'Quick Intake', icon: '⚡', href: '/en/doctor/quick-intake' },
-  { label: 'Exam fields', icon: '🧾', href: '/en/doctor/exam-fields' },
-  { label: 'Visit types & prices', icon: '🏷️', href: '/en/doctor/visit-types' },
-  { label: 'Reports', icon: '📊', href: '/en/doctor/reports' },
-  { label: 'Expenses', icon: '💸', href: '/en/doctor/expenses' },
-  { label: 'Insurance', icon: '🛡️', href: '/en/doctor/insurance' },
-  { label: 'Assistants', icon: '🧑‍💼', href: '/en/doctor/assistants' },
-  { label: 'Settings', icon: '⚙️', href: '/en/doctor/settings' },
+  { label: 'Today', icon: '🩺', href: '/en/doctor/today', area: 'day' },
+  { label: 'Messages', icon: '💬', href: '/en/doctor/messages', area: 'messages' },
+  { label: 'My Appointments', icon: '📅', href: '/en/doctor/dashboard', area: 'appointments' },
+  { label: 'Calendar', icon: '📆', href: '/en/doctor/calendar', area: 'appointments' },
+  { label: 'My Availability', icon: '🗓️', href: '/en/doctor/availability', area: 'appointments' },
+  { label: 'Followed Patients', icon: '👥', href: '/en/doctor/patients', area: 'patients' },
+  { label: 'Patient Summaries', icon: '📋', href: '/en/doctor/patient-summaries', area: 'patients' },
+  { label: 'Quick Intake', icon: '⚡', href: '/en/doctor/quick-intake', area: 'patients' },
+  { label: 'Exam fields', icon: '🧾', href: '/en/doctor/exam-fields', area: 'settings' },
+  { label: 'Visit types & prices', icon: '🏷️', href: '/en/doctor/visit-types', area: 'money' },
+  { label: 'Reports', icon: '📊', href: '/en/doctor/reports', area: 'reports' },
+  { label: 'Expenses', icon: '💸', href: '/en/doctor/expenses', area: 'money' },
+  { label: 'Insurance', icon: '🛡️', href: '/en/doctor/insurance', area: 'insurance' },
+  { label: 'Assistants', icon: '🧑‍💼', href: '/en/doctor/assistants', area: 'settings' },
+  { label: 'Settings', icon: '⚙️', href: '/en/doctor/settings', area: 'settings' },
 ];
 
 /** The only pages an assistant (migration 077) may open — the front desk. */
@@ -209,7 +211,7 @@ export default function DoctorAuthenticatedLayout({
 
   if (loading) {
     return (
-      <div className="flex min-h-screen bg-gray-50" dir="ltr">
+      <div className="flex min-h-screen bg-canvas" dir="ltr">
         <SidebarSkeleton />
         <ContentSkeleton />
       </div>
@@ -225,7 +227,7 @@ export default function DoctorAuthenticatedLayout({
   const displayName = doctor.name_en || doctor.name_ar;
 
   return (
-    <div className="flex min-h-screen bg-gray-50" dir="ltr">
+    <div className="flex min-h-screen bg-canvas" dir="ltr">
       {/* Mobile hamburger */}
       <button
         type="button"
@@ -260,7 +262,7 @@ export default function DoctorAuthenticatedLayout({
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/30 z-30 md:hidden"
+          className="fixed inset-0 bg-teal-950/40 backdrop-blur-[1px] z-30 md:hidden"
           onClick={() => setSidebarOpen(false)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') setSidebarOpen(false);
@@ -275,59 +277,65 @@ export default function DoctorAuthenticatedLayout({
       <aside
         className={`
           fixed md:static inset-y-0 left-0 z-40
-          w-64 bg-white border-r border-gray-200
+          w-64 bg-white border-r border-gray-100 shadow-[0_0_32px_-12px_rgb(13_59_58/0.18)]
           transform transition-transform duration-200 ease-in-out
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
           flex flex-col
         `}
       >
         {/* Doctor info */}
-        <div className="p-6 border-b border-gray-100">
+        <div className="relative m-3 overflow-hidden rounded-2xl bg-brand-gradient p-5 text-white shadow-glow">
+          <div aria-hidden className="pointer-events-none absolute -top-10 end-[-2.5rem] h-28 w-28 rounded-full bg-white/10" />
+          <div className="relative">
           {assistantName ? (
             <>
-              <h2 className="text-lg font-bold text-navy">{assistantName}</h2>
-              <p className="text-sm text-gray-500 mt-1">Assistant to Dr. {displayName}</p>
-              <span className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+              <h2 className="text-lg font-bold text-white">{assistantName}</h2>
+              <p className="text-sm text-white/80 mt-1">Assistant to Dr. {displayName}</p>
+              <span className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-white bg-white/20 px-2 py-0.5 rounded-full">
                 Assistant
               </span>
             </>
           ) : (
             <>
-              <h2 className="text-lg font-bold text-navy">
+              <h2 className="text-lg font-bold text-white">
                 Dr. {displayName}
               </h2>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-white/80 mt-1">
                 {doctor.specialty_ar}
               </p>
-              <span className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-green-700 bg-green-50 px-2 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-white bg-white/20 px-2 py-0.5 rounded-full">
                 ✓ Verified
               </span>
             </>
           )}
+          </div>
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 overflow-y-auto px-3 pb-4 space-y-0.5">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
                 key={item.label}
                 href={item.href}
-                className={`
-                  flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium
-                  transition-colors duration-150
-                  ${
-                    isActive
-                      ? 'bg-teal-50 text-teal-700 border-l-4 border-teal-600'
-                      : 'text-navy hover:bg-gray-50'
-                  }
-                `}
+                className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 ${
+                  isActive
+                    ? 'bg-teal-50 text-teal-900 shadow-card ring-1 ring-teal-100'
+                    : 'text-gray-700 hover:bg-gray-50 hover:text-ink'
+                }`}
               >
-                <span className="text-lg">{item.icon}</span>
+                <span
+                  aria-hidden
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base transition-transform group-hover:scale-105 ${AREA[item.area].tile} ${
+                    isActive ? 'ring-2 ring-white shadow-sm' : 'opacity-90'
+                  }`}
+                >
+                  {item.icon}
+                </span>
                 <span className="flex-1">{item.label}</span>
                 {item.href.endsWith('/doctor/messages') && unreadMessages > 0 && (
-                  <span className="rounded-full bg-teal-600 px-2 py-0.5 text-xs font-bold text-white">{unreadMessages}</span>
+                  <span className="rounded-full bg-coral-600 px-2 py-0.5 text-xs font-bold text-white shadow-glow-coral">{unreadMessages}</span>
                 )}
               </Link>
             );

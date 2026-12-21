@@ -143,14 +143,14 @@ export default function GPPatientPanelPage() {
   return (
     <div className="p-6 md:p-8 space-y-6" dir="ltr">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-navy">My Patients</h1>
-        <p className="text-gray-500 mt-1">GP patient panel overview</p>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 via-emerald-600 to-emerald-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>👥</span>My Patients</h1>
+        <p className="text-white/85 mt-1">GP patient panel overview</p>
       </div>
 
       {/* Stat cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-teal-100 rounded-lg flex items-center justify-center">
               <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -186,7 +186,7 @@ export default function GPPatientPanelPage() {
           </div>
         </button>
 
-        <div className="bg-white rounded-xl border border-gray-200 p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center">
               <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -204,7 +204,7 @@ export default function GPPatientPanelPage() {
 
       {/* Patient cards */}
       {filteredPatients.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
+        <div className="bg-white rounded-2xl p-12 text-center shadow-card">
           {filter === 'attention' ? (
             <p className="text-gray-400 text-lg">No patients need urgent attention</p>
           ) : (

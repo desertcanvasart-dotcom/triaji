@@ -141,16 +141,16 @@ export default function DoctorMessages({ lang }: { lang: Lang }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-700 via-sky-600 to-cyan-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">💬 {t('title')}</h1>
-          <p className="text-sm text-gray-600">{t('subtitle')}</p>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>💬</span>{t('title')}</h1>
+          <p className="text-sm text-white/85">{t('subtitle')}</p>
         </div>
         <button
           type="button"
           disabled={!available}
           onClick={() => setPicking(true)}
-          className="rounded-xl bg-gradient-to-br from-teal-600 to-emerald-500 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-teal-700/20 hover:brightness-105 disabled:opacity-50"
+          className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-sky-700 shadow-sm hover:bg-sky-50 disabled:opacity-50"
         >
           {t('newChat')}
         </button>
@@ -159,7 +159,7 @@ export default function DoctorMessages({ lang }: { lang: Lang }) {
       {!available && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t('notReady')}</p>}
       {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
 
-      <div className="grid h-[calc(100vh-14rem)] min-h-[480px] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm md:grid-cols-[320px_1fr]">
+      <div className="grid h-[calc(100vh-14rem)] min-h-[480px] overflow-hidden rounded-2xl bg-white md:grid-cols-[320px_1fr] shadow-card">
         {/* List */}
         <aside className={`flex min-h-0 flex-col border-gray-200 md:border-e ${activeId ? 'hidden md:flex' : 'flex'}`}>
           <div className="border-b border-gray-100 p-3">

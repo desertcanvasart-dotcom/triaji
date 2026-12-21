@@ -40,7 +40,7 @@ export default function LabResultsCard({ results, lang }: { results: ExamLabResu
       : iso;
 
   return (
-    <section className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
+    <section className="bg-white rounded-2xl p-6 space-y-4 shadow-card">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-navy">{t('title')}</h2>
         {abnormal > 0 && (

@@ -184,7 +184,7 @@ export default function VisitTypesManager({ lang }: { lang: Lang }) {
       );
     }
     return (
-      <div key={v.id} className="bg-white rounded-xl border border-gray-200 p-4 flex flex-wrap items-center gap-3">
+      <div key={v.id} className="bg-white rounded-2xl p-4 flex flex-wrap items-center gap-3 shadow-card">
         <div className="flex-1 min-w-[160px]">
           <p className="font-semibold text-gray-900">
             {v.name}
@@ -250,11 +250,11 @@ export default function VisitTypesManager({ lang }: { lang: Lang }) {
 
   return (
     <div className="px-4 pt-16 pb-6 sm:px-6 md:p-8 space-y-6 max-w-3xl" dir={isRtl ? 'rtl' : 'ltr'}>
-      <div>
-        <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
-        <p className="text-gray-500 mt-2 text-sm leading-relaxed">{t('subtitle')}</p>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-coral-700 via-coral-600 to-coral-400 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>🏷️</span>{t('title')}</h1>
+        <p className="text-white/85 mt-2 text-sm leading-relaxed">{t('subtitle')}</p>
         {!loading && (
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-xs text-white/85 mt-2">
             {t('standardFee')}: {fee != null ? `${num(fee)} ${t('egp')}` : '—'} · {t('noPriceHint')}
           </p>
         )}
@@ -276,7 +276,7 @@ export default function VisitTypesManager({ lang }: { lang: Lang }) {
       )}
 
       {formOpen ? (
-        <form onSubmit={create} className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+        <form onSubmit={create} className="bg-white rounded-2xl p-4 space-y-3 shadow-card">
           {draftFields(form, setForm)}
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className="flex-1 px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium">
