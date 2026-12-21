@@ -25,6 +25,8 @@ const STRINGS = {
     submitting: 'جاري الإنشاء...',
     nameRequired: 'اسم العيادة مطلوب',
     success: 'تم إنشاء عيادتك! تقدر دلوقتي تديرها من لوحة تحكم المنشآت بنفس بيانات دخولك.',
+    openDashboard: 'افتح لوحة تحكم العيادة',
+    openHint: 'الاستقبال والطابور والفواتير والباقات والموظفين. بتفتح في صفحة جديدة، وبتدخل بنفس الإيميل والباسورد.',
   },
   en: {
     title: 'My facilities on DoctorTrio',
@@ -39,14 +41,27 @@ const STRINGS = {
     submitting: 'Creating…',
     nameRequired: 'Clinic name is required',
     success: 'Your clinic is live! You can now manage it from the provider dashboard with this same login.',
+    openDashboard: 'Open clinic dashboard',
+    openHint: 'Reception, queue, billing, packages and staff. Opens in a new tab; sign in with the same email and password.',
   },
 } as const;
+
+/** The provider (admin) app: its own env var, else local dev on :3001, else production. */
+function adminUrl(): string {
+  const env = process.env.NEXT_PUBLIC_ADMIN_URL;
+  if (env) return env.replace(/\/$/, '');
+  if (typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) {
+    return 'http://localhost:3001';
+  }
+  return 'https://admin.doctortrio.online';
+}
 
 export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
   const t = STRINGS[locale];
   const [loading, setLoading] = useState(true);
   const [clinics, setClinics] = useState<ClinicTenant[]>([]);
   const [canCreate, setCanCreate] = useState(false);
+  const [ownedId, setOwnedId] = useState<string | null>(null);
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [address, setAddress] = useState('');
@@ -60,6 +75,7 @@ export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
       .then((d) => {
         setClinics(d.clinics ?? (d.clinic ? [d.clinic] : []));
         setCanCreate(!!d.canCreate);
+        setOwnedId(d.owned_tenant_id ?? null);
       })
       .catch(() => undefined)
       .finally(() => setLoading(false));
@@ -90,6 +106,7 @@ export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
     }
     setClinics((prev) => [...prev, data.clinic]);
     setCanCreate(false);
+    setOwnedId(data.clinic?.id ?? 'unknown');
     setCreated(true);
   }
 
@@ -117,7 +134,21 @@ export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
               </li>
             ))}
           </ul>
-          <p className="text-xs text-gray-500 mt-2">{t.manageHint}</p>
+          {ownedId ? (
+            <div className="mt-3 rounded-xl border border-teal-200 bg-teal-50 p-3">
+              <a
+                href={`${adminUrl()}/clinic/dashboard`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+              >
+                🏥 {t.openDashboard} ↗
+              </a>
+              <p className="text-xs text-teal-800 mt-2">{t.openHint}</p>
+            </div>
+          ) : (
+            <p className="text-xs text-gray-500 mt-2">{t.manageHint}</p>
+          )}
         </div>
       )}
 
