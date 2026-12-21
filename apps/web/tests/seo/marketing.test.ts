@@ -95,6 +95,37 @@ describe('public search surface', () => {
     expect(api.headers.get('location')).toBeNull();
     expect(api.headers.get('Access-Control-Allow-Origin')).toBe('*');
   });
+
+  // Production runs through server.js, which gives Next the hostname 0.0.0.0;
+  // the visitor's hostname only arrives in the forwarded headers.
+  const behindProxy = (host: string, path: string, header = 'x-forwarded-host') =>
+    middleware(new NextRequest(`http://0.0.0.0:3000${path}`, { headers: { [header]: host } }));
+
+  it('reads the visitor hostname from the proxy headers', () => {
+    for (const header of ['x-forwarded-host', 'host']) {
+      const response = behindProxy('www.doctortrio.online', '/en/about?x=1', header);
+      expect(response.status).toBe(308);
+      expect(response.headers.get('location')).toBe(SITE_ORIGIN + '/en/about?x=1');
+    }
+    expect(behindProxy('WWW.doctortrio.online:443', '/ar/lab').status).toBe(308);
+    // The main hostname is the destination: no redirect, so no loop.
+    expect(behindProxy('doctortrio.online', '/en/about').headers.get('location')).toBeNull();
+    expect(behindProxy('doctortrio.online', '/en/doctor/dashboard').headers.get('location')).toBeNull();
+  });
+
+  it('keeps the doctor portal on one hostname so a sign-in is not lost', () => {
+    for (const host of ['www.doctortrio.online', 'app.doctortrio.online']) {
+      for (const path of ['/en/doctor/login', '/ar/doctor/today', '/en/doctor/dashboard', '/ar/doctor']) {
+        expect(behindProxy(host, path).headers.get('location')).toBe(SITE_ORIGIN + path);
+      }
+    }
+    // Patient-facing routes on the app hostname stay where they are.
+    expect(behindProxy('app.doctortrio.online', '/ar/chat').headers.get('location')).toBeNull();
+    expect(behindProxy('app.doctortrio.online', '/ar/doctors/123').headers.get('location')).toBeNull();
+    // Files and APIs are never moved.
+    expect(behindProxy('www.doctortrio.online', '/widget.js').headers.get('location')).toBeNull();
+    expect(behindProxy('app.doctortrio.online', '/api/doctor/auth/me').headers.get('location')).toBeNull();
+  });
 });
 
 describe('consented marketing analytics', () => {
