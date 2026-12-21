@@ -6,7 +6,7 @@
 
 import { createServerClient } from '@triaji/shared/supabase';
 import type { MatchedDoctor, MatchedPlace } from '@triaji/shared/types';
-import { publicPlacesFor } from '@/lib/booking/place';
+import { kmBetween, publicPlacesFor } from '@/lib/booking/place';
 
 export interface DoctorMatchInput {
   specialtyId: string;
@@ -108,14 +108,6 @@ async function enrichWithInsurance(
   });
 }
 
-function kmBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const rad = (d: number) => (d * Math.PI) / 180;
-  const a =
-    Math.sin(rad(lat2 - lat1) / 2) ** 2 +
-    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
-  return 6371 * 2 * Math.asin(Math.sqrt(a));
-}
-
 /**
  * Attach each doctor's active clinics (batch 4, stage C). With the patient's
  * location, clinics are ordered nearest first and the card's address, fee and
@@ -142,7 +134,7 @@ async function withPlaces(
       feeEgp: p.fee_egp,
       distanceKm:
         here && p.lat !== null && p.lng !== null
-          ? Math.round(kmBetween(patientLat, patientLng, p.lat, p.lng) * 10) / 10
+          ? kmBetween(patientLat, patientLng, p.lat, p.lng)
           : null,
       mapUrl: p.lat !== null && p.lng !== null ? `https://www.google.com/maps?q=${p.lat},${p.lng}` : null,
     }));

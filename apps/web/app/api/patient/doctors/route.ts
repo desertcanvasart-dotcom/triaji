@@ -2,17 +2,22 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { getAuthenticatedPatient } from '@/lib/auth/get-patient';
 import { fetchTimeOff, isSlotBlocked } from '@/lib/time-off';
-import { publicPlacesFor } from '@/lib/booking/place';
+import { kmBetween, parsePoint, publicPlacesFor } from '@/lib/booking/place';
 import { floatingNow } from '@/lib/slots';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * GET /api/patient/doctors?q=&locale=
+ * GET /api/patient/doctors?q=&locale=&lat=&lng=
  *
  * Doctors a signed-in patient can book straight away, without going through
  * triage: active doctors who have at least one open appointment in the next
  * 30 days. `q` filters by doctor, specialty or clinic name.
+ *
+ * With the patient's `lat`/`lng`, each doctor carries the distance to their
+ * nearest clinic with a pin (`distance_km`, `nearest_place_id`) and the list
+ * is ordered nearest first; doctors without any pinned clinic come last.
+ * The location is used for this answer only and is not stored.
  */
 
 const DAYS_AHEAD = 30;
@@ -84,6 +89,7 @@ export async function GET(request: NextRequest) {
     if (error) throw new Error(error.message);
 
     const q = fold(request.nextUrl.searchParams.get('q') ?? '');
+    const here = parsePoint(request.nextUrl.searchParams.get('lat'), request.nextUrl.searchParams.get('lng'));
     const candidates = ((rows ?? []) as unknown as DoctorRow[]).filter((d) => d.available_for_booking !== false);
     // Days off hide slots that are still marked open.
     const timeOff = new Map(
@@ -122,6 +128,15 @@ export async function GET(request: NextRequest) {
       const open = (byDoctor.get(d.id) ?? []).filter((s) => !isSlotBlocked(s.at, s.minutes, blocks)).map((s) => s.at);
       const nextSlot = open[0];
       if (!nextSlot) continue;
+      // Nearest clinic with a pin, when the patient shared their location.
+      let nearest: { id: string; km: number } | null = null;
+      if (here) {
+        for (const p of places) {
+          if (p.lat === null || p.lng === null) continue;
+          const km = kmBetween(here.lat, here.lng, p.lat, p.lng);
+          if (!nearest || km < nearest.km) nearest = { id: p.id, km };
+        }
+      }
       doctors.push({
         id: d.id,
         name_ar: d.name_ar ?? '',
@@ -137,10 +152,19 @@ export async function GET(request: NextRequest) {
         photo_url: d.photo_url,
         next_slot: nextSlot,
         open_slots: open.length,
+        distance_km: nearest?.km ?? null,
+        nearest_place_id: nearest?.id ?? null,
       });
-      if (doctors.length >= MAX_DOCTORS) break;
+      // With a location every candidate is ranked first, then capped, so a
+      // near doctor is never cut before sorting.
+      if (!here && doctors.length >= MAX_DOCTORS) break;
     }
-    doctors.sort((a, b) => a.next_slot.localeCompare(b.next_slot));
+    doctors.sort((a, b) =>
+      here
+        ? (a.distance_km ?? Infinity) - (b.distance_km ?? Infinity) || a.next_slot.localeCompare(b.next_slot)
+        : a.next_slot.localeCompare(b.next_slot)
+    );
+    doctors.splice(MAX_DOCTORS);
 
     return NextResponse.json({ doctors });
   } catch (err) {
