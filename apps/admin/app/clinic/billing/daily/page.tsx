@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import PageHeader from '@/components/clinic/PageHeader';
 
 interface DailySummary {
   total_revenue: number;
@@ -64,16 +65,19 @@ export default function DailySummaryPage() {
 
   return (
     <div className="space-y-6" dir="rtl">
-      <div className="flex items-center justify-between">
-        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-indigo-400 before:to-indigo-700 before:content-['']">تقرير يومي</h1>
-        <input
+      <PageHeader
+        icon="🧾"
+        title="تقرير يومي"
+        action={
+          <input
           type="date"
           value={selectedDate}
           onChange={(e) => setSelectedDate(e.target.value)}
-          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none"
+          className="rounded-xl border-0 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm outline-none focus:ring-2 focus:ring-white/60"
           dir="ltr"
         />
-      </div>
+        }
+      />
 
       {loading ? (
         <div className="space-y-4">
@@ -97,7 +101,7 @@ export default function DailySummaryPage() {
             </div>
             <div className="bg-white rounded-2xl p-5 shadow-card">
               <p className="text-xs text-gray-500">عدد الفواتير</p>
-              <p className="text-2xl font-bold text-blue-700 mt-1">{summary.total_invoices}</p>
+              <p className="text-2xl font-bold text-teal-700 mt-1">{summary.total_invoices}</p>
             </div>
             <div className="bg-white rounded-2xl p-5 shadow-card">
               <p className="text-xs text-gray-500">مدفوعة</p>

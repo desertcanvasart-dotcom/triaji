@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState } from 'react';
 import type { AdminRole } from '@/lib/auth/types';
+import { getSupabaseBrowser } from '@/lib/supabase/browser';
 
 interface ClinicSidebarProps {
+  name: string;
   role: AdminRole;
   collapsed: boolean;
   onToggle: () => void;
@@ -65,36 +68,78 @@ const CLINIC_NAV_ITEMS: ClinicNavItem[] = [
   },
 ];
 
-export default function ClinicSidebar({ role, collapsed, onToggle, bookingMode }: ClinicSidebarProps) {
+const ROLE_AR: Partial<Record<AdminRole, string>> = {
+  clinic_owner: 'صاحب العيادة',
+  clinic_receptionist: 'الاستقبال',
+  clinic_billing: 'الحسابات',
+  clinic_doctor: 'طبيب',
+  platform_admin: 'إدارة المنصة',
+};
+
+export default function ClinicSidebar({ name, role, collapsed, onToggle, bookingMode }: ClinicSidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    await getSupabaseBrowser().auth.signOut();
+    // Clear the httpOnly session cookies server-side (JS can't clear httpOnly).
+    await fetch('/api/admin/auth/session', { method: 'DELETE' });
+    router.push('/login');
+  }
+
   const hasSlots = bookingMode === 'slots_only' || bookingMode === 'both';
   const filteredItems = CLINIC_NAV_ITEMS.filter(
     (item) => item.roles.includes(role) && (!item.requiresSlots || hasSlots)
   );
 
+  // Same look as the doctor portal's menu: a white panel, the brand card with
+  // who is signed in, soft teal icon tiles, and sign out at the bottom.
   return (
     <aside
-      className={`fixed top-0 start-0 h-screen bg-gradient-to-b from-indigo-900 via-indigo-800 to-indigo-700 text-white shadow-raised flex flex-col transition-all duration-300 z-40 ${
-        collapsed ? 'w-16' : 'w-60'
+      className={`fixed top-0 start-0 z-40 flex h-screen flex-col border-e border-gray-100 bg-white shadow-[0_0_32px_-12px_rgb(13_59_58/0.18)] transition-all duration-300 ${
+        collapsed ? 'w-16' : 'w-64'
       }`}
     >
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-5 border-b border-white/10">
-        {!collapsed && (
-          <h1 className="text-lg font-bold tracking-wide">عيادتي</h1>
-        )}
+      {collapsed ? (
         <button
+          type="button"
           onClick={onToggle}
-          className="text-white/70 hover:text-white p-1"
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="m-2 flex h-12 items-center justify-center rounded-xl bg-brand-gradient text-white shadow-glow"
+          aria-label="افتح القائمة"
+          title="افتح القائمة"
         >
-          {/* The menu sits on the right, so it folds away to the right. */}
-          {collapsed ? '←' : '→'}
+          ←
         </button>
-      </div>
+      ) : (
+        <div className="relative m-3 overflow-hidden rounded-2xl bg-brand-gradient p-5 text-white shadow-glow">
+          <div aria-hidden className="pointer-events-none absolute -top-10 end-[-2.5rem] h-28 w-28 rounded-full bg-white/10" />
+          <div className="relative">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs font-semibold text-white/80">عيادتي</p>
+              <button
+                type="button"
+                onClick={onToggle}
+                className="-mt-1 rounded-md px-1 text-white/80 hover:bg-white/15 hover:text-white"
+                aria-label="اطوِ القائمة"
+                title="اطوِ القائمة"
+              >
+                {/* The menu sits on the right, so it folds away to the right. */}
+                →
+              </button>
+            </div>
+            <Link href="/account" className="mt-1 block text-lg font-bold text-white hover:underline" title="حسابي">
+              {name}
+            </Link>
+            <span className="mt-2 inline-flex items-center rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium text-white">
+              {ROLE_AR[role] ?? role}
+            </span>
+          </div>
+        </div>
+      )}
 
-      {/* Navigation */}
-      <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
+      <nav className={`flex-1 space-y-0.5 overflow-y-auto pb-4 ${collapsed ? 'px-2' : 'px-3'}`}>
         {filteredItems.map((item) => {
           const isActive =
             pathname === item.href ||
@@ -104,25 +149,42 @@ export default function ClinicSidebar({ role, collapsed, onToggle, bookingMode }
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+              className={`group flex items-center gap-3 rounded-xl py-2 text-sm font-medium transition-all duration-150 ${
+                collapsed ? 'justify-center px-0' : 'px-3'
+              } ${
                 isActive
-                  ? 'bg-white/20 text-white'
-                  : 'text-white/70 hover:bg-white/10 hover:text-white'
+                  ? 'bg-teal-50 text-teal-900 shadow-card ring-1 ring-teal-100'
+                  : 'text-gray-700 hover:bg-gray-50 hover:text-ink'
               }`}
               title={collapsed ? item.label : undefined}
             >
-              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-white/10 text-base">{item.icon}</span>
-              {!collapsed && <span>{item.label}</span>}
+              <span
+                aria-hidden
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-base text-teal-700 transition-transform group-hover:scale-105 ${
+                  isActive ? 'shadow-sm ring-2 ring-white' : 'opacity-90'
+                }`}
+              >
+                {item.icon}
+              </span>
+              {!collapsed && <span className="flex-1">{item.label}</span>}
             </Link>
           );
         })}
       </nav>
 
-      {/* Footer */}
-      <div className="px-4 py-3 border-t border-white/10">
-        {!collapsed && (
-          <p className="text-xs text-white/50">DoctorTrio Clinic</p>
-        )}
+      <div className={`border-t border-gray-100 ${collapsed ? 'p-2' : 'p-4'}`}>
+        <button
+          type="button"
+          onClick={() => void handleSignOut()}
+          disabled={signingOut}
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-rose-50 px-3 py-2.5 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-100 disabled:opacity-50"
+          title="تسجيل الخروج"
+        >
+          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          {!collapsed && <span>تسجيل الخروج</span>}
+        </button>
       </div>
     </aside>
   );

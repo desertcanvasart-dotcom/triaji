@@ -139,8 +139,8 @@ export default function ClinicDashboard({ tenantId }: { tenantId: string }) {
       label: 'إجمالي المرضى',
       value: today.total_patients,
       icon: '👥',
-      color: 'text-blue-600',
-      bg: 'bg-blue-50',
+      color: 'text-teal-700',
+      bg: 'bg-teal-50',
     },
     {
       label: 'مكتمل',
@@ -192,8 +192,8 @@ export default function ClinicDashboard({ tenantId }: { tenantId: string }) {
           <WeeklyBarChart
             data={chartData}
             bars={[
-              { dataKey: 'مكتمل', fill: '#16a34a', radius: [4, 4, 0, 0] },
-              { dataKey: 'لم يحضر', fill: '#dc2626', radius: [4, 4, 0, 0] },
+              { dataKey: 'مكتمل', fill: '#0D7A7A', radius: [4, 4, 0, 0] },
+              { dataKey: 'لم يحضر', fill: '#F45D43', radius: [4, 4, 0, 0] },
             ]}
           />
         </div>

@@ -8,6 +8,7 @@ import AppointmentActions from './AppointmentActions';
 import PatientBalance from './PatientBalance';
 import PatientPackages from './PatientPackages';
 import FastAddForm from './FastAddForm';
+import PageHeader from '@/components/clinic/PageHeader';
 
 interface DayViewProps {
   tenantId: string;
@@ -16,7 +17,7 @@ interface DayViewProps {
 }
 
 const STATUS: Record<DayRowStatus, { label: string; className: string }> = {
-  booked: { label: 'حجز — لسه موصلش', className: 'bg-blue-100 text-blue-700' },
+  booked: { label: 'حجز — لسه موصلش', className: 'bg-slate-100 text-slate-700' },
   waiting: { label: 'في الانتظار', className: 'bg-amber-100 text-amber-800' },
   called: { label: 'عند الدكتور', className: 'bg-teal-100 text-teal-800' },
   completed: { label: 'خلص الكشف', className: 'bg-green-100 text-green-700' },
@@ -188,17 +189,19 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-indigo-400 before:to-indigo-700 before:content-['']">يوم العيادة</h1>
-          {data && <p className="text-sm text-gray-500" dir="ltr">{data.date}</p>}
-        </div>
-        {showFastAdd && (
-          <button type="button" onClick={() => setShowAdd((v) => !v)} className="btn-primary">
-            {showAdd ? 'إغلاق' : '+ مريض بدون حجز'}
-          </button>
-        )}
-      </div>
+      <PageHeader
+        className="!mb-0"
+        icon="🗓️"
+        title="يوم العيادة"
+        subtitle={data ? <span dir="ltr">{data.date}</span> : undefined}
+        action={
+          showFastAdd ? (
+            <button type="button" onClick={() => setShowAdd((v) => !v)} className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-teal-700 shadow-sm hover:bg-teal-50">
+              {showAdd ? 'إغلاق' : '+ مريض بدون حجز'}
+            </button>
+          ) : undefined
+        }
+      />
 
       {doctors.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1">
@@ -278,7 +281,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {[
           { label: 'إجمالي اليوم', value: summary?.total, className: 'text-gray-900' },
-          { label: 'حجوزات لسه موصلتش', value: summary?.booked, className: 'text-blue-700' },
+          { label: 'حجوزات لسه موصلتش', value: summary?.booked, className: 'text-slate-700' },
           { label: 'في الانتظار', value: summary?.waiting, className: 'text-amber-700' },
           { label: 'خلصوا', value: summary?.completed, className: 'text-green-700' },
           { label: 'ملغي / لم يحضر', value: summary?.cancelled, className: 'text-rose-600' },
@@ -334,12 +337,12 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                       <p className="font-medium text-gray-900">{row.patient_name}</p>
                       {row.patient_phone && <p className="text-xs text-gray-400" dir="ltr">{row.patient_phone}</p>}
                       {row.package_session ? (
-                        <p className="text-xs font-medium text-indigo-700">
+                        <p className="text-xs font-medium text-teal-700">
                           🎁 {row.package_session.name} — جلسة {row.package_session.number} من {row.package_session.total}
                         </p>
                       ) : (
                         row.packages.map((p) => (
-                          <p key={p.id} className="text-xs text-indigo-700">
+                          <p key={p.id} className="text-xs text-teal-700">
                             🎁 {p.name} — باقي {p.sessions_left} من {p.sessions_total}
                           </p>
                         ))
@@ -376,7 +379,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                     <td className="px-3 py-3">
                       {row.package_session && !row.invoice ? (
                         <>
-                          <p className="font-semibold text-indigo-700">من الباقة</p>
+                          <p className="font-semibold text-teal-700">من الباقة</p>
                           <p className="text-[11px] text-gray-400">
                             جلسة {row.package_session.number} من {row.package_session.total}
                           </p>
@@ -557,7 +560,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                             type="button"
                             onClick={() => setPackagesForKey(row.key)}
                             disabled={busyKey !== null}
-                            className="rounded-md border border-indigo-300 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
+                            className="rounded-md border border-teal-300 px-2.5 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50 disabled:opacity-50"
                           >
                             باقة
                           </button>

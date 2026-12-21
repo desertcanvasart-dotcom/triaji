@@ -39,8 +39,8 @@ const STATUS_CONFIG: Record<
   called: {
     label: 'داخل',
     emoji: '🟢',
-    badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
-    numberBg: 'bg-blue-600 text-white',
+    badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+    numberBg: 'bg-indigo-600 text-white',
   },
   completed: {
     label: 'انتهى',
@@ -297,7 +297,7 @@ function QueueEntryRow({
         {entry.status === 'waiting' && (
           <button
             onClick={() => onUpdateStatus(entry.id, 'called')}
-            className="px-3 py-1.5 text-xs font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+            className="px-3 py-1.5 text-xs font-medium rounded-md bg-teal-600 text-white hover:bg-teal-700 transition-colors"
           >
             استدعِ
           </button>

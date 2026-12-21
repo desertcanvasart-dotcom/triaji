@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import ClinicSidebar from './ClinicSidebar';
-import TopBar from './TopBar';
 import type { AdminRole } from '@/lib/auth/types';
 
 interface ClinicShellProps {
@@ -23,18 +22,20 @@ export default function ClinicShell({ children, name, role, bookingMode }: Clini
   return (
     // The clinic panel is Arabic, so the whole area runs right to left: the
     // menu sits on the right and the page reads from the right.
-    <div dir="rtl" lang="ar" className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.12),transparent_50%)]">
+    // Noto Sans Arabic first, like the doctor portal, so digits and Latin
+    // words match the Arabic around them.
+    <div dir="rtl" lang="ar" className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.12),transparent_50%)]"
+      style={{ fontFamily: "var(--font-noto-arabic), var(--font-inter), system-ui, sans-serif" }}
+    >
       <ClinicSidebar
+        name={name}
         role={role}
         collapsed={collapsed}
         onToggle={() => setCollapsed(!collapsed)}
         bookingMode={bookingMode}
       />
-      <TopBar name={name} role={role} sidebarCollapsed={collapsed} />
       <main
-        className={`pt-14 transition-all duration-300 ${
-          collapsed ? 'ms-16' : 'ms-60'
-        }`}
+        className={`transition-all duration-300 ${collapsed ? 'ms-16' : 'ms-64'}`}
       >
         <div className="p-6">{children}</div>
       </main>

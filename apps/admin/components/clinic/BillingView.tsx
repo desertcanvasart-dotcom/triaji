@@ -306,9 +306,9 @@ export default function BillingView({
                   {summary.total_revenue.toLocaleString('ar-EG')} ج.م
                 </p>
               </div>
-              <div className="bg-blue-50 rounded-lg p-4">
+              <div className="bg-teal-50 rounded-lg p-4">
                 <p className="text-xs text-gray-500">عدد الفواتير</p>
-                <p className="text-xl font-bold text-blue-700 mt-1">{summary.total_invoices}</p>
+                <p className="text-xl font-bold text-teal-700 mt-1">{summary.total_invoices}</p>
               </div>
             </div>
 

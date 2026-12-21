@@ -350,7 +350,7 @@ export default function InvoiceForm({
           </div>
         )}
         {insuranceCoverage > 0 && (
-          <div className="flex justify-between text-blue-600">
+          <div className="flex justify-between text-teal-700">
             <span>تغطية تأمين</span>
             <span>- {insuranceCoverage.toLocaleString('ar-EG')} ج.م</span>
           </div>
