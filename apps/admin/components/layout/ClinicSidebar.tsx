@@ -52,6 +52,12 @@ const CLINIC_NAV_ITEMS: ClinicNavItem[] = [
     roles: ['clinic_owner', 'clinic_billing', 'platform_admin'],
   },
   {
+    label: 'الباقات والخصومات',
+    href: '/clinic/packages',
+    icon: '🎁',
+    roles: ['clinic_owner', 'platform_admin'],
+  },
+  {
     label: 'الإعدادات',
     href: '/clinic/settings',
     icon: '⚙️',

@@ -53,7 +53,19 @@ export async function openInvoices(supabase: Supabase, tenantId: string): Promis
     .limit(1000);
 
   const rows = data ?? [];
-  const paid = await paidTotals(supabase, rows.map((r) => r.id as string));
+  const ids = rows.map((r) => r.id as string);
+  const paid = await paidTotals(supabase, ids);
+
+  // An invoice for a sold package hangs off no visit: its patient's phone is
+  // on the package.
+  const packagePhone = new Map<string, string>();
+  if (ids.length > 0) {
+    const { data: sold } = await supabase
+      .from('clinic_patient_packages')
+      .select('invoice_id, patient_phone')
+      .in('invoice_id', ids);
+    for (const s of sold ?? []) packagePhone.set(s.invoice_id as string, s.patient_phone as string);
+  }
 
   const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
 
@@ -65,7 +77,7 @@ export async function openInvoices(supabase: Supabase, tenantId: string): Promis
     if (remaining <= 0) continue;
     const patient = one(r.patients as { phone_number?: string | null } | { phone_number?: string | null }[] | null);
     const queue = one(r.clinic_queue as { patient_phone?: string | null } | { patient_phone?: string | null }[] | null);
-    const rawPhone = patient?.phone_number ?? queue?.patient_phone ?? null;
+    const rawPhone = patient?.phone_number ?? queue?.patient_phone ?? packagePhone.get(r.id as string) ?? null;
     out.push({
       id: r.id as string,
       invoice_number: (r.invoice_number as string | null) ?? null,

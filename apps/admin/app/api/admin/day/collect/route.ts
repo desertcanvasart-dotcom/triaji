@@ -3,22 +3,24 @@ import { authenticateAdmin, requireClinicAccess } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { clinicToday } from '@/lib/clinic/today';
 import { COLLECT_ROLES, PAYMENT_METHODS } from '@/lib/clinic/day';
-import { paidTotals } from '@/lib/clinic/balances';
+import { maxDiscountFor, recordPayment, round2, validMoney } from '@/lib/clinic/payments';
 
 export const dynamic = 'force-dynamic';
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
-const validMoney = (n: number) => Number.isFinite(n) && n > 0 && n <= 1_000_000;
-
 /**
  * POST /api/admin/day/collect
- * { queue_entry_id? | booking_id? | invoice_id?, amount_egp, due_egp?, payment_method }
+ * { queue_entry_id? | booking_id? | invoice_id?, amount_egp, due_egp?, payment_method,
+ *   discount_egp?, discount_reason? }
  *
  * Take money for one visit. The first payment issues the visit's invoice for
  * `due_egp` (what the patient owes; defaults to the amount paid); every
  * payment is its own row, so the patient may pay part now and the rest later.
  * The invoice turns 'paid' when its payments reach what is due. `invoice_id`
  * pays towards an older invoice (a balance from a previous visit).
+ *
+ * A discount may be given when the invoice is first issued: `due_egp` is then
+ * the price before the discount, a reason is required, and staff other than
+ * the owner are held to the clinic's limit.
  *
  * Patient, doctor and visit type come from the row on the server, not from
  * the browser.
@@ -43,6 +45,8 @@ export async function POST(request: NextRequest) {
   const amount = round2(Number(body.amount_egp));
   const dueInput = body.due_egp == null || body.due_egp === '' ? null : round2(Number(body.due_egp));
   const method = typeof body.payment_method === 'string' ? body.payment_method : 'cash';
+  const discount = body.discount_egp == null || body.discount_egp === '' ? 0 : round2(Number(body.discount_egp));
+  const discountReason = typeof body.discount_reason === 'string' ? body.discount_reason.trim().slice(0, 200) : '';
 
   if (!invoiceId && !queueEntryId && !bookingId) {
     return NextResponse.json({ error: 'invoice_id, queue_entry_id or booking_id is required' }, { status: 400 });
@@ -50,6 +54,12 @@ export async function POST(request: NextRequest) {
   if (!validMoney(amount)) return NextResponse.json({ error: 'اكتب مبلغ صحيح.' }, { status: 400 });
   if (dueInput != null && !validMoney(dueInput)) {
     return NextResponse.json({ error: 'اكتب المبلغ المطلوب صح.' }, { status: 400 });
+  }
+  if (!Number.isFinite(discount) || discount < 0) {
+    return NextResponse.json({ error: 'اكتب الخصم صح.' }, { status: 400 });
+  }
+  if (discount > 0 && !discountReason) {
+    return NextResponse.json({ error: 'اكتب سبب الخصم.', code: 'discount_reason' }, { status: 400 });
   }
   if (!PAYMENT_METHODS.some((m) => m.code === method)) {
     return NextResponse.json({ error: 'طريقة الدفع غير معروفة.' }, { status: 400 });
@@ -124,7 +134,21 @@ export async function POST(request: NextRequest) {
     invoice = candidates.find((i) => i.status === 'paid') ?? candidates[0] ?? null;
 
     if (!invoice) {
-      const due = dueInput ?? amount;
+      // `price` is before the discount; `due` is what the patient owes after it.
+      const price = dueInput ?? round2(amount + discount);
+      if (discount > 0) {
+        if (discount >= price) {
+          return NextResponse.json({ error: 'الخصم لازم يكون أقل من السعر.' }, { status: 400 });
+        }
+        const allowed = await maxDiscountFor(supabase, tenantId, admin.role, price);
+        if (discount > allowed) {
+          return NextResponse.json(
+            { error: `أقصى خصم مسموح لك ${allowed} ج.م.`, code: 'discount_limit', max_discount_egp: allowed },
+            { status: 403 },
+          );
+        }
+      }
+      const due = round2(price - discount);
       if (amount > due) {
         return NextResponse.json({ error: 'المدفوع أكبر من المطلوب.' }, { status: 400 });
       }
@@ -151,9 +175,10 @@ export async function POST(request: NextRequest) {
           patient_id: patientId,
           doctor_id: doctorId,
           invoice_number: invoiceNumber,
-          line_items: [{ description, qty: 1, unit_price_egp: due }],
-          subtotal_egp: due,
-          discount_egp: 0,
+          line_items: [{ description, qty: 1, unit_price_egp: price }],
+          subtotal_egp: price,
+          discount_egp: discount,
+          discount_reason: discount > 0 ? discountReason : null,
           insurance_covered: 0,
           patient_pays_egp: due,
           status: 'issued',
@@ -172,67 +197,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  if (invoice.status === 'cancelled') {
-    return NextResponse.json({ error: 'الفاتورة ملغية.' }, { status: 409 });
-  }
-
-  const due = Number(invoice.patient_pays_egp);
-  const paidBefore = (await paidTotals(supabase, [invoice.id])).get(invoice.id) ?? 0;
-  const remainingBefore = round2(due - paidBefore);
-  if (invoice.status === 'paid' || remainingBefore <= 0) {
-    return NextResponse.json({ error: 'الزيارة دي اتحصّلت بالكامل قبل كده.', code: 'paid' }, { status: 409 });
-  }
-  if (amount > remainingBefore) {
-    return NextResponse.json(
-      { error: `المبلغ أكبر من الباقي (${remainingBefore} ج.م).`, code: 'over', remaining_egp: remainingBefore },
-      { status: 400 },
-    );
-  }
-
-  const now = new Date().toISOString();
-  const { data: payment, error: payError } = await supabase
-    .from('clinic_invoice_payments')
-    .insert({
-      tenant_id: tenantId,
-      invoice_id: invoice.id,
-      amount_egp: amount,
-      payment_method: method,
-      payment_date: clinicToday(),
-      paid_at: now,
-      collected_by: admin.id,
-      collected_by_name: admin.name ?? null,
-    })
-    .select('id')
-    .single();
-  if (payError || !payment) {
-    return NextResponse.json({ error: payError?.message ?? 'تعذّر تسجيل الدفعة.' }, { status: 500 });
-  }
-
-  // Two desks (or a double click) may have paid at once: never keep more than is due.
-  const paidAfter = (await paidTotals(supabase, [invoice.id])).get(invoice.id) ?? 0;
-  if (paidAfter > due) {
-    await supabase.from('clinic_invoice_payments').delete().eq('id', payment.id);
-    return NextResponse.json({ error: 'الزيارة دي اتحصّلت قبل كده.', code: 'paid' }, { status: 409 });
-  }
-
-  const fullyPaid = round2(due - paidAfter) <= 0;
-  await supabase
-    .from('clinic_invoices')
-    .update(
-      fullyPaid
-        ? { status: 'paid', paid_at: now, payment_method: method }
-        : { status: 'issued', payment_method: method },
-    )
-    .eq('id', invoice.id);
-
-  return NextResponse.json({
-    invoice: {
-      id: invoice.id,
-      invoice_number: invoice.invoice_number,
-      status: fullyPaid ? 'paid' : 'issued',
-      due_egp: due,
-      paid_egp: paidAfter,
-      remaining_egp: round2(due - paidAfter),
-    },
-  });
+  const result = await recordPayment(supabase, { tenantId, invoice, amount, method, admin });
+  if (!result.ok) return NextResponse.json(result.body, { status: result.status });
+  return NextResponse.json({ invoice: result.invoice });
 }

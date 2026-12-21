@@ -11,6 +11,8 @@ const CLINIC_ROLES = ['clinic_owner', 'clinic_receptionist', 'clinic_billing', '
 const CLINIC_PATH_ROLES: Array<[prefix: string, roles: string[]]> = [
   ['/clinic/dashboard', ['clinic_owner']],
   ['/clinic/settings', ['clinic_owner']],
+  ['/clinic/packages', ['clinic_owner']],
+  ['/api/admin/packages', ['clinic_owner']],
   ['/api/admin/clinic', ['clinic_owner']],
   // Day view: queue, appointments and money on one screen. What each role may
   // do on it is decided per action (see lib/clinic/day.ts and the routes it calls).
@@ -335,6 +337,8 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith('/clinic') ||
     pathname.startsWith('/api/admin/queue') ||
     pathname.startsWith('/api/admin/invoices') ||
+    pathname.startsWith('/api/admin/day') ||
+    pathname.startsWith('/api/admin/packages') ||
     pathname.startsWith('/api/admin/clinic');
 
   const isClinicUser = CLINIC_ROLES.includes(adminUser.role);

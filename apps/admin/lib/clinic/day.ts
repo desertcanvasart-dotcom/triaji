@@ -44,6 +44,10 @@ export interface DayRow {
   invoice: DayRowInvoice | null;
   /** Left unpaid on this patient's other visits at this clinic (matched by phone). */
   balance_before_egp: number;
+  /** Set when this visit was drawn from a package instead of being charged. */
+  package_session: { id: string; name: string; number: number; total: number } | null;
+  /** The patient's packages that still have sessions to use. */
+  packages: Array<{ id: string; name: string; sessions_left: number; sessions_total: number; expires_on: string | null }>;
   prior_no_shows: number;
   cancelled_by: string | null;
   cancellation_reason: string | null;

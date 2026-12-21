@@ -6,6 +6,7 @@ import { PAYMENT_METHODS, type DayResponse, type DayRow, type DayRowStatus } fro
 import { CANCELLED_BY_LABEL, cancelReasonLabel, type CancelledBy } from '@triaji/shared/constants/cancellation';
 import AppointmentActions from './AppointmentActions';
 import PatientBalance from './PatientBalance';
+import PatientPackages from './PatientPackages';
 import FastAddForm from './FastAddForm';
 
 interface DayViewProps {
@@ -50,6 +51,9 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
   const [amount, setAmount] = useState('');
   const [due, setDue] = useState('');
   const [balanceFor, setBalanceFor] = useState<DayRow | null>(null);
+  const [packagesForKey, setPackagesForKey] = useState<string | null>(null);
+  const [discount, setDiscount] = useState('');
+  const [discountReason, setDiscountReason] = useState('');
   const [method, setMethod] = useState('cash');
   const [showAdd, setShowAdd] = useState(false);
   const requestId = useRef(0);
@@ -133,6 +137,8 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
       setAmount(expected);
     }
     setMethod('cash');
+    setDiscount('');
+    setDiscountReason('');
   };
 
   const collect = async (row: DayRow) => {
@@ -145,6 +151,8 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
         booking_id: row.queue_entry_id ? null : row.booking_id,
         amount_egp: Number(amount),
         due_egp: hasInvoice(row) ? undefined : Number(due),
+        discount_egp: hasInvoice(row) || discount === '' ? undefined : Number(discount),
+        discount_reason: hasInvoice(row) || discount === '' ? undefined : discountReason,
         payment_method: method,
       },
       (j) => {
@@ -173,6 +181,10 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
   const waiting = rows.filter((r) => r.status === 'waiting');
   const summary = data?.summary;
   const showFastAdd = bookingMode !== 'slots_only' && can.queue;
+  // Read from the fresh list, so the window follows each reload.
+  const packagesRow = packagesForKey ? (rows.find((r) => r.key === packagesForKey) ?? null) : null;
+  const discountValue = discount === '' ? 0 : Number(discount);
+  const dueAfterDiscount = Math.round((Number(due) - discountValue) * 100) / 100;
 
   return (
     <div className="space-y-4">
@@ -321,6 +333,17 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                     <td className="px-3 py-3">
                       <p className="font-medium text-gray-900">{row.patient_name}</p>
                       {row.patient_phone && <p className="text-xs text-gray-400" dir="ltr">{row.patient_phone}</p>}
+                      {row.package_session ? (
+                        <p className="text-xs font-medium text-indigo-700">
+                          🎁 {row.package_session.name} — جلسة {row.package_session.number} من {row.package_session.total}
+                        </p>
+                      ) : (
+                        row.packages.map((p) => (
+                          <p key={p.id} className="text-xs text-indigo-700">
+                            🎁 {p.name} — باقي {p.sessions_left} من {p.sessions_total}
+                          </p>
+                        ))
+                      )}
                       {row.balance_before_egp > 0 && (
                         <button
                           type="button"
@@ -351,7 +374,14 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                       )}
                     </td>
                     <td className="px-3 py-3">
-                      {paid && row.invoice ? (
+                      {row.package_session && !row.invoice ? (
+                        <>
+                          <p className="font-semibold text-indigo-700">من الباقة</p>
+                          <p className="text-[11px] text-gray-400">
+                            جلسة {row.package_session.number} من {row.package_session.total}
+                          </p>
+                        </>
+                      ) : paid && row.invoice ? (
                         <>
                           <p className="font-semibold text-green-700">✔ {money(row.invoice.paid_egp)} ج.م</p>
                           <p className="text-[11px] text-gray-400">
@@ -399,11 +429,54 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                               {PAYMENT_METHODS.map((m) => <option key={m.code} value={m.code}>{m.ar}</option>)}
                             </select>
                           </div>
+                          {!hasInvoice(row) && (
+                            <div className="flex flex-wrap items-end gap-2">
+                              <label className="text-[11px] text-gray-500">
+                                خصم (ج.م)
+                                <input
+                                  type="number"
+                                  inputMode="decimal"
+                                  min="0"
+                                  step="any"
+                                  value={discount}
+                                  onChange={(e) => {
+                                    const before = dueAfterDiscount;
+                                    setDiscount(e.target.value);
+                                    // Keep "paid now" following the new total while it still equals the old one.
+                                    const next = Math.round((Number(due) - (e.target.value === '' ? 0 : Number(e.target.value))) * 100) / 100;
+                                    if (Number(amount) === before && next > 0) setAmount(String(next));
+                                  }}
+                                  className="block w-20 rounded-md border border-gray-300 px-2 py-1.5 text-sm text-gray-900"
+                                  dir="ltr"
+                                />
+                              </label>
+                              {discountValue > 0 && (
+                                <label className="flex-1 text-[11px] text-gray-500">
+                                  سبب الخصم <span className="text-red-500">*</span>
+                                  <input
+                                    value={discountReason}
+                                    onChange={(e) => setDiscountReason(e.target.value)}
+                                    maxLength={200}
+                                    className="block w-full min-w-[7rem] rounded-md border border-gray-300 px-2 py-1.5 text-sm text-gray-900"
+                                  />
+                                </label>
+                              )}
+                            </div>
+                          )}
+                          {!hasInvoice(row) && discountValue > 0 && (
+                            <p className="text-[11px] text-gray-600">بعد الخصم: {money(Math.max(0, dueAfterDiscount))} ج.م</p>
+                          )}
                           <div className="flex gap-2">
                             <button
                               type="button"
                               onClick={() => void collect(row)}
-                              disabled={busy || !(Number(amount) > 0) || Number(amount) > Number(due)}
+                              disabled={
+                                busy ||
+                                !(Number(amount) > 0) ||
+                                (hasInvoice(row)
+                                  ? Number(amount) > Number(due)
+                                  : Number(amount) > dueAfterDiscount || (discountValue > 0 && !discountReason.trim()))
+                              }
                               className="rounded-md bg-green-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-green-700 disabled:opacity-50"
                             >
                               {busy ? 'جاري التحصيل…' : 'تأكيد التحصيل'}
@@ -439,7 +512,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                               {!closed && <p className="text-[11px] text-orange-600">غير مدفوع</p>}
                             </div>
                           )}
-                          {can.collect && !closed && (
+                          {can.collect && !closed && !row.package_session && (
                             <button
                               type="button"
                               onClick={() => openCollect(row)}
@@ -479,6 +552,16 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                             </button>
                           </>
                         )}
+                        {can.collect && !closed && row.patient_phone && (
+                          <button
+                            type="button"
+                            onClick={() => setPackagesForKey(row.key)}
+                            disabled={busyKey !== null}
+                            className="rounded-md border border-indigo-300 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
+                          >
+                            باقة
+                          </button>
+                        )}
                         {can.appointments && row.status === 'booked' && row.booking_id && row.booking_status && row.appointment_datetime && (
                           <AppointmentActions
                             bookingId={row.booking_id}
@@ -496,6 +579,15 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
           </table>
         )}
       </div>
+
+      {packagesRow && packagesRow.patient_phone && (
+        <PatientPackages
+          row={packagesRow}
+          doctorId={doctorId}
+          onClose={() => setPackagesForKey(null)}
+          onChanged={() => void load()}
+        />
+      )}
 
       {balanceFor && balanceFor.patient_phone && (
         <PatientBalance
