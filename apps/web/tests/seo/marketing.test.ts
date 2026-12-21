@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { existsSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { NextRequest } from 'next/server';
-import { middleware } from '../../middleware';
+import { handleRequest as middleware } from '../../middleware';
+import { needsRefresh } from '../../lib/doctor-session';
 import sitemap from '../../app/sitemap';
 import robots from '../../app/robots';
 import { GET } from '../../app/analytics-frame/route';
@@ -110,7 +111,28 @@ describe('public search surface', () => {
     expect(behindProxy('WWW.doctortrio.online:443', '/ar/lab').status).toBe(308);
     // The main hostname is the destination: no redirect, so no loop.
     expect(behindProxy('doctortrio.online', '/en/about').headers.get('location')).toBeNull();
-    expect(behindProxy('doctortrio.online', '/en/doctor/dashboard').headers.get('location')).toBeNull();
+    expect(behindProxy('doctortrio.online', '/en/doctor/login').headers.get('location')).toBeNull();
+  });
+
+  it('sends a signed-out doctor to the sign-in page in their own language', () => {
+    for (const lang of ['ar', 'en']) {
+      for (const page of ['dashboard', 'today', 'consultation/abc', 'quick-intake', 'settings', 'pending']) {
+        const location = middleware(new NextRequest(`https://doctortrio.online/${lang}/doctor/${page}?x=1`)).headers.get('location');
+        expect(location).toBe(`https://doctortrio.online/${lang}/doctor/login`);
+      }
+      const signedIn = new NextRequest(`https://doctortrio.online/${lang}/doctor/dashboard`, { headers: { cookie: 'sb-access-token=t' } });
+      expect(middleware(signedIn).headers.get('location')).toBeNull();
+    }
+  });
+
+  it('renews the doctor session only when the access token is missing or about to expire', () => {
+    const jwt = (exp: number) => `h.${btoa(JSON.stringify({ exp })).replace(/=+$/, '')}.s`;
+    const now = Math.floor(Date.now() / 1000);
+    expect(needsRefresh(undefined)).toBe(true);
+    expect(needsRefresh('not-a-jwt')).toBe(true);
+    expect(needsRefresh(jwt(now - 10))).toBe(true);
+    expect(needsRefresh(jwt(now + 30))).toBe(true);
+    expect(needsRefresh(jwt(now + 3000))).toBe(false);
   });
 
   it('keeps the doctor portal on one hostname so a sign-in is not lost', () => {
