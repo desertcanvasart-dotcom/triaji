@@ -31,7 +31,13 @@ export async function DELETE(
   if (!slot) {
     return NextResponse.json({ error: 'الموعد مش موجود' }, { status: 404 });
   }
-  if (slot.is_booked) {
+  // Full, or holding at least one patient (a slot can take several, migration 093).
+  const { count: live } = await supabase
+    .from('bookings')
+    .select('id', { count: 'exact', head: true })
+    .eq('slot_id', slotId)
+    .neq('status', 'cancelled');
+  if (slot.is_booked || (live ?? 0) > 0) {
     return NextResponse.json({ error: 'الموعد ده محجوز ومينفعش يتشال' }, { status: 409 });
   }
 
