@@ -74,7 +74,7 @@ export default function ClinicSidebar({ role, collapsed, onToggle, bookingMode }
 
   return (
     <aside
-      className={`fixed top-0 left-0 h-screen bg-gradient-to-b from-indigo-900 via-indigo-800 to-indigo-700 text-white shadow-raised flex flex-col transition-all duration-300 z-40 ${
+      className={`fixed top-0 start-0 h-screen bg-gradient-to-b from-indigo-900 via-indigo-800 to-indigo-700 text-white shadow-raised flex flex-col transition-all duration-300 z-40 ${
         collapsed ? 'w-16' : 'w-60'
       }`}
     >
@@ -88,7 +88,8 @@ export default function ClinicSidebar({ role, collapsed, onToggle, bookingMode }
           className="text-white/70 hover:text-white p-1"
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
-          {collapsed ? '→' : '←'}
+          {/* The menu sits on the right, so it folds away to the right. */}
+          {collapsed ? '←' : '→'}
         </button>
       </div>
 
