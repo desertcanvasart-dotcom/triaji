@@ -101,16 +101,16 @@ async function allAffiliations(
   return (tenants ?? []).map((t) => ({ ...t, is_primary: tenantIds.get(t.id) ?? false }));
 }
 
-/** Does this login already own a clinic (clinic_owner admin access)? */
-async function ownsClinic(supabase: SupabaseClient, accountId: string): Promise<boolean> {
+/** The clinic this login owns (clinic_owner admin access), if any. */
+async function ownedClinicId(supabase: SupabaseClient, accountId: string): Promise<string | null> {
   const { data } = await supabase
     .from('admin_users')
-    .select('id')
+    .select('tenant_id')
     .eq('id', accountId)
     .eq('role', 'clinic_owner')
     .eq('is_active', true)
     .maybeSingle();
-  return !!data;
+  return data ? ((data.tenant_id as string | null) ?? 'unknown') : null;
 }
 
 /** GET /api/doctor/clinic — all facilities the verified doctor belongs to */
@@ -121,12 +121,14 @@ export async function GET(request: NextRequest) {
   }
   const supabase = getServiceClient();
   const clinics = await allAffiliations(supabase, account.doctor_id);
-  const owned = await ownsClinic(supabase, account.id);
+  const owned = await ownedClinicId(supabase, account.id);
   const primary = clinics.find((c) => c.is_primary) ?? clinics[0] ?? null;
   return NextResponse.json({
     clinic: primary, // backwards-compatible single-clinic field
     clinics,
     canCreate: !!account.doctor_id && !owned,
+    // The clinic whose admin dashboard this login can open as its owner.
+    owned_tenant_id: owned,
   });
 }
 
@@ -161,7 +163,7 @@ export async function POST(request: NextRequest) {
   const supabase = getServiceClient();
 
   // A doctor may belong to several facilities, but can own only one clinic.
-  if (await ownsClinic(supabase, account.id)) {
+  if (await ownedClinicId(supabase, account.id)) {
     return NextResponse.json({ error: 'عندك عيادة خاصة بالفعل' }, { status: 409 });
   }
 

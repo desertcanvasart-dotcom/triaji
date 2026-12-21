@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import StampSetup from '@/components/doctor/StampSetup';
 import MyClinicSection from '@/components/doctor/MyClinicSection';
@@ -224,7 +225,7 @@ function ClinicDetailsForm({
           </label>
           <input
             type="text"
-            value={form[field.key]}
+            value={form[field.key] ?? ''}
             onChange={(e) => handleChange(field.key, e.target.value)}
             dir={field.dir}
             className="w-full px-4 py-2.5 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none transition-colors"
@@ -260,16 +261,26 @@ function ClinicDetailsForm({
 
 // ─── Main Settings Page ──────────────────────────────────────────────────────
 
+// useSearchParams needs a Suspense boundary in a client page.
 export default function DoctorSettingsPage() {
+  return (
+    <Suspense fallback={<SettingsSkeleton />}>
+      <DoctorSettings />
+    </Suspense>
+  );
+}
+
+function DoctorSettings() {
   const [settings, setSettings] = useState<DoctorSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>('signature');
 
-  // Deep link to a tab, e.g. /doctor/settings?tab=clinic.
+  // Deep link to a tab, e.g. /doctor/settings?tab=clinic (also when the
+  // sidebar's My clinic item is clicked while Settings is already open).
+  const tabParam = useSearchParams().get('tab');
   useEffect(() => {
-    const tab = new URLSearchParams(window.location.search).get('tab');
-    if (tab && TABS.some((t) => t.id === tab)) setActiveTab(tab as TabId);
-  }, []);
+    if (tabParam && TABS.some((t) => t.id === tabParam)) setActiveTab(tabParam as TabId);
+  }, [tabParam]);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const fetchSettings = useCallback(async () => {

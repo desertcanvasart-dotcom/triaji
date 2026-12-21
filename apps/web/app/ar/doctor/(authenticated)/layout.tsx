@@ -46,6 +46,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'المصروفات', icon: '💸', href: '/ar/doctor/expenses', area: 'money' },
   { label: 'التأمين', icon: '🛡️', href: '/ar/doctor/insurance', area: 'insurance' },
   { label: 'المساعدون', icon: '🧑‍💼', href: '/ar/doctor/assistants', area: 'settings' },
+  { label: 'عيادتي', icon: '🏥', href: '/ar/doctor/settings?tab=clinic', area: 'settings' },
   { label: 'إعداداتي', icon: '⚙️', href: '/ar/doctor/settings', area: 'settings' },
 ];
 
