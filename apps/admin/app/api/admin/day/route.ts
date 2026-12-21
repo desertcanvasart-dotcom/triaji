@@ -3,6 +3,7 @@ import { authenticateAdmin, requireClinicAccess } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { clinicToday } from '@/lib/clinic/today';
 import { openInvoices, paidTotals } from '@/lib/clinic/balances';
+import { patientPackages, usable } from '@/lib/clinic/packages';
 import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import {
   APPOINTMENT_ROLES,
@@ -171,6 +172,8 @@ export async function GET(request: NextRequest) {
         (q.booking_id ? invoiceByBooking.get(q.booking_id as string) : undefined) ??
         null,
       balance_before_egp: 0,
+      package_session: null,
+      packages: [],
       prior_no_shows: 0,
       cancelled_by: null,
       cancellation_reason: null,
@@ -200,6 +203,8 @@ export async function GET(request: NextRequest) {
       expected_egp: doctorFee,
       invoice: invoiceByBooking.get(b.id as string) ?? null,
       balance_before_egp: 0,
+      package_session: null,
+      packages: [],
       prior_no_shows: 0,
       cancelled_by: (b.cancelled_by as string | null) ?? null,
       cancellation_reason: (b.cancellation_reason as string | null) ?? null,
@@ -220,6 +225,37 @@ export async function GET(request: NextRequest) {
     const phone = normalizePatientPhone(r.patient_phone) ?? r.patient_phone;
     const owed = (owedByPhone.get(phone) ?? []).filter((o) => o.id !== r.invoice?.id);
     r.balance_before_egp = Math.round(owed.reduce((sum, o) => sum + o.remaining, 0) * 100) / 100;
+  }
+
+  // Packages: which of today's visits were drawn from one, and which patients
+  // still have sessions to use.
+  const phoneOf = (r: DayRow) => (r.patient_phone ? (normalizePatientPhone(r.patient_phone) ?? r.patient_phone) : null);
+  const phones = [...new Set(rows.map(phoneOf).filter((p): p is string => Boolean(p)))];
+  const owned = await patientPackages(supabase, tenantId, phones);
+  if (owned.length > 0) {
+    const byId = new Map(owned.map((p) => [p.id, p]));
+    const { data: sessions } = await supabase
+      .from('clinic_package_sessions')
+      .select('id, patient_package_id, queue_entry_id, booking_id, session_number')
+      .in('patient_package_id', owned.map((p) => p.id))
+      .eq('used_on', today);
+    for (const r of rows) {
+      const phone = phoneOf(r);
+      if (!phone) continue;
+      r.packages = owned
+        .filter((p) => p.patient_phone === phone && usable(p))
+        .map((p) => ({ id: p.id, name: p.name, sessions_left: p.sessions_left, sessions_total: p.sessions_total, expires_on: p.expires_on }));
+      const used = (sessions ?? []).find(
+        (x) =>
+          (r.queue_entry_id && x.queue_entry_id === r.queue_entry_id) ||
+          (r.booking_id && !x.queue_entry_id && x.booking_id === r.booking_id) ||
+          (r.booking_id && x.booking_id === r.booking_id),
+      );
+      const pkg = used ? byId.get(used.patient_package_id as string) : undefined;
+      if (used && pkg) {
+        r.package_session = { id: used.id as string, name: pkg.name, number: used.session_number as number, total: pkg.sessions_total };
+      }
+    }
   }
 
   // How often each of today's patients did not show up at this clinic before.
@@ -253,7 +289,7 @@ export async function GET(request: NextRequest) {
       cancelled: count('cancelled', 'no_show', 'left', 'skipped'),
       collected_egp: collected,
       remaining_egp: Math.round(remainingToday * 100) / 100,
-      unpaid_completed: rows.filter((r) => r.status === 'completed' && r.invoice?.status !== 'paid').length,
+      unpaid_completed: rows.filter((r) => r.status === 'completed' && r.invoice?.status !== 'paid' && !r.package_session).length,
     },
     can: {
       queue: QUEUE_ROLES.includes(admin.role),
