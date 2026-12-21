@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/server';
 import BillingView from '@/components/clinic/BillingView';
 import PaymentStatsPanel from '@/components/clinic/PaymentStatsPanel';
+import PageHeader from '@/components/clinic/PageHeader';
 
 export default async function BillingPage() {
   const admin = await requireAdmin();
@@ -33,7 +34,7 @@ export default async function BillingPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-indigo-400 before:to-indigo-700 before:content-['']">الفواتير</h1>
+      <PageHeader icon="💰" title="الفواتير" />
 
       {/* Online Payment Stats */}
       <PaymentStatsPanel tenantId={tenantId} />

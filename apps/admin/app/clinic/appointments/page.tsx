@@ -5,6 +5,7 @@ import { canTakeBookings } from '@/lib/auth/types';
 import NewAppointmentButton from '@/components/clinic/NewAppointmentButton';
 import AppointmentActions from '@/components/clinic/AppointmentActions';
 import { CANCELLED_BY_LABEL, cancelReasonLabel, type CancelledBy } from '@triaji/shared/constants/cancellation';
+import PageHeader from '@/components/clinic/PageHeader';
 
 export default async function AppointmentsPage() {
   const admin = await requireAdmin();
@@ -121,13 +122,12 @@ export default async function AppointmentsPage() {
 
   return (
     <div dir="rtl">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-indigo-400 before:to-indigo-700 before:content-['']">المواعيد</h1>
-        <div className="flex items-center gap-4">
-          <p className="text-sm text-gray-500">اليوم: {today}</p>
-          {canTakeBookings(admin.role) && <NewAppointmentButton />}
-        </div>
-      </div>
+      <PageHeader
+        icon="📅"
+        title="المواعيد"
+        subtitle={<>اليوم: {today}</>}
+        action={canTakeBookings(admin.role) ? <NewAppointmentButton /> : undefined}
+      />
 
       {!doctors || doctors.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-2xl shadow-card">
@@ -168,7 +168,7 @@ export default async function AppointmentsPage() {
                         .toLocaleTimeString('ar-EG', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' });
                       const statusMap: Record<string, { label: string; className: string }> = {
                         pending: { label: 'قادم', className: 'bg-yellow-100 text-yellow-700' },
-                        confirmed: { label: 'مؤكد', className: 'bg-blue-100 text-blue-700' },
+                        confirmed: { label: 'مؤكد', className: 'bg-teal-100 text-teal-800' },
                         completed: { label: 'مكتمل', className: 'bg-green-100 text-green-700' },
                         cancelled: { label: 'ملغي', className: 'bg-rose-100 text-rose-600' },
                         no_show: { label: 'لم يحضر', className: 'bg-gray-100 text-gray-600' },

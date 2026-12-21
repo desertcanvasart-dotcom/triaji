@@ -205,7 +205,7 @@ export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
         </div>
         <div className="bg-white rounded-2xl p-4 shadow-card">
           <p className="text-xs text-gray-500 mb-1">كاش / كارت</p>
-          <p className="text-xl font-bold text-blue-700">{formatAmount(summary.paidCash)}</p>
+          <p className="text-xl font-bold text-teal-700">{formatAmount(summary.paidCash)}</p>
         </div>
         <div className="bg-white rounded-2xl p-4 shadow-card">
           <p className="text-xs text-gray-500 mb-1">دفع أونلاين</p>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { showToast } from '@/components/ui/Toast';
 import type { ClinicPackage } from '@/lib/clinic/packages';
+import PageHeader from '@/components/clinic/PageHeader';
 
 const EMPTY = { name: '', description: '', sessions_count: '', price_egp: '', validity_days: '' };
 
@@ -100,15 +101,17 @@ export default function PackagesManager() {
 
   return (
     <div dir="rtl" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">الباقات والخصومات</h1>
-          <p className="text-sm text-gray-500">
-            باقة جلسات بسعر واحد (زي 6 جلسات علاج طبيعي)، أو مجموعة خدمات مع بعض. بتتباع للمريض من «يوم العيادة».
-          </p>
-        </div>
-        <button type="button" onClick={startAdd} className="btn-primary">+ باقة جديدة</button>
-      </div>
+      <PageHeader
+        className="!mb-0"
+        icon="🎁"
+        title="الباقات والخصومات"
+        subtitle="باقة جلسات بسعر واحد (زي 6 جلسات علاج طبيعي)، أو مجموعة خدمات مع بعض. بتتباع للمريض من «يوم العيادة»."
+        action={
+          <button type="button" onClick={startAdd} className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-teal-700 shadow-sm hover:bg-teal-50">
+            + باقة جديدة
+          </button>
+        }
+      />
 
       {error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</div>}
 
