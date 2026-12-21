@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { stampCollector } from '@/lib/doctor/payments';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,6 +63,8 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       console.error('[doctor/invoices] pay failed:', error.message);
       return NextResponse.json({ error: T.failed[locale] }, { status: 500 });
     }
+
+    await stampCollector(supabase, id, account.actor.name);
 
     return NextResponse.json({ success: true, invoice: data });
   } catch (err) {
