@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { fetchTimeOff, isSlotBlocked } from '@/lib/time-off';
 import { floatingNow } from '@/lib/slots';
+import { publicPlacesFor } from '@/lib/booking/place';
 
 const ARABIC_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as const;
 const ARABIC_MONTHS = [
@@ -16,6 +17,8 @@ interface AvailableSlot {
   dayAr: string;
   dateAr: string;
   timeAr: string;
+  /** The clinic this slot is at (migration 095). */
+  locationId: string | null;
 }
 
 function formatTimeAr(date: Date): string {
@@ -27,7 +30,7 @@ function formatTimeAr(date: Date): string {
   return `${displayHour}${minuteStr} ${isPM ? 'مساءً' : 'صباحاً'}`;
 }
 
-function formatSlot(row: { id: string; slot_datetime: string; duration_minutes: number }): AvailableSlot {
+function formatSlot(row: { id: string; slot_datetime: string; duration_minutes: number; location_id: string | null }): AvailableSlot {
   const dt = new Date(row.slot_datetime);
   const dayIndex = dt.getDay();
   const monthIndex = dt.getMonth();
@@ -39,6 +42,7 @@ function formatSlot(row: { id: string; slot_datetime: string; duration_minutes: 
     dayAr: ARABIC_DAYS[dayIndex] ?? '',
     dateAr: `${dt.getDate()} ${ARABIC_MONTHS[monthIndex] ?? ''}`,
     timeAr: formatTimeAr(dt),
+    locationId: row.location_id,
   };
 }
 
@@ -60,7 +64,7 @@ export async function GET(
 
   const { data, error } = await supabase
     .from('doctor_availability')
-    .select('id, slot_datetime, duration_minutes')
+    .select('id, slot_datetime, duration_minutes, location_id')
     .eq('doctor_id', doctorId)
     .eq('is_booked', false)
     .gte('slot_datetime', now.toISOString())
@@ -74,11 +78,20 @@ export async function GET(
   // Hide slots that fall inside the doctor's time off (they come back if the
   // day off is removed).
   const blocks = await fetchTimeOff(supabase, doctorId, now.toISOString(), endDate.toISOString());
-  const rows = (data ?? []) as { id: string; slot_datetime: string; duration_minutes: number }[];
+  // Slots belong to one of the doctor's clinics; a turned-off clinic's slots
+  // are not offered. A slot whose clinic was deleted counts as the main one.
+  const places = (await publicPlacesFor(supabase, [doctorId])).get(doctorId) ?? [];
+  const main = places.find((p) => p.is_main) ?? null;
+  const placeOf = (id: string | null) => (id ? places.find((p) => p.id === id) ?? null : main);
+  const rows = ((data ?? []) as { id: string; slot_datetime: string; duration_minutes: number; location_id: string | null }[])
+    .filter((r) => places.length === 0 || placeOf(r.location_id))
+    .map((r) => ({ ...r, location_id: places.length ? (placeOf(r.location_id)?.id ?? null) : r.location_id }));
 
   const slots: AvailableSlot[] = rows
     .filter((row) => !isSlotBlocked(row.slot_datetime, row.duration_minutes, blocks))
     .map((row) => formatSlot(row));
 
-  return NextResponse.json({ slots });
+  // The clinics that have open slots, in the doctor's order (main first).
+  const used = new Set(slots.map((s) => s.locationId));
+  return NextResponse.json({ slots, places: places.filter((p) => used.has(p.id)) });
 }

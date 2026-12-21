@@ -5,6 +5,7 @@
  */
 
 import { createServerClient } from '@triaji/shared/supabase';
+import { PLACE_EMBED, mapUrl, onePlace, placeAddressAr, placeFee } from '@/lib/booking/place';
 import { sendPaymentReceipt } from './notifications';
 import { sendWhatsAppMessage } from '@/lib/whatsapp/client';
 import { bookingConfirmationMessage, type BookingTemplateData } from '@/lib/whatsapp/templates';
@@ -50,7 +51,8 @@ async function updateBookingPayable(
       ),
       tenants:tenant_id (
         id, name_ar, name_en, address_ar
-      )
+      ),
+      ${PLACE_EMBED}
     `)
     .single();
 
@@ -66,7 +68,10 @@ async function updateBookingPayable(
       | { name_ar?: string; title_ar?: string; consultation_fee_egp?: number; specialties?: { name_ar?: string } | { name_ar?: string }[] }
       | null;
     const tenant = booking.tenants as unknown as Record<string, string> | null;
-    if (doctor && tenant) {
+    // The booked clinic (migration 095). Before, a doctor with no facility
+    // got no confirmation at all, since the address came from the facility.
+    const place = onePlace((booking as Record<string, unknown>)['doctor_locations']);
+    if (doctor) {
       const specialty = Array.isArray(doctor.specialties) ? doctor.specialties[0] : doctor.specialties;
       const appt = booking.appointment_datetime ? new Date(booking.appointment_datetime as string) : null;
       const dateAr = appt
@@ -82,8 +87,9 @@ async function updateBookingPayable(
         specialtyName: specialty?.name_ar ?? '',
         dateAr,
         timeAr,
-        clinicAddress: tenant.address_ar ?? '',
-        fee: doctor.consultation_fee_egp ?? 0,
+        clinicAddress: placeAddressAr(place, tenant?.address_ar ?? null) ?? '',
+        fee: placeFee(place, doctor.consultation_fee_egp ?? null) ?? 0,
+        mapUrl: mapUrl(place?.lat, place?.lng),
       };
       await sendWhatsAppMessage(patientPhone, bookingConfirmationMessage(templateData));
     }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { getAuthenticatedPatient } from '@/lib/auth/get-patient';
 import { fetchTimeOff, isSlotBlocked } from '@/lib/time-off';
+import { publicPlacesFor } from '@/lib/booking/place';
 import { floatingNow } from '@/lib/slots';
 
 export const dynamic = 'force-dynamic';
@@ -93,13 +94,27 @@ export async function GET(request: NextRequest) {
       )
     );
 
+    // Each doctor's active clinics (migration 094), for the list and search.
+    const placesByDoctor = await publicPlacesFor(supabase, candidates.map((d) => d.id));
+
     const doctors = [];
     for (const d of candidates) {
+      const places = placesByDoctor.get(d.id) ?? [];
       const specialty = one(d.specialties);
       const clinic = one(d.tenants);
       if (q) {
         const haystack = fold(
-          [d.name_ar, d.name_en, specialty?.name_ar, specialty?.name_en, clinic?.name_ar, clinic?.name_en].filter(Boolean).join(' ')
+          [
+            d.name_ar,
+            d.name_en,
+            specialty?.name_ar,
+            specialty?.name_en,
+            clinic?.name_ar,
+            clinic?.name_en,
+            ...places.flatMap((p) => [p.name_ar, p.name_en, p.area_ar, p.governorate_ar, p.governorate_en]),
+          ]
+            .filter(Boolean)
+            .join(' ')
         );
         if (!haystack.includes(q)) continue;
       }
@@ -118,6 +133,7 @@ export async function GET(request: NextRequest) {
         clinic_en: clinic?.name_en ?? null,
         address_ar: d.clinic_address_ar,
         fee_egp: d.consultation_fee_egp != null ? Number(d.consultation_fee_egp) : null,
+        places,
         photo_url: d.photo_url,
         next_slot: nextSlot,
         open_slots: open.length,

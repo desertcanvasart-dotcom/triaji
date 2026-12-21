@@ -24,6 +24,8 @@ interface PatientBooking {
   clinic_name_en: string;
   clinic_address_ar: string;
   clinic_phone: string;
+  /** Google Maps link to the booked clinic, when it has a pin. */
+  map_url?: string | null;
   is_upcoming: boolean;
   paid_online: boolean;
   cancel_block: 'status' | 'past' | 'paid' | null;
@@ -46,6 +48,7 @@ const COPY = {
     noUpcoming: 'مفيش مواعيد جاية.',
     noUpcomingCta: 'ابدأ حجز جديد',
     online: 'كشف أونلاين',
+    map: 'افتح على الخريطة',
     inPerson: 'كشف في العيادة',
     cancel: 'إلغاء الحجز',
     confirmQuestion: 'إيه سبب الإلغاء؟',
@@ -84,6 +87,7 @@ const COPY = {
     noUpcoming: 'You have no upcoming appointments.',
     noUpcomingCta: 'Start a new booking',
     online: 'Online visit',
+    map: 'Open in maps',
     inPerson: 'Clinic visit',
     cancel: 'Cancel booking',
     confirmQuestion: 'Why are you cancelling?',
@@ -229,6 +233,16 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
           {clinic && <p>{clinic}</p>}
           {b.appointment_type !== 'telehealth' && b.clinic_address_ar && (
             <p className="text-gray-500">{b.clinic_address_ar}</p>
+          )}
+          {b.appointment_type !== 'telehealth' && b.map_url && (
+            <a
+              href={b.map_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block text-teal-700 font-medium hover:underline"
+            >
+              📍 {c.map}
+            </a>
           )}
           <p className="text-gray-500">{b.appointment_type === 'telehealth' ? c.online : c.inPerson}</p>
         </div>

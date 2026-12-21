@@ -227,6 +227,18 @@ export async function POST(request: NextRequest) {
     clinicName = (clinic?.name_ar as string | null) ?? null;
   }
 
+  // The address of the clinic this slot is at (migration 095), else the doctor's.
+  let clinicAddress = doctor.clinic_address_ar as string | null;
+  if (booking.location_id) {
+    const { data: place } = await supabase
+      .from('doctor_locations')
+      .select('name_ar, address_ar, area_ar')
+      .eq('id', booking.location_id as string)
+      .maybeSingle();
+    const street = [place?.address_ar, place?.area_ar].filter((x) => x && String(x).trim()).join('، ');
+    if (place && street) clinicAddress = `${place.name_ar} — ${street}`;
+  }
+
   const { channel } = await sendManualBookingConfirmation({
     phone: patientPhone,
     patientName,
@@ -234,7 +246,7 @@ export async function POST(request: NextRequest) {
     doctorName: doctor.name_ar as string,
     appointmentIso: slot.slot_datetime as string,
     clinicName,
-    clinicAddress: doctor.clinic_address_ar as string | null,
+    clinicAddress,
   });
 
   if (channel) {

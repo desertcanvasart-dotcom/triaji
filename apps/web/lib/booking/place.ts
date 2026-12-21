@@ -1,0 +1,131 @@
+/**
+ * The clinic a booking is at (batch 4, stage C).
+ *
+ * Every slot and booking belongs to one of the doctor's places
+ * (doctor_locations, migrations 094/095). What a patient is told and charged
+ * comes from THAT place; the old doctor-wide fields are only a fallback for a
+ * booking whose place was deleted.
+ */
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+/** PostgREST embed of a booking's (or slot's) place. */
+export const PLACE_EMBED =
+  'doctor_locations:location_id ( id, name_ar, name_en, address_ar, area_ar, lat, lng, phone, visit_fee_egp )';
+
+export interface BookedPlace {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+  address_ar: string | null;
+  area_ar: string | null;
+  lat: number | null;
+  lng: number | null;
+  phone: string | null;
+  visit_fee_egp: number | string | null;
+}
+
+/** A place as patients see it when choosing where to book. */
+export interface PublicPlace {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+  address_ar: string | null;
+  area_ar: string | null;
+  governorate_ar: string | null;
+  governorate_en: string | null;
+  lat: number | null;
+  lng: number | null;
+  fee_egp: number | null;
+  is_main: boolean;
+}
+
+/** Embedded rows come back as an object or a one-item array. */
+export function onePlace(value: unknown): BookedPlace | null {
+  const v = Array.isArray(value) ? value[0] : value;
+  return v && typeof v === 'object' ? (v as BookedPlace) : null;
+}
+
+export function mapUrl(lat: number | null | undefined, lng: number | null | undefined): string | null {
+  return lat != null && lng != null ? `https://www.google.com/maps?q=${lat},${lng}` : null;
+}
+
+/** "Clinic name — street, area", or the doctor-wide address when there is no place. */
+export function placeAddressAr(place: BookedPlace | null, fallback: string | null | undefined): string | null {
+  if (!place) return fallback?.trim() || null;
+  const street = [place.address_ar, place.area_ar].filter((x) => x && x.trim()).join('، ');
+  const parts = [place.name_ar, street].filter((x) => x && x.trim());
+  return parts.length ? parts.join(' — ') : fallback?.trim() || null;
+}
+
+/** The visit price at the place, else the doctor-wide price. */
+export function placeFee(place: BookedPlace | null, fallback: number | string | null | undefined): number | null {
+  const v = place?.visit_fee_egp ?? fallback;
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * The active places of several doctors, main first, for patient screens.
+ * Doctors without a place row are simply missing from the map.
+ */
+export async function publicPlacesFor(
+  supabase: SupabaseClient,
+  doctorIds: string[]
+): Promise<Map<string, PublicPlace[]>> {
+  const out = new Map<string, PublicPlace[]>();
+  if (doctorIds.length === 0) return out;
+  const { data, error } = await supabase
+    .from('doctor_locations')
+    .select(
+      'id, doctor_id, name_ar, name_en, address_ar, area_ar, lat, lng, visit_fee_egp, is_main, sort_order, governorates:governorate_id ( name_ar, name_en )'
+    )
+    .in('doctor_id', doctorIds)
+    .eq('is_active', true)
+    .order('is_main', { ascending: false })
+    .order('sort_order', { ascending: true });
+  if (error) {
+    console.error('[booking/place] places load failed:', error.message);
+    return out;
+  }
+  for (const r of (data ?? []) as Array<Record<string, unknown>>) {
+    const gov = (Array.isArray(r['governorates']) ? r['governorates'][0] : r['governorates']) as
+      | { name_ar: string | null; name_en: string | null }
+      | null;
+    const list = out.get(r['doctor_id'] as string) ?? [];
+    list.push({
+      id: r['id'] as string,
+      name_ar: r['name_ar'] as string,
+      name_en: (r['name_en'] as string | null) ?? null,
+      address_ar: (r['address_ar'] as string | null) ?? null,
+      area_ar: (r['area_ar'] as string | null) ?? null,
+      governorate_ar: gov?.name_ar ?? null,
+      governorate_en: gov?.name_en ?? null,
+      lat: r['lat'] != null ? Number(r['lat']) : null,
+      lng: r['lng'] != null ? Number(r['lng']) : null,
+      fee_egp: r['visit_fee_egp'] != null ? Number(r['visit_fee_egp']) : null,
+      is_main: r['is_main'] === true,
+    });
+    out.set(r['doctor_id'] as string, list);
+  }
+  return out;
+}
+
+/**
+ * The doctor's active places linked to a facility, or null when the doctor has
+ * none linked to it (then the facility page keeps showing all their slots).
+ */
+export async function placesAtFacility(
+  supabase: SupabaseClient,
+  doctorId: string,
+  tenantId: string
+): Promise<Set<string> | null> {
+  const { data } = await supabase
+    .from('doctor_locations')
+    .select('id')
+    .eq('doctor_id', doctorId)
+    .eq('tenant_id', tenantId)
+    .eq('is_active', true);
+  const ids = (data ?? []).map((r) => r.id as string);
+  return ids.length ? new Set(ids) : null;
+}
