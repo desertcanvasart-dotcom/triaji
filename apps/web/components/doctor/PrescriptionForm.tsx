@@ -31,6 +31,8 @@ interface PrescriptionFormData {
   pharmacistNotes: string;
   followUpValue: number;
   followUpUnit: 'day' | 'week' | 'month';
+  /** Days of sick leave to print on the prescription; 0 = none. */
+  sickLeaveDays: number;
   overrides?: InteractionOverride[];
 }
 
@@ -98,6 +100,8 @@ const STRINGS = {
     ar: 'تم تطبيق قالب — راجع كل الجرعات حسب وزن وسن الطفل قبل الحفظ.',
     en: 'Template applied — review every dose against the child’s weight and age before saving.',
   },
+  sickLeave: { ar: 'إجازة مرضية (أيام)', en: 'Sick leave (days)' },
+  sickLeaveHint: { ar: 'سيبها فاضية لو مفيش إجازة. بتتطبع على الروشتة.', en: 'Leave empty for none. Printed on the prescription.' },
   saveBlocked: {
     ar: 'لا يمكن الحفظ: يوجد تفاعل دوائي خطير بدون سبب للمتابعة',
     en: 'Cannot save: serious drug interaction without override reason',
@@ -126,6 +130,7 @@ export default function PrescriptionForm({
   const [pharmacistNotes, setPharmacistNotes] = useState('');
   const [followUpValue, setFollowUpValue] = useState(0);
   const [followUpUnit, setFollowUpUnit] = useState<PrescriptionFormData['followUpUnit']>('day');
+  const [sickLeaveDays, setSickLeaveDays] = useState(0);
 
   // ── Interaction State ──────────────────────────────────────────────────────
   const [interactionResults, setInteractionResults] = useState<Record<string, CheckResult>>({});
@@ -157,9 +162,10 @@ export default function PrescriptionForm({
       pharmacistNotes,
       followUpValue,
       followUpUnit,
+      sickLeaveDays,
       overrides: overrideList.length > 0 ? overrideList : undefined,
     };
-  }, [diagnosisAr, diagnosisEn, medications, pharmacistNotes, followUpValue, followUpUnit, overrides]);
+  }, [diagnosisAr, diagnosisEn, medications, pharmacistNotes, followUpValue, followUpUnit, sickLeaveDays, overrides]);
 
   // ── Check if save is blocked ──────────────────────────────────────────────
 
@@ -766,6 +772,24 @@ export default function PrescriptionForm({
                   </option>
                 ))}
               </select>
+            </div>
+          </div>
+
+          {/* Sick leave */}
+          <div>
+            <label className={labelClass} htmlFor="rx-sick-leave">{STRINGS.sickLeave[lang]}</label>
+            <div className="flex items-center gap-3">
+              <input
+                id="rx-sick-leave"
+                type="number"
+                min={0}
+                max={90}
+                className={`${inputClass} w-24`}
+                value={sickLeaveDays || ''}
+                placeholder="0"
+                onChange={(e) => setSickLeaveDays(Math.max(0, Math.min(90, Math.floor(Number(e.target.value) || 0))))}
+              />
+              <span className="text-sm text-gray-500 font-cairo">{STRINGS.sickLeaveHint[lang]}</span>
             </div>
           </div>
 

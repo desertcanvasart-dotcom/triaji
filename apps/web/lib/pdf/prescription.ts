@@ -32,6 +32,8 @@ export interface PrescriptionData {
   }>;
   pharmacist_notes?: string;
   followup_text?: string;
+  /** e.g. "إجازة مرضية 3 أيام"; printed under the follow-up when set. */
+  sick_leave_text?: string;
 }
 
 // ─── Layout ──────────────────────────────────────────────────────────────────
@@ -171,17 +173,8 @@ export function drawPrescriptionBody(
   // ── Pharmacist Notes ───────────────────────────────────────────────────────
   if (data.pharmacist_notes) {
     y = drawSectionHeader(page, 'ملاحظات للصيدلي', 'Pharmacist Notes', y, fonts);
-    const lines = wrapText(data.pharmacist_notes, fonts.regular, 9, pageWidth - MARGIN * 2);
-    for (const line of lines) {
-      page.drawText(line, {
-        x: MARGIN,
-        y,
-        size: 9,
-        font: fonts.regular,
-        color: DARK_GRAY,
-      });
-      y -= 14;
-    }
+    // Arabic text is drawn right-aligned and shaped, like the diagnosis.
+    y = drawBilingualText(page, data.pharmacist_notes, undefined, y, fonts, pageWidth);
     y -= 8;
     drawSeparator(page, y);
     y -= 14;
@@ -190,17 +183,15 @@ export function drawPrescriptionBody(
   // ── Follow-up ──────────────────────────────────────────────────────────────
   if (data.followup_text) {
     y = drawSectionHeader(page, 'المتابعة', 'Follow-up', y, fonts);
-    const lines = wrapText(data.followup_text, fonts.regular, 9, pageWidth - MARGIN * 2);
-    for (const line of lines) {
-      page.drawText(line, {
-        x: MARGIN,
-        y,
-        size: 9,
-        font: fonts.regular,
-        color: DARK_GRAY,
-      });
-      y -= 14;
-    }
+    // Arabic text is drawn right-aligned and shaped, like the diagnosis.
+    y = drawBilingualText(page, data.followup_text, undefined, y, fonts, pageWidth);
+    y -= 8;
+  }
+
+  // ── Sick leave ─────────────────────────────────────────────────────────────
+  if (data.sick_leave_text) {
+    y = drawSectionHeader(page, 'إجازة مرضية', 'Sick leave', y, fonts);
+    y = drawBilingualText(page, data.sick_leave_text, undefined, y, fonts, pageWidth);
     y -= 8;
   }
 
