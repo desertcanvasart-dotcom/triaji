@@ -44,7 +44,7 @@ export default function InvoiceReceipt({ receipt, lang, backHref }: { receipt: R
       <div className="sheet mx-auto my-6 max-w-xl bg-white p-8 shadow-sm">
         <header className="flex items-start justify-between gap-4 border-b border-gray-200 pb-4">
           <div>
-            <h1 className="text-xl font-bold text-[#1A2F4A]">
+            <h1 className="text-xl font-bold text-navy">
               <bdi>{r.clinic_name ?? r.doctor_name ?? t('receipt')}</bdi>
             </h1>
             {r.clinic_address && <p className="mt-1 text-xs text-gray-500">{r.clinic_address}</p>}
@@ -55,7 +55,7 @@ export default function InvoiceReceipt({ receipt, lang, backHref }: { receipt: R
             )}
           </div>
           <div className="text-end">
-            <p className="text-sm font-semibold text-[#0D7A7A]">{t('receipt')}</p>
+            <p className="text-sm font-semibold text-teal-600">{t('receipt')}</p>
             <p className={`mt-1 inline-block rounded px-2 py-0.5 text-xs font-medium ${
               r.status === 'paid' ? 'bg-emerald-50 text-emerald-700' : cancelled ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700'
             }`}>

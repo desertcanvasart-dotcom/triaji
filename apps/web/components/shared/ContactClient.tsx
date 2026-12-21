@@ -103,7 +103,7 @@ export default function ContactClient({ lang }: { lang: Lang }) {
               <p className="text-gray-400 text-xs mb-3">{ch.description}</p>
               <a
                 href={ch.href}
-                className="inline-block bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors"
+                className="inline-block bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition-colors"
               >
                 {ch.action}
               </a>
@@ -192,7 +192,7 @@ export default function ContactClient({ lang }: { lang: Lang }) {
               <button
                 type="submit"
                 disabled={formStatus === 'sending'}
-                className="w-full bg-teal-600 hover:bg-teal-500 text-white font-bold py-3 rounded-xl text-sm transition-all duration-200 disabled:opacity-50"
+                className="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl text-sm transition-all duration-200 disabled:opacity-50"
               >
                 {formStatus === 'sending' ? '...' : c.form.submit}
               </button>

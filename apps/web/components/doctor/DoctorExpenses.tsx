@@ -157,7 +157,7 @@ export default function DoctorExpenses({ lang }: { lang: Lang }) {
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="max-w-5xl mx-auto p-4 sm:p-6 font-cairo">
-      <h1 className="text-2xl font-bold text-[#1A2F4A]">{t('title')}</h1>
+      <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
       <p className="mt-1 text-sm text-gray-500">{t('subtitle')}</p>
 
       <div className="mt-5 flex gap-1 border-b border-gray-200 overflow-x-auto" role="tablist">
@@ -169,7 +169,7 @@ export default function DoctorExpenses({ lang }: { lang: Lang }) {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={`px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
-              tab === key ? 'border-[#0D7A7A] text-[#0D7A7A]' : 'border-transparent text-gray-500 hover:text-gray-700'
+              tab === key ? 'border-teal-600 text-teal-600' : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
             {label}
@@ -315,7 +315,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
       `}</style>
 
       <div className="print-only hidden">
-        <h2 className="text-xl font-bold text-[#1A2F4A]">{t('title')}</h2>
+        <h2 className="text-xl font-bold text-navy">{t('title')}</h2>
         <p className="text-sm text-gray-600">
           {t('period')}: {dayLabel(range.from)} — {dayLabel(range.to)}
         </p>
@@ -333,7 +333,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
               setDraft(r);
             }}
             className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${
-              preset === p ? 'bg-[#0D7A7A] text-white border-[#0D7A7A]' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+              preset === p ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
             }`}
           >
             {t(p)}
@@ -346,7 +346,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
               setFormError('');
               setForm(blank());
             }}
-            className="ms-auto px-4 py-2 rounded-lg text-sm font-semibold bg-[#0D7A7A] text-white hover:bg-[#0a6363]"
+            className="ms-auto px-4 py-2 rounded-lg text-sm font-semibold bg-teal-600 text-white hover:bg-[#0a6363]"
           >
             + {t('add')}
           </button>
@@ -370,7 +370,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
           {t('to')}
           <input type="date" value={draft.to} min={draft.from} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} className={filter} />
         </label>
-        <button type="submit" className="px-4 py-2 rounded-lg text-sm font-medium bg-[#1A2F4A] text-white hover:bg-[#14253b]">
+        <button type="submit" className="px-4 py-2 rounded-lg text-sm font-medium bg-navy text-white hover:bg-[#14253b]">
           {t('show')}
         </button>
         <label className="text-xs text-gray-500">
@@ -519,7 +519,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
               </section>
 
               <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-                <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('byCategory')}</h2>
+                <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('byCategory')}</h2>
                 <ul className="divide-y divide-gray-50 text-sm">
                   {data.by_category.map((c) => (
                     <li key={c.category} className="px-4 py-2">
@@ -528,7 +528,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
                         <span className="font-medium text-gray-900 whitespace-nowrap">{money(c.total_egp)}</span>
                       </div>
                       <div className="mt-1 h-1.5 rounded-full bg-gray-100">
-                        <div className="h-1.5 rounded-full bg-[#0D7A7A]" style={{ width: `${data.total_egp > 0 ? (c.total_egp / data.total_egp) * 100 : 0}%` }} />
+                        <div className="h-1.5 rounded-full bg-teal-600" style={{ width: `${data.total_egp > 0 ? (c.total_egp / data.total_egp) * 100 : 0}%` }} />
                       </div>
                     </li>
                   ))}
@@ -542,7 +542,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
       {form && (
         <div className="no-print fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => !saving && setForm(null)}>
           <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-bold text-[#1A2F4A]">{form.id ? t('edit') : t('add')}</h2>
+            <h2 className="text-lg font-bold text-navy">{form.id ? t('edit') : t('add')}</h2>
             {formError && <div className="rounded-lg bg-red-50 text-red-700 text-sm px-3 py-2">{formError}</div>}
             <label className="block text-xs text-gray-600">
               {t('what')}
@@ -606,7 +606,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
               <textarea value={form.notes} maxLength={500} rows={2} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={input} />
             </label>
             <div className="flex gap-2 pt-2">
-              <button type="button" onClick={save} disabled={saving} className="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold bg-[#0D7A7A] text-white hover:bg-[#0a6363] disabled:opacity-50">
+              <button type="button" onClick={save} disabled={saving} className="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold bg-teal-600 text-white hover:bg-[#0a6363] disabled:opacity-50">
                 {saving ? t('saving') : t('save')}
               </button>
               <button type="button" onClick={() => setForm(null)} disabled={saving} className="px-4 py-2.5 rounded-lg text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50">
@@ -621,7 +621,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
 }
 
 function Stat({ label, value, hint, strong, tone }: { label: string; value: string; hint?: string; strong?: boolean; tone?: 'good' | 'warn' }) {
-  const color = tone === 'good' ? 'text-[#0D7A7A]' : tone === 'warn' ? 'text-amber-600' : 'text-[#1A2F4A]';
+  const color = tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : 'text-navy';
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
       <p className="text-xs text-gray-500">{label}</p>

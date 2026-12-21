@@ -84,7 +84,7 @@ const T = {
 };
 
 const input = 'block w-full mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500';
-const primary = 'px-4 py-2 rounded-lg text-sm font-semibold bg-[#0D7A7A] text-white hover:bg-[#0a6363] disabled:opacity-50';
+const primary = 'px-4 py-2 rounded-lg text-sm font-semibold bg-teal-600 text-white hover:bg-[#0a6363] disabled:opacity-50';
 
 function useHelpers(lang: Lang) {
   const t = (k: keyof typeof T) => T[k][lang];
@@ -124,7 +124,7 @@ function Modal({ title, error, saving, onSave, onClose, labels, children }: {
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => !saving && onClose()}>
       <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-lg font-bold text-[#1A2F4A]">{title}</h2>
+        <h2 className="text-lg font-bold text-navy">{title}</h2>
         {error && <div className="rounded-lg bg-red-50 text-red-700 text-sm px-3 py-2">{error}</div>}
         {children}
         <div className="flex gap-2 pt-2">
@@ -422,7 +422,7 @@ export function ExpenseRecurring({ lang, vendors }: { lang: Lang; vendors: Vendo
       <div className="mt-5 flex flex-wrap items-start justify-between gap-3">
         <p className="text-sm text-gray-500 max-w-xl">{t('rHint')}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={runNow} disabled={running} className="px-4 py-2 rounded-lg text-sm font-medium border border-[#0D7A7A] text-[#0D7A7A] hover:bg-teal-50 disabled:opacity-50">
+          <button type="button" onClick={runNow} disabled={running} className="px-4 py-2 rounded-lg text-sm font-medium border border-teal-600 text-teal-600 hover:bg-teal-50 disabled:opacity-50">
             ⚡ {t('rRunNow')}
           </button>
           <button type="button" onClick={() => { setFormError(''); setForm(blankRecurring()); }} className={primary}>
@@ -657,7 +657,7 @@ export function ExpenseBudgets({ lang }: { lang: Lang }) {
                             <div className="flex items-center gap-2">
                               <div className="flex-1 h-1.5 rounded-full bg-gray-100">
                                 <div
-                                  className={`h-1.5 rounded-full ${over ? 'bg-red-500' : 'bg-[#0D7A7A]'}`}
+                                  className={`h-1.5 rounded-full ${over ? 'bg-red-500' : 'bg-teal-600'}`}
                                   style={{ width: `${Math.min(100, (r.actual_egp / r.budget_egp) * 100)}%` }}
                                 />
                               </div>
@@ -688,7 +688,7 @@ export function ExpenseBudgets({ lang }: { lang: Lang }) {
 }
 
 function Tile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'good' | 'warn' | 'bad' }) {
-  const color = tone === 'good' ? 'text-[#0D7A7A]' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-[#1A2F4A]';
+  const color = tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-navy';
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
       <p className="text-xs text-gray-500">{label}</p>

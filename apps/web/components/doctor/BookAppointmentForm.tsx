@@ -164,7 +164,7 @@ export default function BookAppointmentForm({
   return (
     <form onSubmit={submit} className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
       <div>
-        <h2 className="text-base font-semibold text-[#1A2F4A]">{t('title')}</h2>
+        <h2 className="text-base font-semibold text-navy">{t('title')}</h2>
         <p className="text-xs text-gray-500 mt-0.5">{t('hint')}</p>
       </div>
 

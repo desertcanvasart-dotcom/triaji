@@ -60,7 +60,7 @@ export default function GPSection({ gp, lang }: GPSectionProps) {
   return (
     <section className="bg-white rounded-xl border border-gray-200 p-5">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="font-bold text-[#1A2F4A] flex items-center gap-2">
+        <h3 className="font-bold text-navy flex items-center gap-2">
           <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
               d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -81,7 +81,7 @@ export default function GPSection({ gp, lang }: GPSectionProps) {
             <span className="text-teal-700 font-bold text-lg">{isRTL ? 'د' : 'Dr'}</span>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="font-bold text-[#1A2F4A] truncate">
+            <p className="font-bold text-navy truncate">
               {isRTL ? `د. ${gp.doctor.name_ar}` : `Dr. ${gp.doctor.name_en || gp.doctor.name_ar}`}
             </p>
             <p className="text-sm text-gray-500 truncate">

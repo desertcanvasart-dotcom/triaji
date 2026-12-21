@@ -133,7 +133,7 @@ export default function DocsLanding() {
             <p className="mt-2 leading-7 text-teal-900/80">
               ابعتلنا سؤالك وهنرد عليك، ولو السؤال بيتكرر هنضيفه هنا في مركز المساعدة.
             </p>
-            <Link href="/ar/contact" className="mt-4 inline-block rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-500">
+            <Link href="/ar/contact" className="mt-4 inline-block rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-700">
               تواصل معانا
             </Link>
           </div>

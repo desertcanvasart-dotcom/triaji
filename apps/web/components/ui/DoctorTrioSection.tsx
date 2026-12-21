@@ -198,7 +198,7 @@ function DesktopConnector({ lang }: { lang: Lang }) {
     <div className="hidden lg:flex flex-col items-center justify-center px-1 self-center">
       <div className="flex items-center gap-1">
         <div className="w-6 h-[1px]" style={{ backgroundColor: 'rgba(13,122,122,0.4)' }} />
-        <span className="text-[#0D7A7A] text-sm">{lang === 'ar' ? '←' : '→'}</span>
+        <span className="text-teal-600 text-sm">{lang === 'ar' ? '←' : '→'}</span>
         <div className="w-6 h-[1px]" style={{ backgroundColor: 'rgba(13,122,122,0.4)' }} />
       </div>
       <span className="text-[11px] text-gray-400 mt-0.5">{CONTENT.connector[lang]}</span>
@@ -210,7 +210,7 @@ function DesktopConnector({ lang }: { lang: Lang }) {
 function MobileConnector({ lang }: { lang: Lang }) {
   return (
     <div className="flex lg:hidden items-center justify-center gap-2 py-3">
-      <span className="text-[#0D7A7A] text-lg">↓</span>
+      <span className="text-teal-600 text-lg">↓</span>
       <span className="text-[11px] text-gray-400">{CONTENT.connector[lang]}</span>
     </div>
   );
@@ -222,7 +222,7 @@ function CheckList({ items, isRtl }: { items: string[]; isRtl: boolean }) {
     <ul className={`space-y-2 text-[13px] mt-4 ${isRtl ? 'text-right' : 'text-left'}`}>
       {items.map((item, i) => (
         <li key={i} className="flex items-start gap-2">
-          <span className="text-[#0D7A7A] mt-0.5 shrink-0">✓</span>
+          <span className="text-teal-600 mt-0.5 shrink-0">✓</span>
           <span className="text-white/80">{item}</span>
         </li>
       ))}
@@ -242,7 +242,7 @@ export default function DoctorTrioSection({ lang = 'ar' }: { lang?: Lang }) {
     <>
       <DoctorTrioModal open={modalOpen} onClose={() => setModalOpen(false)} lang={lang} />
 
-      <section className="py-20 px-4 bg-[#1A2F4A]" dir={isRtl ? 'rtl' : 'ltr'}>
+      <section className="py-20 px-4 bg-navy" dir={isRtl ? 'rtl' : 'ltr'}>
         <div className="max-w-6xl mx-auto">
 
           {/* ─── Section Header ─── */}
@@ -254,13 +254,13 @@ export default function DoctorTrioSection({ lang = 'ar' }: { lang?: Lang }) {
               >
                 Doctor Trio
               </h2>
-              <p className="text-[18px] md:text-[22px] font-bold text-[#0D7A7A] font-cairo mt-1">
+              <p className="text-[18px] md:text-[22px] font-bold text-teal-600 font-cairo mt-1">
                 {CONTENT.arabicBrand}
               </p>
               <p className="text-[17px] text-white/85 font-cairo mt-4 leading-relaxed">
                 {CONTENT.tagline[lang]}
               </p>
-              <p className="text-[14px] text-[#0D7A7A] font-cairo mt-2">
+              <p className="text-[14px] text-teal-600 font-cairo mt-2">
                 {CONTENT.subTagline[lang]}
               </p>
             </div>
@@ -279,13 +279,13 @@ export default function DoctorTrioSection({ lang = 'ar' }: { lang?: Lang }) {
                 }}
               >
                 <div className="flex justify-center mb-5">
-                  <span className="text-[12px] font-bold text-white bg-[#0D7A7A] px-4 py-1.5 rounded-full font-cairo">
+                  <span className="text-[12px] font-bold text-white bg-teal-600 px-4 py-1.5 rounded-full font-cairo">
                     {CONTENT.cards.session1.badge[lang]}
                   </span>
                 </div>
                 <div className="mb-4"><ListeningDoctorIcon /></div>
                 <h3 className="text-[20px] font-bold text-white font-cairo">{CONTENT.cards.session1.title[lang]}</h3>
-                <p className="text-[13px] text-[#0D7A7A] font-cairo mt-1">{CONTENT.cards.session1.subtitle[lang]}</p>
+                <p className="text-[13px] text-teal-600 font-cairo mt-1">{CONTENT.cards.session1.subtitle[lang]}</p>
                 <p className="text-[14px] text-white/80 font-cairo mt-3 leading-relaxed">
                   {CONTENT.cards.session1.desc[lang]}
                 </p>
@@ -305,7 +305,7 @@ export default function DoctorTrioSection({ lang = 'ar' }: { lang?: Lang }) {
             <FadeInSection delay={150} className="flex-1 max-w-sm lg:max-w-none mx-auto lg:mx-0 w-full">
               <div className="relative">
                 <div className="flex justify-center mb-[-14px] relative z-10">
-                  <span className="text-[11px] font-bold text-white bg-[#0D7A7A] px-4 py-1.5 rounded-full font-cairo shadow-lg">
+                  <span className="text-[11px] font-bold text-white bg-teal-600 px-4 py-1.5 rounded-full font-cairo shadow-lg">
                     {CONTENT.crown[lang]}
                   </span>
                 </div>
@@ -317,13 +317,13 @@ export default function DoctorTrioSection({ lang = 'ar' }: { lang?: Lang }) {
                   }}
                 >
                   <div className="flex justify-center mb-5 mt-2">
-                    <span className="text-[12px] font-bold text-[#1A2F4A] bg-white px-4 py-1.5 rounded-full font-cairo">
+                    <span className="text-[12px] font-bold text-navy bg-white px-4 py-1.5 rounded-full font-cairo">
                       {CONTENT.cards.session2.badge[lang]}
                     </span>
                   </div>
                   <div className="mb-4"><StethoscopeIcon /></div>
                   <h3 className="text-[22px] font-bold text-white font-cairo">{CONTENT.cards.session2.title[lang]}</h3>
-                  <p className="text-[13px] text-[#0D7A7A] font-cairo mt-1">{CONTENT.cards.session2.subtitle[lang]}</p>
+                  <p className="text-[13px] text-teal-600 font-cairo mt-1">{CONTENT.cards.session2.subtitle[lang]}</p>
                   <p className="text-[14px] text-white/80 font-cairo mt-3 leading-relaxed">
                     {CONTENT.cards.session2.desc[lang]}
                   </p>
@@ -350,13 +350,13 @@ export default function DoctorTrioSection({ lang = 'ar' }: { lang?: Lang }) {
                 }}
               >
                 <div className="flex justify-center mb-5">
-                  <span className="text-[12px] font-bold text-white bg-[#0D7A7A] px-4 py-1.5 rounded-full font-cairo">
+                  <span className="text-[12px] font-bold text-white bg-teal-600 px-4 py-1.5 rounded-full font-cairo">
                     {CONTENT.cards.session3.badge[lang]}
                   </span>
                 </div>
                 <div className="mb-4"><FollowUpIcon /></div>
                 <h3 className="text-[20px] font-bold text-white font-cairo">{CONTENT.cards.session3.title[lang]}</h3>
-                <p className="text-[13px] text-[#0D7A7A] font-cairo mt-1">{CONTENT.cards.session3.subtitle[lang]}</p>
+                <p className="text-[13px] text-teal-600 font-cairo mt-1">{CONTENT.cards.session3.subtitle[lang]}</p>
                 <p className="text-[14px] text-white/80 font-cairo mt-3 leading-relaxed">
                   {CONTENT.cards.session3.desc[lang]}
                 </p>
@@ -389,7 +389,7 @@ export default function DoctorTrioSection({ lang = 'ar' }: { lang?: Lang }) {
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="inline-block bg-white text-[#1A2F4A] font-bold font-cairo text-[16px] px-10 py-3.5 rounded-xl hover:bg-[#0D7A7A] hover:text-white transition-colors duration-200"
+                className="inline-block bg-white text-navy font-bold font-cairo text-[16px] px-10 py-3.5 rounded-xl hover:bg-teal-600 hover:text-white transition-colors duration-200"
               >
                 {CONTENT.cta[lang]}
               </button>

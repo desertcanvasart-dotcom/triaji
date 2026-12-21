@@ -268,7 +268,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
                     <p className="text-xs text-teal-600 font-cairo">{s('weight')}</p>
                     <p className="text-lg font-bold text-teal-800">{data.growth.latest_weight_kg} {s('kg')}</p>
                     {data.growth.weight_percentile !== null && (
-                      <p className="text-xs text-teal-500">{s('percentile')}: P{data.growth.weight_percentile}</p>
+                      <p className="text-xs text-teal-600">{s('percentile')}: P{data.growth.weight_percentile}</p>
                     )}
                   </div>
                 )}
@@ -277,7 +277,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
                     <p className="text-xs text-teal-600 font-cairo">{s('height')}</p>
                     <p className="text-lg font-bold text-teal-800">{data.growth.latest_height_cm} {s('cm')}</p>
                     {data.growth.height_percentile !== null && (
-                      <p className="text-xs text-teal-500">{s('percentile')}: P{data.growth.height_percentile}</p>
+                      <p className="text-xs text-teal-600">{s('percentile')}: P{data.growth.height_percentile}</p>
                     )}
                   </div>
                 )}
@@ -309,7 +309,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
                 </div>
                 <div className="w-full bg-gray-200 rounded-full h-2">
                   <div
-                    className="bg-teal-500 h-2 rounded-full transition-all"
+                    className="bg-teal-600 h-2 rounded-full transition-all"
                     style={{ width: `${(data.vaccinations.completed / Math.max(data.vaccinations.total, 1)) * 100}%` }}
                   />
                 </div>

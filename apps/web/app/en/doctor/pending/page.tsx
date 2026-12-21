@@ -88,7 +88,7 @@ export default function DoctorPendingPage() {
             )}
           </div>
 
-          <h1 className="text-2xl font-bold text-[#1A2F4A] mb-4">
+          <h1 className="text-2xl font-bold text-navy mb-4">
             {isRejected ? 'We need another look at your account' : 'Your account is under review'}
           </h1>
 

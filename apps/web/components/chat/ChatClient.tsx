@@ -524,7 +524,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
                           href={`/${lang}/privacy`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-teal-600 hover:text-teal-500 underline underline-offset-2"
+                          className="text-teal-600 hover:text-teal-700 underline underline-offset-2"
                         >
                           {s.signUpGate.privacyLink[lang]}
                         </a>
@@ -566,7 +566,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
                           setGateLoading(false);
                         }
                       }}
-                      className="w-full bg-teal-600 text-white font-bold py-3 rounded-xl text-sm transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-teal-500 hover:shadow-md"
+                      className="w-full bg-teal-600 text-white font-bold py-3 rounded-xl text-sm transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-teal-700 hover:shadow-md"
                     >
                       {gateLoading ? '...' : s.signUpGate.submitOTP[lang]}
                     </button>
@@ -665,7 +665,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
                           setGateLoading(false);
                         }
                       }}
-                      className="w-full bg-teal-600 text-white font-bold py-3 rounded-xl text-sm transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-teal-500 hover:shadow-md"
+                      className="w-full bg-teal-600 text-white font-bold py-3 rounded-xl text-sm transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-teal-700 hover:shadow-md"
                     >
                       {gateLoading ? '...' : s.signUpGate.verifyOTP[lang]}
                     </button>

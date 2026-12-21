@@ -25,7 +25,7 @@ export default async function DoctorInvoicePage({ params }: { params: Promise<{ 
     return (
       <main className="min-h-screen flex flex-col items-center justify-center gap-3 font-cairo">
         <p className="text-gray-600">{receiptLabel('notFound', 'ar')}</p>
-        <a href="/ar/doctor/today" className="text-sm font-medium text-[#0D7A7A]">
+        <a href="/ar/doctor/today" className="text-sm font-medium text-teal-600">
           {receiptLabel('back', 'ar')}
         </a>
       </main>

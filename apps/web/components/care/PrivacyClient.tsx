@@ -216,7 +216,7 @@ export default function PrivacyClient({ lang }: PrivacyClientProps) {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-[#1A2F4A]">{str('title', lang)}</h1>
+            <h1 className="text-2xl font-bold text-navy">{str('title', lang)}</h1>
             <p className="text-gray-500 mt-1">{str('subtitle', lang)}</p>
           </div>
           <LanguageToggle lang={lang} />
@@ -224,7 +224,7 @@ export default function PrivacyClient({ lang }: PrivacyClientProps) {
 
         {/* GP Section */}
         <section className="bg-white rounded-xl border border-gray-200 p-6">
-          <h2 className="text-lg font-bold text-[#1A2F4A] mb-4 flex items-center gap-2">
+          <h2 className="text-lg font-bold text-navy mb-4 flex items-center gap-2">
             <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -237,7 +237,7 @@ export default function PrivacyClient({ lang }: PrivacyClientProps) {
                 <span className="text-teal-700 font-bold">{isRTL ? 'د' : 'Dr'}</span>
               </div>
               <div className="flex-1">
-                <p className="font-bold text-[#1A2F4A]">
+                <p className="font-bold text-navy">
                   {isRTL ? `د. ${data.gp.doctor.name_ar}` : `Dr. ${data.gp.doctor.name_en || data.gp.doctor.name_ar}`}
                 </p>
                 <p className="text-sm text-gray-500">
@@ -261,7 +261,7 @@ export default function PrivacyClient({ lang }: PrivacyClientProps) {
         {/* Temporary Access Grants */}
         <section className="bg-white rounded-xl border border-gray-200 p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-[#1A2F4A] flex items-center gap-2">
+            <h2 className="text-lg font-bold text-navy flex items-center gap-2">
               <svg className="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -288,7 +288,7 @@ export default function PrivacyClient({ lang }: PrivacyClientProps) {
                     </svg>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-[#1A2F4A] truncate">
+                    <p className="font-medium text-navy truncate">
                       {grant.doctor
                         ? (isRTL ? `د. ${grant.doctor.name_ar}` : `Dr. ${grant.doctor.name_en || grant.doctor.name_ar}`)
                         : grant.doctorAccountId}
@@ -320,7 +320,7 @@ export default function PrivacyClient({ lang }: PrivacyClientProps) {
 
         {/* Treating Doctors */}
         <section className="bg-white rounded-xl border border-gray-200 p-6">
-          <h2 className="text-lg font-bold text-[#1A2F4A] mb-4 flex items-center gap-2">
+          <h2 className="text-lg font-bold text-navy mb-4 flex items-center gap-2">
             <svg className="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
@@ -335,7 +335,7 @@ export default function PrivacyClient({ lang }: PrivacyClientProps) {
                     <span className="text-blue-700 text-sm font-bold">{isRTL ? 'د' : 'Dr'}</span>
                   </div>
                   <div>
-                    <p className="font-medium text-[#1A2F4A] text-sm">
+                    <p className="font-medium text-navy text-sm">
                       {isRTL ? `د. ${doc.name_ar}` : `Dr. ${doc.name_en || doc.name_ar}`}
                     </p>
                     <p className="text-xs text-gray-500">
@@ -356,7 +356,7 @@ export default function PrivacyClient({ lang }: PrivacyClientProps) {
         {showGrantModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
             <div className="bg-white rounded-2xl w-full max-w-md p-6 space-y-5 shadow-xl" dir={isRTL ? 'rtl' : 'ltr'}>
-              <h3 className="text-lg font-bold text-[#1A2F4A]">{str('grantNew', lang)}</h3>
+              <h3 className="text-lg font-bold text-navy">{str('grantNew', lang)}</h3>
 
               {/* Doctor selection - use treating doctors list */}
               <div>

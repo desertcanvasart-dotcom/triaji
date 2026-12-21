@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { avatarClass, initials } from '@/lib/ui/avatar';
+import { EmptyState, HeaderChip, PageHeader, Skeleton } from '@/components/ui/kit';
 
 type Lang = 'ar' | 'en';
 
@@ -112,27 +113,29 @@ export default function PatientSummaries({ lang }: { lang: Lang }) {
 
   return (
     <div className="space-y-5">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-500 p-6 text-white shadow-lg shadow-teal-900/10">
-        <div className="pointer-events-none absolute -top-16 end-[-3rem] h-48 w-48 rounded-full bg-white/10" />
-        <div className="pointer-events-none absolute -bottom-20 start-10 h-40 w-40 rounded-full bg-emerald-300/20" />
-        <h1 className="relative text-2xl font-bold">📋 {t('title')}</h1>
-        <p className="relative mt-1 max-w-2xl text-sm text-teal-50">{t('subtitle')}</p>
-        {data && !q && (
-          <div className="relative mt-4 flex flex-wrap gap-2 text-sm">
-            <span className="rounded-full bg-white/15 px-3 py-1 font-semibold backdrop-blur">
-              {data.total.toLocaleString(NUM_LOCALE[lang])} {t('patients')}
-            </span>
-            <span className="rounded-full bg-white/15 px-3 py-1 backdrop-blur">
-              📅 {withNext.toLocaleString(NUM_LOCALE[lang])} {t('withNext')}
-            </span>
-            {noNote > 0 && (
-              <span className="rounded-full bg-amber-300/25 px-3 py-1 backdrop-blur">
-                ✍️ {noNote.toLocaleString(NUM_LOCALE[lang])} {t('noNote')}
-              </span>
-            )}
-          </div>
-        )}
-      </section>
+      <PageHeader
+        area="patients"
+        icon="📋"
+        title={t('title')}
+        subtitle={t('subtitle')}
+        chips={
+          data && !q ? (
+            <>
+              <HeaderChip>
+                {data.total.toLocaleString(NUM_LOCALE[lang])} {t('patients')}
+              </HeaderChip>
+              <HeaderChip>
+                📅 {withNext.toLocaleString(NUM_LOCALE[lang])} {t('withNext')}
+              </HeaderChip>
+              {noNote > 0 && (
+                <HeaderChip tone="accent">
+                  ✍️ {noNote.toLocaleString(NUM_LOCALE[lang])} {t('noNote')}
+                </HeaderChip>
+              )}
+            </>
+          ) : undefined
+        }
+      />
 
       <input
         value={q}
@@ -153,23 +156,20 @@ export default function PatientSummaries({ lang }: { lang: Lang }) {
       {!data && !error && (
         <div className="grid gap-4 md:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-44 animate-pulse rounded-3xl bg-white shadow-sm" />
+            <Skeleton key={i} className="h-44 rounded-3xl" />
           ))}
         </div>
       )}
 
       {data && list.length === 0 && (
-        <div className="rounded-3xl border border-dashed border-teal-200 bg-teal-50/50 p-10 text-center text-sm text-teal-900">
-          <p className="mb-2 text-4xl">🩺</p>
-          {q ? t('noMatch') : t('empty')}
-        </div>
+        <EmptyState icon="🩺" title={q ? t('noMatch') : t('empty')} />
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((p) => (
           <article
             key={p.patient_id}
-            className="group flex flex-col rounded-3xl border border-gray-100 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            className="group flex flex-col rounded-3xl bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-raised"
           >
             <header className="flex items-start gap-3">
               <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-bold ${avatarClass(p.patient_id)}`}>

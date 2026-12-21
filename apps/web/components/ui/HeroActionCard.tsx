@@ -42,7 +42,7 @@ export default function HeroActionCard() {
       <div className="flex flex-col items-center mb-5">
         <button
           onClick={handleVoice}
-          className="w-20 h-20 rounded-full bg-teal-500 hover:bg-teal-600 flex items-center justify-center transition-all duration-150 hover:scale-105 hover:shadow-lg shadow-md"
+          className="w-20 h-20 rounded-full bg-teal-600 hover:bg-teal-700 flex items-center justify-center transition-all duration-150 hover:scale-105 hover:shadow-lg shadow-md"
           aria-label="ابدأ بالصوت"
         >
           <span className="text-white text-[32px]">🎤</span>
@@ -70,7 +70,7 @@ export default function HeroActionCard() {
 
         <button
           type="submit"
-          className="w-full mt-3 bg-teal-500 hover:bg-[#0A6868] text-white font-bold text-base rounded-xl py-3.5 transition-all duration-150 hover:scale-[1.01]"
+          className="w-full mt-3 bg-teal-600 hover:bg-[#0A6868] text-white font-bold text-base rounded-xl py-3.5 transition-all duration-150 hover:scale-[1.01]"
         >
           ابدأ التوجيه الطبي
         </button>

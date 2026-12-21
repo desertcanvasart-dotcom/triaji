@@ -377,7 +377,7 @@ export default function StaticPolicyClient({ lang, page }: StaticPolicyClientPro
       <SiteNavbar lang={lang} />
 
       {/* Hero */}
-      <section className="bg-gradient-to-b from-[#0D7A7A] to-[#096363] text-white py-12">
+      <section className="bg-gradient-to-b from-teal-600 to-[#096363] text-white py-12">
         <div className="max-w-3xl mx-auto px-4">
           <h1 className="text-3xl font-bold mb-2">{content.title}</h1>
           <p className="text-teal-200 text-sm mb-4">{content.lastUpdated}</p>
@@ -398,14 +398,14 @@ export default function StaticPolicyClient({ lang, page }: StaticPolicyClientPro
             }`;
           } else if (isConsent) {
             sectionClass = `bg-teal-50 rounded-xl p-6 shadow-sm ${
-              isRtl ? 'border-r-4 border-teal-500' : 'border-l-4 border-teal-500'
+              isRtl ? 'border-r-4 border-teal-600' : 'border-l-4 border-teal-600'
             }`;
           }
 
           return (
             <div key={idx} className={sectionClass}>
               <h2
-                className={`text-xl font-bold text-[#1A2F4A] mb-4 ${
+                className={`text-xl font-bold text-navy mb-4 ${
                   !isImportant && !isConsent ? 'border-b border-gray-200 pb-3' : ''
                 }`}
               >
@@ -419,7 +419,7 @@ export default function StaticPolicyClient({ lang, page }: StaticPolicyClientPro
               <ul className="space-y-2">
                 {section.content.map((item, itemIdx) => (
                   <li key={itemIdx} className="flex gap-2 items-start">
-                    <span className="text-[#0D7A7A] mt-1 flex-shrink-0">
+                    <span className="text-teal-600 mt-1 flex-shrink-0">
                       <svg
                         width="16"
                         height="16"

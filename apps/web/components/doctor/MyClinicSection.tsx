@@ -97,7 +97,7 @@ export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
 
   return (
     <div className="bg-white border border-gray-200 rounded-lg p-4">
-      <h2 className="text-sm font-semibold text-[#1A2F4A] mb-3">{t.title}</h2>
+      <h2 className="text-sm font-semibold text-navy mb-3">{t.title}</h2>
 
       {clinics.length > 0 && (
         <div className="mb-3">

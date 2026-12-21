@@ -144,7 +144,7 @@ export default function GPPatientPanelPage() {
     <div className="p-6 md:p-8 space-y-6" dir="ltr">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-[#1A2F4A]">My Patients</h1>
+        <h1 className="text-2xl font-bold text-navy">My Patients</h1>
         <p className="text-gray-500 mt-1">GP patient panel overview</p>
       </div>
 
@@ -159,7 +159,7 @@ export default function GPPatientPanelPage() {
               </svg>
             </div>
             <div>
-              <p className="text-2xl font-bold text-[#1A2F4A]">{stats.total}</p>
+              <p className="text-2xl font-bold text-navy">{stats.total}</p>
               <p className="text-sm text-gray-500">Active patients</p>
             </div>
           </div>
@@ -210,7 +210,7 @@ export default function GPPatientPanelPage() {
           ) : (
             <div className="mx-auto max-w-md space-y-3">
               <p className="text-4xl">👥</p>
-              <p className="text-lg font-bold text-[#1A2F4A]">You are not following any patients yet</p>
+              <p className="text-lg font-bold text-navy">You are not following any patients yet</p>
               <p className="text-sm text-gray-500">
                 Patients who choose you as their family doctor, once you accept, appear here with their readings,
                 protocols and overdue follow-ups. For everyone you have seen, open Patient summaries.
@@ -241,13 +241,13 @@ export default function GPPatientPanelPage() {
                 {/* Patient header */}
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 bg-[#1A2F4A] rounded-full flex items-center justify-center">
+                    <div className="w-10 h-10 bg-navy rounded-full flex items-center justify-center">
                       <span className="text-white text-sm font-bold">
                         {displayName.charAt(0).toUpperCase()}
                       </span>
                     </div>
                     <div>
-                      <p className="font-bold text-[#1A2F4A] text-sm">{displayName}</p>
+                      <p className="font-bold text-navy text-sm">{displayName}</p>
                       <p className="text-xs text-gray-400">
                         {patient.profile?.age ? `${patient.profile.age} y/o` : ''}
                         {patient.profile?.age && patient.biologicalSex ? ' - ' : ''}

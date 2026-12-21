@@ -234,7 +234,7 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
     <div className="px-4 pt-16 pb-6 sm:px-6 md:p-8 space-y-5" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#1A2F4A]">{t('title')}</h1>
+          <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
           <p className="text-gray-500 mt-1 text-sm">{t('subtitle')}</p>
         </div>
         {viewerRole === 'doctor' && (
@@ -257,7 +257,7 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
           {isRtl ? '→' : '←'} {t('prev')}
         </button>
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-bold text-[#1A2F4A]">{monthLabel}</h2>
+          <h2 className="text-lg font-bold text-navy">{monthLabel}</h2>
           {month !== today.slice(0, 7) && (
             <button
               type="button"
@@ -455,7 +455,7 @@ function DayDetail({
 
   return (
     <>
-      <h3 className="font-bold text-[#1A2F4A]">{label}</h3>
+      <h3 className="font-bold text-navy">{label}</h3>
 
       {hasOff && (
         <div className="space-y-2">

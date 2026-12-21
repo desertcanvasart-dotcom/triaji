@@ -196,7 +196,7 @@ function ActionCard({ href, icon, title, desc }: { href: string; icon: string; t
     >
       <span className="text-2xl flex-shrink-0">{icon}</span>
       <div>
-        <p className="text-sm font-bold text-[#1A2F4A] group-hover:text-teal-700">{title}</p>
+        <p className="text-sm font-bold text-navy group-hover:text-teal-700">{title}</p>
         <p className="text-xs text-gray-500 mt-0.5">{desc}</p>
       </div>
     </Link>
@@ -266,7 +266,7 @@ export default function DoctorDashboardPage() {
     <div className="p-6 md:p-8 space-y-6" dir="ltr">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-[#1A2F4A]">
+        <h1 className="text-2xl font-bold text-navy">
           Welcome, Dr. {data?.doctor_name_ar}
         </h1>
         <p className="text-gray-500 mt-1">{formatEnglishDate(new Date())}</p>
@@ -327,22 +327,22 @@ export default function DoctorDashboardPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200">
-                  <th className="text-left px-4 py-3 font-semibold text-[#1A2F4A]">
+                  <th className="text-left px-4 py-3 font-semibold text-navy">
                     Time
                   </th>
-                  <th className="text-left px-4 py-3 font-semibold text-[#1A2F4A]">
+                  <th className="text-left px-4 py-3 font-semibold text-navy">
                     Patient
                   </th>
-                  <th className="text-left px-4 py-3 font-semibold text-[#1A2F4A]">
+                  <th className="text-left px-4 py-3 font-semibold text-navy">
                     Visit type
                   </th>
-                  <th className="text-left px-4 py-3 font-semibold text-[#1A2F4A]">
+                  <th className="text-left px-4 py-3 font-semibold text-navy">
                     Symptoms
                   </th>
-                  <th className="text-left px-4 py-3 font-semibold text-[#1A2F4A]">
+                  <th className="text-left px-4 py-3 font-semibold text-navy">
                     Urgency
                   </th>
-                  <th className="text-left px-4 py-3 font-semibold text-[#1A2F4A]">
+                  <th className="text-left px-4 py-3 font-semibold text-navy">
                     Action
                   </th>
                 </tr>

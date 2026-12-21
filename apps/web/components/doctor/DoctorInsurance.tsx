@@ -107,7 +107,7 @@ export default function DoctorInsurance({ lang }: { lang: Lang }) {
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="max-w-6xl mx-auto p-4 sm:p-6 font-cairo">
       <div className="no-print">
-        <h1 className="text-2xl font-bold text-[#1A2F4A]">{T.title[lang]}</h1>
+        <h1 className="text-2xl font-bold text-navy">{T.title[lang]}</h1>
         <p className="mt-1 text-sm text-gray-500">{T.subtitle[lang]}</p>
         <div className="mt-5 flex gap-1 border-b border-gray-200 overflow-x-auto" role="tablist">
           {tabs.map(([key, label]) => (
@@ -118,7 +118,7 @@ export default function DoctorInsurance({ lang }: { lang: Lang }) {
               aria-selected={tab === key}
               onClick={() => setTab(key)}
               className={`px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors ${
-                tab === key ? 'border-[#0D7A7A] text-[#0D7A7A]' : 'border-transparent text-gray-500 hover:text-gray-700'
+                tab === key ? 'border-teal-600 text-teal-600' : 'border-transparent text-gray-500 hover:text-gray-700'
               }`}
             >
               {label}
@@ -236,7 +236,7 @@ function ClaimsTab({ lang, insurers }: { lang: Lang; insurers: InsurerOption[] }
                 setScope(s);
                 if (s === 'open' && (status === 'paid' || status === 'rejected')) setStatus('');
               }}
-              className={`px-3 py-1.5 rounded-md text-sm font-medium ${scope === s ? 'bg-[#1A2F4A] text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+              className={`px-3 py-1.5 rounded-md text-sm font-medium ${scope === s ? 'bg-navy text-white' : 'text-gray-600 hover:bg-gray-50'}`}
             >
               {s === 'open' ? t('open') : t('byDate')}
             </button>
@@ -310,7 +310,7 @@ function ClaimsTab({ lang, insurers }: { lang: Lang; insurers: InsurerOption[] }
                 {t('markSent')}
                 <span className="flex gap-2">
                   <input type="date" value={sentOn} max={cairoToday()} onChange={(e) => setSentOn(e.target.value)} className={filterCls} />
-                  <button type="button" onClick={() => bulk({ submitted_on: sentOn })} className="mt-1 px-3 py-1.5 rounded-lg text-sm font-semibold bg-[#0D7A7A] text-white">
+                  <button type="button" onClick={() => bulk({ submitted_on: sentOn })} className="mt-1 px-3 py-1.5 rounded-lg text-sm font-semibold bg-teal-600 text-white">
                     {t('apply')}
                   </button>
                 </span>
@@ -333,7 +333,7 @@ function ClaimsTab({ lang, insurers }: { lang: Lang; insurers: InsurerOption[] }
                       type="button"
                       disabled={!assignTo}
                       onClick={() => bulk({ insurer_id: assignTo })}
-                      className="mt-1 px-3 py-1.5 rounded-lg text-sm font-semibold bg-[#1A2F4A] text-white disabled:opacity-40"
+                      className="mt-1 px-3 py-1.5 rounded-lg text-sm font-semibold bg-navy text-white disabled:opacity-40"
                     >
                       {t('apply')}
                     </button>

@@ -216,7 +216,7 @@ export default function LabSelfBookPage() {
                     <label
                       key={svc.id}
                       className={`flex items-center gap-3 bg-white rounded-xl p-4 cursor-pointer border-2 transition-colors ${
-                        selectedServiceIds.has(svc.id) ? 'border-teal-500 bg-teal-50' : 'border-transparent'
+                        selectedServiceIds.has(svc.id) ? 'border-teal-600 bg-teal-50' : 'border-transparent'
                       }`}
                     >
                       <input
@@ -270,7 +270,7 @@ export default function LabSelfBookPage() {
 
             {labInfo?.accepts_walk_ins && (
               <label className={`block bg-white rounded-xl p-5 cursor-pointer border-2 transition-colors ${
-                bookingType === 'walk_in' ? 'border-teal-500' : 'border-transparent'
+                bookingType === 'walk_in' ? 'border-teal-600' : 'border-transparent'
               }`}>
                 <div className="flex items-center gap-3">
                   <input
@@ -289,7 +289,7 @@ export default function LabSelfBookPage() {
             )}
 
             <label className={`block bg-white rounded-xl p-5 cursor-pointer border-2 transition-colors ${
-              bookingType === 'scheduled' ? 'border-teal-500' : 'border-transparent'
+              bookingType === 'scheduled' ? 'border-teal-600' : 'border-transparent'
             }`}>
               <div className="flex items-center gap-3">
                 <input
@@ -332,7 +332,7 @@ export default function LabSelfBookPage() {
 
             {labInfo?.home_collection && (
               <label className={`block bg-white rounded-xl p-5 cursor-pointer border-2 transition-colors ${
-                bookingType === 'home_collection' ? 'border-teal-500' : 'border-transparent'
+                bookingType === 'home_collection' ? 'border-teal-600' : 'border-transparent'
               }`}>
                 <div className="flex items-center gap-3">
                   <input

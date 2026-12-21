@@ -693,7 +693,7 @@ export default function AboutClient({ lang }: { lang: Lang }) {
           <div
             className={`bg-teal-50 rounded-xl p-6 ${
               isRtl ? 'border-r-4' : 'border-l-4'
-            } border-teal-500 flex items-start gap-4 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}
+            } border-teal-600 flex items-start gap-4 ${isRtl ? 'flex-row-reverse' : 'flex-row'}`}
           >
             <div className="flex-1">
               <h3 className="text-lg font-bold text-gray-900 mb-2">

@@ -126,7 +126,7 @@ export default function GpInteractionAlerts({
       <div className="px-5 py-4 border-b border-gray-100 bg-amber-50">
         <div className="flex items-center gap-2">
           <span className="text-xl">💊</span>
-          <h2 className="text-base font-bold text-[#1A2F4A]">
+          <h2 className="text-base font-bold text-navy">
             {t('interactions.gpAlerts', lang)}
           </h2>
           <span className="bg-amber-200 text-amber-800 text-xs font-semibold px-2 py-0.5 rounded-full">

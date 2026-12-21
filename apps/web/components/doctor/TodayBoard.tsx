@@ -497,7 +497,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-[#1A2F4A]">{t('title')}</h1>
+          <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
           <p className="text-gray-500 mt-1">{formatDay(data.date, lang)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -577,7 +577,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
       {announceOpen && data.has_clinic && (
         <form onSubmit={sendAnnouncement} className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
           <div>
-            <h2 className="text-sm font-semibold text-[#1A2F4A]">{t('announceTitle')}</h2>
+            <h2 className="text-sm font-semibold text-navy">{t('announceTitle')}</h2>
             <p className="text-xs text-gray-500 mt-0.5">{t('announceHint')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -732,7 +732,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-xs font-semibold text-amber-700">{t('inRoom')}</p>
-              <p className="text-xl font-bold text-[#1A2F4A] mt-1">
+              <p className="text-xl font-bold text-navy mt-1">
                 {current.queue_number != null && <span className="text-amber-700">#{current.queue_number} — </span>}
                 {current.patient_name ?? t('unknown')}
               </p>
@@ -766,7 +766,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-        <Stat label={t('statTotal')} value={String(data.stats.total)} accent="text-[#1A2F4A]" />
+        <Stat label={t('statTotal')} value={String(data.stats.total)} accent="text-navy" />
         <Stat label={t('statExpected')} value={String(data.stats.expected)} accent="text-slate-600" />
         <Stat label={t('statWaiting')} value={String(data.stats.waiting)} accent="text-amber-600" />
         <Stat label={t('statDone')} value={String(data.stats.completed)} accent="text-emerald-600" />
@@ -823,7 +823,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-200 text-[#1A2F4A]">
+                <tr className="bg-gray-50 border-b border-gray-200 text-navy">
                   {(['colNo', 'colPatient', 'colTime', 'colType', 'colAmount', 'colStatus', 'colActions'] as const).map((k) => (
                     <th key={k} className="text-start px-4 py-3 font-semibold whitespace-nowrap">
                       {t(k)}
@@ -1059,7 +1059,7 @@ function InvoiceDialog({
         className="bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto"
       >
         <div>
-          <h3 className="text-lg font-bold text-[#1A2F4A]">{mode === 'new' ? t('newTitle') : t('payTitle')}</h3>
+          <h3 className="text-lg font-bold text-navy">{mode === 'new' ? t('newTitle') : t('payTitle')}</h3>
           <p className="text-sm text-gray-500">
             {row.queue_number != null ? `#${row.queue_number} · ` : ''}
             {row.patient_name ?? ''}
@@ -1176,14 +1176,14 @@ function InvoiceDialog({
                 <span>{t('subtotal')}</span>
                 <span>{money(subtotal, lang)} {t('egp')}</span>
               </div>
-              <div className={`flex justify-between font-bold ${invalid ? 'text-red-600' : 'text-[#1A2F4A]'}`}>
+              <div className={`flex justify-between font-bold ${invalid ? 'text-red-600' : 'text-navy'}`}>
                 <span>{t('pays')}</span>
                 <span>{money(Math.max(pays, 0), lang)} {t('egp')}</span>
               </div>
             </div>
           </>
         ) : (
-          <div className="rounded-lg bg-gray-50 p-3 text-sm flex justify-between font-bold text-[#1A2F4A]">
+          <div className="rounded-lg bg-gray-50 p-3 text-sm flex justify-between font-bold text-navy">
             <span>{t('amountDue')}</span>
             <span>{money(row.billing?.patient_pays ?? 0, lang)} {t('egp')}</span>
           </div>
@@ -1301,7 +1301,7 @@ function AmountCell({
             href={`/${lang}/doctor/invoice/${id}`}
             target="_blank"
             rel="noopener"
-            className="block text-[11px] font-medium text-[#0D7A7A] hover:underline"
+            className="block text-[11px] font-medium text-teal-600 hover:underline"
           >
             🖨 {t('printReceipt')}
           </a>
