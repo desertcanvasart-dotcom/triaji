@@ -172,7 +172,7 @@ export default function GPConfirmClient({ gpRequestId, lang }: GPConfirmClientPr
                 d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-[#1A2F4A]">{s('title', lang)}</h1>
+          <h1 className="text-2xl font-bold text-navy">{s('title', lang)}</h1>
           <p className="text-gray-500">{s('subtitle', lang)}</p>
         </div>
 
@@ -180,12 +180,12 @@ export default function GPConfirmClient({ gpRequestId, lang }: GPConfirmClientPr
         {doctor && (
           <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
             <div className="text-center">
-              <div className="w-20 h-20 bg-[#1A2F4A] rounded-full flex items-center justify-center mx-auto mb-3">
+              <div className="w-20 h-20 bg-navy rounded-full flex items-center justify-center mx-auto mb-3">
                 <span className="text-white text-2xl font-bold">
                   {isRTL ? 'د' : 'Dr'}
                 </span>
               </div>
-              <h2 className="text-xl font-bold text-[#1A2F4A]">
+              <h2 className="text-xl font-bold text-navy">
                 {isRTL ? `د. ${doctor.name_ar}` : `Dr. ${doctor.name_en || doctor.name_ar}`}
               </h2>
               <p className="text-gray-500 mt-1">
@@ -196,14 +196,14 @@ export default function GPConfirmClient({ gpRequestId, lang }: GPConfirmClientPr
             <div className="divide-y divide-gray-100">
               <div className="flex justify-between py-3">
                 <span className="text-gray-500">{s('specialty', lang)}</span>
-                <span className="font-medium text-[#1A2F4A]">
+                <span className="font-medium text-navy">
                   {isRTL ? doctor.specialty_name_ar : (doctor.specialty_name_en || doctor.specialty_name_ar)}
                 </span>
               </div>
               {(doctor.clinic_name_ar || doctor.clinic_name_en) && (
                 <div className="flex justify-between py-3">
                   <span className="text-gray-500">{s('clinic', lang)}</span>
-                  <span className="font-medium text-[#1A2F4A]">
+                  <span className="font-medium text-navy">
                     {isRTL ? doctor.clinic_name_ar : (doctor.clinic_name_en || doctor.clinic_name_ar)}
                   </span>
                 </div>
@@ -211,7 +211,7 @@ export default function GPConfirmClient({ gpRequestId, lang }: GPConfirmClientPr
               {doctor.years_of_experience && (
                 <div className="flex justify-between py-3">
                   <span className="text-gray-500">{s('experience', lang)}</span>
-                  <span className="font-medium text-[#1A2F4A]">
+                  <span className="font-medium text-navy">
                     {doctor.years_of_experience} {isRTL ? 'سنة' : 'years'}
                   </span>
                 </div>

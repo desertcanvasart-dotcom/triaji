@@ -257,7 +257,7 @@ export default function PatientsLanding({ lang }: { lang: Lang }) {
       </section>
 
       {/* Doctor Trio — full product section */}
-      <section className="py-20 px-4 bg-gradient-to-br from-teal-700 to-[#1A2F4A]">
+      <section className="py-20 px-4 bg-gradient-to-br from-teal-700 to-navy">
         <div className="max-w-5xl mx-auto text-center">
           <span className="inline-block text-xs font-bold text-teal-900 bg-teal-300 px-3 py-1 rounded-full mb-3">{T.trio.badge[lang]}</span>
           <h2 className="text-3xl md:text-4xl font-bold text-white mb-2">{T.trio.title[lang]}</h2>
@@ -324,7 +324,7 @@ export default function PatientsLanding({ lang }: { lang: Lang }) {
           </Link>
           <div className="mt-5 flex items-center justify-center gap-2 text-gray-400 text-sm">
             <span>{T.finalCta.orCall[lang]}</span>
-            <a href="tel:19009" className="text-teal-600 font-bold text-lg hover:text-teal-500 transition-colors" dir="ltr">19009</a>
+            <a href="tel:19009" className="text-teal-600 font-bold text-lg hover:text-teal-700 transition-colors" dir="ltr">19009</a>
           </div>
         </div>
       </section>

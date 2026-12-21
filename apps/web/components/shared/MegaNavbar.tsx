@@ -196,7 +196,7 @@ export default function MegaNavbar({ lang }: { lang: Lang }) {
             </div>
             <div className="border-t border-gray-100 pt-4 mt-2 flex items-center justify-between">
               {menu.ctaNote && <p className="text-gray-400 text-xs">{menu.ctaNote}</p>}
-              <Link href={menu.cta.href} className="bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm px-4 py-2 rounded-xl transition-all hover:shadow-md">{menu.cta.label}</Link>
+              <Link href={menu.cta.href} className="bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm px-4 py-2 rounded-xl transition-all hover:shadow-md">{menu.cta.label}</Link>
             </div>
           </div>
         </div>
@@ -237,7 +237,7 @@ export default function MegaNavbar({ lang }: { lang: Lang }) {
                   </span>
                 </Link>
               )}
-              <Link href={menu.cta.href} className="block w-full text-center bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm px-4 py-2.5 rounded-xl transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
+              <Link href={menu.cta.href} className="block w-full text-center bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm px-4 py-2.5 rounded-xl transition-all duration-200 hover:shadow-md hover:-translate-y-0.5">
                 {menu.cta.label}
               </Link>
             </div>
@@ -277,7 +277,7 @@ export default function MegaNavbar({ lang }: { lang: Lang }) {
           <Link href={c.auth.login.href} className="text-gray-600 hover:text-gray-900 text-sm font-medium px-3 py-2 transition-colors">{c.auth.login.label}</Link>
           <div className="w-px h-4 bg-gray-200" />
           <LanguageDropdown lang={lang} />
-          <Link href={c.auth.signup.href} className="bg-teal-600 hover:bg-teal-500 text-white font-bold text-sm px-4 py-2 rounded-xl transition-all duration-200 hover:shadow-md hover:shadow-teal-500/25 hover:-translate-y-0.5">{c.auth.signup.label}</Link>
+          <Link href={c.auth.signup.href} className="bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm px-4 py-2 rounded-xl transition-all duration-200 hover:shadow-md hover:shadow-teal-500/25 hover:-translate-y-0.5">{c.auth.signup.label}</Link>
         </div>
 
         {/* Mobile hamburger */}

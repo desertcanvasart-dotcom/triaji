@@ -58,7 +58,7 @@ export function TicketCard({ data, lang }: { data: TicketData; lang: Lang }) {
       }`}
     >
       {/* Header band */}
-      <div className="ticket-band bg-gradient-to-br from-teal-600 via-teal-500 to-emerald-500 px-6 pt-6 pb-10 text-white text-center">
+      <div className="ticket-band bg-gradient-to-br from-teal-600 via-teal-600 to-emerald-500 px-6 pt-6 pb-10 text-white text-center">
         <p className="text-sm/5 opacity-90">{clinic}</p>
         <p className="text-lg font-bold">
           {t('doctor')} {doctorName}

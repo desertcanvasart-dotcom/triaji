@@ -59,7 +59,7 @@ export default function ProtocolSection({ protocols, lang }: ProtocolSectionProp
 
   return (
     <section className="bg-white rounded-xl border border-gray-200 p-5">
-      <h3 className="font-bold text-[#1A2F4A] mb-4 flex items-center gap-2">
+      <h3 className="font-bold text-navy mb-4 flex items-center gap-2">
         <svg className="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
@@ -81,7 +81,7 @@ export default function ProtocolSection({ protocols, lang }: ProtocolSectionProp
               <div key={protocol.protocolId} className="p-4 bg-gray-50 rounded-lg">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-[#1A2F4A] text-sm">{name}</span>
+                    <span className="font-medium text-navy text-sm">{name}</span>
                     <span className="px-2 py-0.5 bg-purple-50 text-purple-700 text-xs rounded-full">
                       {s('active', lang)}
                     </span>

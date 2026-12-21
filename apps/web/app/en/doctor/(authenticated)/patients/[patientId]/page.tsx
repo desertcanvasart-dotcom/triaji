@@ -209,7 +209,7 @@ export default function GPPatientDetailPage({
           </svg>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-[#1A2F4A]">{displayName}</h1>
+          <h1 className="text-2xl font-bold text-navy">{displayName}</h1>
           <p className="text-sm text-gray-500">
             {base?.age ? `${base.age} y/o` : ''}
             {base?.age && base?.biological_sex ? ' - ' : ''}
@@ -250,30 +250,30 @@ export default function GPPatientDetailPage({
       {/* Patient profile summary */}
       {base && (
         <div className="bg-white rounded-xl border border-gray-200 p-5">
-          <h3 className="font-bold text-[#1A2F4A] mb-4">Health Profile</h3>
+          <h3 className="font-bold text-navy mb-4">Health Profile</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
             {base.blood_pressure && (
               <div className="p-3 bg-gray-50 rounded-lg">
                 <p className="text-gray-500 text-xs">Blood Pressure</p>
-                <p className="font-bold text-[#1A2F4A]">{base.blood_pressure}</p>
+                <p className="font-bold text-navy">{base.blood_pressure}</p>
               </div>
             )}
             {base.bmi && (
               <div className="p-3 bg-gray-50 rounded-lg">
                 <p className="text-gray-500 text-xs">BMI</p>
-                <p className="font-bold text-[#1A2F4A]">{base.bmi}</p>
+                <p className="font-bold text-navy">{base.bmi}</p>
               </div>
             )}
             {base.diabetes_type && (
               <div className="p-3 bg-gray-50 rounded-lg">
                 <p className="text-gray-500 text-xs">Diabetes</p>
-                <p className="font-bold text-[#1A2F4A]">{base.diabetes_type}</p>
+                <p className="font-bold text-navy">{base.diabetes_type}</p>
               </div>
             )}
             {base.smoking_status && (
               <div className="p-3 bg-gray-50 rounded-lg">
                 <p className="text-gray-500 text-xs">Smoking</p>
-                <p className="font-bold text-[#1A2F4A]">
+                <p className="font-bold text-navy">
                   {base.smoking_status === 'current' ? 'Current' : base.smoking_status === 'former' ? 'Former' : 'Non-smoker'}
                 </p>
               </div>
@@ -327,7 +327,7 @@ export default function GPPatientDetailPage({
         <div className="space-y-6">
           {/* Vitals summary */}
           <section className="bg-white rounded-xl border border-gray-200 p-5">
-            <h3 className="font-bold text-[#1A2F4A] mb-4 flex items-center gap-2">
+            <h3 className="font-bold text-navy mb-4 flex items-center gap-2">
               <svg className="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
@@ -339,7 +339,7 @@ export default function GPPatientDetailPage({
                 {(vitals as { vital_type: string; value: number; unit: string; measured_at: string }[]).slice(0, 6).map((v, i) => (
                   <div key={i} className="p-2.5 bg-gray-50 rounded-lg">
                     <p className="text-xs text-gray-500">{v.vital_type}</p>
-                    <p className="font-bold text-[#1A2F4A] text-sm">{v.value} {v.unit}</p>
+                    <p className="font-bold text-navy text-sm">{v.value} {v.unit}</p>
                   </div>
                 ))}
               </div>
@@ -350,7 +350,7 @@ export default function GPPatientDetailPage({
 
           {/* Follow-ups */}
           <section className="bg-white rounded-xl border border-gray-200 p-5">
-            <h3 className="font-bold text-[#1A2F4A] mb-4 flex items-center gap-2">
+            <h3 className="font-bold text-navy mb-4 flex items-center gap-2">
               <svg className="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -362,7 +362,7 @@ export default function GPPatientDetailPage({
                 {(followUps as { id: string; follow_up_date: string; reason_en?: string | null; reason_ar?: string | null; status: string }[]).slice(0, 5).map(fu => (
                   <div key={fu.id} className="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg">
                     <div>
-                      <p className="text-sm font-medium text-[#1A2F4A]">
+                      <p className="text-sm font-medium text-navy">
                         {new Date(fu.follow_up_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                       </p>
                       {(fu.reason_en || fu.reason_ar) && (

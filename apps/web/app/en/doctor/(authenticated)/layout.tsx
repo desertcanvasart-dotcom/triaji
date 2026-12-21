@@ -234,7 +234,7 @@ export default function DoctorAuthenticatedLayout({
         aria-label="Open menu"
       >
         <svg
-          className="w-6 h-6 text-[#1A2F4A]"
+          className="w-6 h-6 text-navy"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -285,7 +285,7 @@ export default function DoctorAuthenticatedLayout({
         <div className="p-6 border-b border-gray-100">
           {assistantName ? (
             <>
-              <h2 className="text-lg font-bold text-[#1A2F4A]">{assistantName}</h2>
+              <h2 className="text-lg font-bold text-navy">{assistantName}</h2>
               <p className="text-sm text-gray-500 mt-1">Assistant to Dr. {displayName}</p>
               <span className="inline-flex items-center gap-1 mt-2 text-xs font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
                 Assistant
@@ -293,7 +293,7 @@ export default function DoctorAuthenticatedLayout({
             </>
           ) : (
             <>
-              <h2 className="text-lg font-bold text-[#1A2F4A]">
+              <h2 className="text-lg font-bold text-navy">
                 Dr. {displayName}
               </h2>
               <p className="text-sm text-gray-500 mt-1">
@@ -320,7 +320,7 @@ export default function DoctorAuthenticatedLayout({
                   ${
                     isActive
                       ? 'bg-teal-50 text-teal-700 border-l-4 border-teal-600'
-                      : 'text-[#1A2F4A] hover:bg-gray-50'
+                      : 'text-navy hover:bg-gray-50'
                   }
                 `}
               >

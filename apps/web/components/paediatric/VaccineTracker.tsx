@@ -115,7 +115,7 @@ export default function VaccineTracker({ childId, lang }: VaccineTrackerProps) {
         </div>
         <div className="h-2 rounded-full bg-gray-200">
           <div
-            className="h-2 rounded-full bg-teal-500 transition-all duration-500"
+            className="h-2 rounded-full bg-teal-600 transition-all duration-500"
             style={{ width: `${progressPercent}%` }}
           />
         </div>

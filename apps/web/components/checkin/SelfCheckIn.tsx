@@ -236,7 +236,7 @@ export default function SelfCheckIn({ token, lang }: { token: string; lang: Lang
                   type="button"
                   disabled={busy}
                   onClick={() => submit(c.booking_id)}
-                  className="flex items-center justify-between rounded-2xl border-2 border-teal-100 bg-teal-50/60 px-5 py-4 text-start hover:border-teal-500 disabled:opacity-60"
+                  className="flex items-center justify-between rounded-2xl border-2 border-teal-100 bg-teal-50/60 px-5 py-4 text-start hover:border-teal-700 disabled:opacity-60"
                 >
                   <span className="text-lg font-bold">{c.name}</span>
                   <span className="text-sm text-slate-600 tabular-nums">

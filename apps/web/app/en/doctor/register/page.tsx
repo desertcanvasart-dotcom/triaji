@@ -279,7 +279,7 @@ export default function DoctorRegisterPage() {
       <Navbar />
       <main className="max-w-md mx-auto px-4 pt-8 pb-20">
         <div className="bg-white rounded-2xl shadow-lg p-6 sm:p-8">
-          <h1 className="text-2xl font-bold text-[#1A2F4A] mb-2">Register as a new doctor</h1>
+          <h1 className="text-2xl font-bold text-navy mb-2">Register as a new doctor</h1>
           <p className="text-gray-500 text-sm mb-8">Fill in your details and we will review them shortly</p>
 
           {errors.general && (
@@ -319,7 +319,7 @@ export default function DoctorRegisterPage() {
             <label
               className={`flex items-start gap-2 border rounded-xl px-4 py-2.5 text-sm cursor-pointer transition-colors ${
                 form.foreign_degree
-                  ? 'border-teal-500 bg-teal-50 text-teal-900'
+                  ? 'border-teal-600 bg-teal-50 text-teal-900'
                   : 'border-gray-200 bg-white text-gray-700'
               }`}
             >
@@ -363,7 +363,7 @@ export default function DoctorRegisterPage() {
                     key={opt.value}
                     className={`flex items-center gap-2 border rounded-xl px-4 py-2.5 text-sm cursor-pointer transition-colors ${
                       form.clinic_mode === opt.value
-                        ? 'border-teal-500 bg-teal-50 text-teal-900'
+                        ? 'border-teal-600 bg-teal-50 text-teal-900'
                         : 'border-gray-200 bg-white text-gray-700'
                     }`}
                   >
@@ -495,7 +495,7 @@ function Navbar() {
         </Link>
         <Link
           href="/en/doctor/login"
-          className="text-sm font-semibold text-[#1A2F4A] hover:text-teal-600 transition-colors"
+          className="text-sm font-semibold text-navy hover:text-teal-600 transition-colors"
         >
           Doctor login
         </Link>

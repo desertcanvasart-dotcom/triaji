@@ -161,7 +161,7 @@ export default function RecordsClient({ lang }: RecordsClientProps) {
                     setUploadStep('file');
                     setTimeout(() => fileInputRef.current?.click(), 100);
                   }}
-                  className="flex items-center gap-2 p-3 rounded-xl border border-gray-200 hover:border-teal-500 hover:bg-teal-50 transition-colors"
+                  className="flex items-center gap-2 p-3 rounded-xl border border-gray-200 hover:border-teal-700 hover:bg-teal-50 transition-colors"
                 >
                   <span className="text-xl">{RECORD_TYPE_ICONS[type]}</span>
                   <span className="text-sm font-medium">{RECORD_TYPE_LABELS[type]?.[lang] ?? type}</span>

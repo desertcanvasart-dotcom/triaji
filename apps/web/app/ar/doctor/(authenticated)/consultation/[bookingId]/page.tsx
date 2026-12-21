@@ -583,14 +583,14 @@ export default function ConsultationPage() {
 
       {/* Page header */}
       <div>
-        <h1 className="text-2xl font-bold text-[#1A2F4A]">استشارة المريض</h1>
+        <h1 className="text-2xl font-bold text-navy">استشارة المريض</h1>
         <div className="flex flex-wrap items-center gap-3 mt-2 text-sm text-gray-600">
           <span>{formatDateAr(booking.appointment_datetime)}</span>
           <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${typeBadge.className}`}>
             {typeBadge.label}
           </span>
           {patient.name_ar && (
-            <span className="font-semibold text-[#1A2F4A]">{patient.name_ar}</span>
+            <span className="font-semibold text-navy">{patient.name_ar}</span>
           )}
         </div>
       </div>
@@ -602,7 +602,7 @@ export default function ConsultationPage() {
           onClick={() => setActiveTab('summary')}
           className={`px-6 py-3 text-sm font-semibold border-b-2 transition-colors ${
             activeTab === 'summary'
-              ? 'border-teal-500 text-teal-700'
+              ? 'border-teal-600 text-teal-700'
               : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
           }`}
         >
@@ -613,7 +613,7 @@ export default function ConsultationPage() {
           onClick={() => setActiveTab('documents')}
           className={`px-6 py-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
             activeTab === 'documents'
-              ? 'border-teal-500 text-teal-700'
+              ? 'border-teal-600 text-teal-700'
               : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
           }`}
         >
@@ -635,29 +635,29 @@ export default function ConsultationPage() {
 
       {/* Card 1: Patient basic info */}
       {profile && (
-        <section id="exam-patient" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-5">
-          <h2 className="text-lg font-bold text-[#1A2F4A]">معلومات المريض الأساسية</h2>
+        <section id="exam-patient" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-5">
+          <h2 className="text-lg font-bold text-navy">معلومات المريض الأساسية</h2>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
             <div>
               <span className="text-gray-500 block mb-0.5">الجنس</span>
-              <span className="font-medium text-[#1A2F4A]">{getSexLabel(profile.biological_sex)}</span>
+              <span className="font-medium text-navy">{getSexLabel(profile.biological_sex)}</span>
             </div>
             <div>
               <span className="text-gray-500 block mb-0.5">العمر</span>
-              <span className="font-medium text-[#1A2F4A]">
+              <span className="font-medium text-navy">
                 {profile.age !== null ? `${profile.age} سنة` : 'غير محدد'}
               </span>
             </div>
             <div>
               <span className="text-gray-500 block mb-0.5">المحافظة</span>
-              <span className="font-medium text-[#1A2F4A]">
+              <span className="font-medium text-navy">
                 {profile.governorate_name_ar ?? 'غير محددة'}
               </span>
             </div>
             <div>
               <span className="text-gray-500 block mb-0.5">مؤشر كتلة الجسم</span>
-              <span className="font-medium text-[#1A2F4A]">
+              <span className="font-medium text-navy">
                 {profile.bmi !== null ? `${profile.bmi} (${getBmiCategory(profile.bmi)})` : 'غير محدد'}
               </span>
             </div>
@@ -666,7 +666,7 @@ export default function ConsultationPage() {
           {/* BRS display */}
           <div className="bg-gray-50 rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-[#1A2F4A]">
+              <span className="text-sm font-semibold text-navy">
                 درجة الخطورة الأساسية
               </span>
               <span className={`text-lg font-bold ${getBrsTextColor(profile.background_risk_score)}`}>
@@ -714,10 +714,10 @@ export default function ConsultationPage() {
 
       {/* Card 2: Chief complaint & symptoms */}
       {summary && (
-        <section id="exam-complaint" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
-          <h2 className="text-lg font-bold text-[#1A2F4A]">الشكوى الرئيسية والأعراض</h2>
+        <section id="exam-complaint" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4">
+          <h2 className="text-lg font-bold text-navy">الشكوى الرئيسية والأعراض</h2>
 
-          <p className="text-xl font-bold text-[#1A2F4A] leading-relaxed">
+          <p className="text-xl font-bold text-navy leading-relaxed">
             {summary.chief_complaint_ar}
           </p>
 
@@ -753,49 +753,49 @@ export default function ConsultationPage() {
 
       {/* Card 3: Medical history */}
       {profile && (
-        <section id="exam-history" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
-          <h2 className="text-lg font-bold text-[#1A2F4A]">التاريخ الطبي</h2>
+        <section id="exam-history" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4">
+          <h2 className="text-lg font-bold text-navy">التاريخ الطبي</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
             <div className="flex justify-between py-2 border-b border-gray-100">
               <span className="text-gray-500">التدخين</span>
-              <span className="font-medium text-[#1A2F4A]">{getSmokingLabel(profile.smoking_status)}</span>
+              <span className="font-medium text-navy">{getSmokingLabel(profile.smoking_status)}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-100">
               <span className="text-gray-500">ضغط الدم</span>
-              <span className="font-medium text-[#1A2F4A]">
+              <span className="font-medium text-navy">
                 {getBpLabel(profile.blood_pressure, profile.bp_on_medication)}
               </span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-100">
               <span className="text-gray-500">السكري</span>
-              <span className="font-medium text-[#1A2F4A]">
+              <span className="font-medium text-navy">
                 {getDiabetesLabel(profile.diabetes_type, profile.diabetes_control)}
               </span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-100">
               <span className="text-gray-500">أمراض القلب</span>
-              <span className="font-medium text-[#1A2F4A]">
+              <span className="font-medium text-navy">
                 {getHeartLabel(profile.heart_condition, profile.previous_heart_attack)}
               </span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-100">
               <span className="text-gray-500">أمراض الكلى</span>
-              <span className="font-medium text-[#1A2F4A]">{getKidneyLabel(profile.kidney_disease)}</span>
+              <span className="font-medium text-navy">{getKidneyLabel(profile.kidney_disease)}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-100">
               <span className="text-gray-500">أمراض الكبد</span>
-              <span className="font-medium text-[#1A2F4A]">{getLiverLabel(profile.liver_disease)}</span>
+              <span className="font-medium text-navy">{getLiverLabel(profile.liver_disease)}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-100">
               <span className="text-gray-500">الأدوية الحالية</span>
-              <span className="font-medium text-[#1A2F4A]">
+              <span className="font-medium text-navy">
                 {profile.current_medications ?? 'لا يوجد'}
               </span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-100">
               <span className="text-gray-500">الحساسية</span>
-              <span className="font-medium text-[#1A2F4A]">
+              <span className="font-medium text-navy">
                 {profile.known_allergies ?? 'لا يوجد'}
               </span>
             </div>
@@ -804,8 +804,8 @@ export default function ConsultationPage() {
       )}
 
       {/* Card 4: Health records (consent-gated) */}
-      <section id="exam-records" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
-        <h2 className="text-lg font-bold text-[#1A2F4A]">السجل الصحي</h2>
+      <section id="exam-records" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4">
+        <h2 className="text-lg font-bold text-navy">السجل الصحي</h2>
 
         {hasConsent ? (
           healthRecords.length > 0 ? (
@@ -858,8 +858,8 @@ export default function ConsultationPage() {
 
       {/* Card 5: Triage images */}
       {images.length > 0 && (
-        <section id="exam-images" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
-          <h2 className="text-lg font-bold text-[#1A2F4A]">الصور المرفوعة في جلسة الفرز</h2>
+        <section id="exam-images" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4">
+          <h2 className="text-lg font-bold text-navy">الصور المرفوعة في جلسة الفرز</h2>
           <div className="grid grid-cols-3 gap-3">
             {images.map((src) => (
               <button
@@ -894,8 +894,8 @@ export default function ConsultationPage() {
       </div>
 
       {/* Card 6: Doctor notes */}
-      <section id="exam-notes" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-500 p-6 space-y-4">
-        <h2 className="text-lg font-bold text-[#1A2F4A]">ملاحظات الطبيب</h2>
+      <section id="exam-notes" className="scroll-mt-28 bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4">
+        <h2 className="text-lg font-bold text-navy">ملاحظات الطبيب</h2>
 
         <textarea
           value={notes}
@@ -952,7 +952,7 @@ export default function ConsultationPage() {
             >
               <div className="flex items-center gap-3">
                 <span className="text-xl">💊</span>
-                <span className="font-bold text-[#1A2F4A]">روشتة طبية</span>
+                <span className="font-bold text-navy">روشتة طبية</span>
               </div>
               <span className={`text-gray-400 transition-transform ${openAccordion === 'prescription' ? 'rotate-180' : ''}`}>
                 ▼
@@ -983,7 +983,7 @@ export default function ConsultationPage() {
             >
               <div className="flex items-center gap-3">
                 <span className="text-xl">🧪</span>
-                <span className="font-bold text-[#1A2F4A]">طلب تحاليل</span>
+                <span className="font-bold text-navy">طلب تحاليل</span>
               </div>
               <span className={`text-gray-400 transition-transform ${openAccordion === 'lab_order' ? 'rotate-180' : ''}`}>
                 ▼
@@ -1009,7 +1009,7 @@ export default function ConsultationPage() {
             >
               <div className="flex items-center gap-3">
                 <span className="text-xl">📡</span>
-                <span className="font-bold text-[#1A2F4A]">طلب أشعة</span>
+                <span className="font-bold text-navy">طلب أشعة</span>
               </div>
               <span className={`text-gray-400 transition-transform ${openAccordion === 'imaging_order' ? 'rotate-180' : ''}`}>
                 ▼
@@ -1035,7 +1035,7 @@ export default function ConsultationPage() {
             >
               <div className="flex items-center gap-3">
                 <span className="text-xl">📋</span>
-                <span className="font-bold text-[#1A2F4A]">ملخص الكشف</span>
+                <span className="font-bold text-navy">ملخص الكشف</span>
               </div>
               <span className={`text-gray-400 transition-transform ${openAccordion === 'consultation_summary' ? 'rotate-180' : ''}`}>
                 ▼

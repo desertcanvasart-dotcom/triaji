@@ -340,7 +340,7 @@ export default function HomeLanding({ lang }: { lang: Lang }) {
             <p className="text-yellow-500 text-sm font-medium mb-3">
               {FOOTER.emergency[lang]}
             </p>
-            <p className="text-xl font-bold text-teal-500 mb-1">
+            <p className="text-xl font-bold text-teal-600 mb-1">
               {s.common.appName[lang]}
             </p>
             <a href="tel:19009" className="text-gray-300 hover:text-white text-sm font-medium transition-colors" dir="ltr">

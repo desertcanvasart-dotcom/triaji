@@ -81,7 +81,7 @@ const TYPE_COLORS: Record<RecordType, string> = {
 };
 
 const TYPE_DOT_COLORS: Record<RecordType, string> = {
-  visit: 'bg-teal-500',
+  visit: 'bg-teal-600',
   lab: 'bg-blue-500',
   prescription: 'bg-purple-500',
   imaging: 'bg-indigo-500',
@@ -405,7 +405,7 @@ export default function EnhancedTimeline({ lang }: EnhancedTimelineProps) {
                       >
                         {/* Timeline dot */}
                         <div
-                          className={`relative z-10 w-3 h-3 rounded-full bg-teal-500 ring-4 ring-gray-50 ${
+                          className={`relative z-10 w-3 h-3 rounded-full bg-teal-600 ring-4 ring-gray-50 ${
                             isRtl ? 'mr-2.5' : 'ml-2.5'
                           }`}
                         />

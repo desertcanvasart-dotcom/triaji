@@ -50,7 +50,7 @@ export default function SignaturePad({ currentSignatureUrl, onSave }: SignatureP
   if (!editing && currentSignatureUrl) {
     return (
       <div className="space-y-4">
-        <h3 className="text-lg font-bold text-[#1A2F4A]">التوقيع الإلكتروني</h3>
+        <h3 className="text-lg font-bold text-navy">التوقيع الإلكتروني</h3>
 
         <div className="border border-gray-300 rounded-lg p-4 bg-white">
           <img
@@ -75,7 +75,7 @@ export default function SignaturePad({ currentSignatureUrl, onSave }: SignatureP
 
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-bold text-[#1A2F4A]">التوقيع الإلكتروني</h3>
+      <h3 className="text-lg font-bold text-navy">التوقيع الإلكتروني</h3>
 
       <div className="border border-gray-300 rounded-lg overflow-hidden bg-white max-w-[400px] w-full">
         <SignatureCanvas

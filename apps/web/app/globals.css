@@ -10,7 +10,17 @@
   }
 
   body {
-    @apply bg-white text-gray-900;
+    @apply bg-canvas text-gray-900;
+  }
+
+  ::selection {
+    @apply bg-teal-200 text-teal-950;
+  }
+
+  /* One visible focus ring everywhere keyboard focus lands. */
+  :focus-visible {
+    outline: 2px solid theme('colors.teal.500');
+    outline-offset: 2px;
   }
 
   /* Ensure numbers render LTR within RTL text */
@@ -22,6 +32,16 @@
 }
 
 @layer components {
+  /* Loading placeholder with a soft moving sheen (see components/ui/Skeleton). */
+  .skeleton {
+    @apply relative overflow-hidden rounded-xl bg-gray-100;
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full animate-shimmer;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.7), transparent);
+  }
+
   /* Scrollbar styling for chat */
   .chat-scrollbar::-webkit-scrollbar {
     width: 6px;
@@ -104,4 +124,16 @@
 
 .animate-slide-up {
   animation: slide-up 0.3s ease-out both;
+}
+
+/* Respect people who ask for less motion: no entrances, pulses or sheens. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

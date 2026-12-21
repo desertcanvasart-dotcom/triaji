@@ -26,7 +26,7 @@ export default function DoctorLandingPage() {
             </Link>
             <Link
               href="/en/doctor/register"
-              className="px-4 py-2 text-sm font-medium text-white bg-teal-500 rounded-lg hover:bg-teal-600 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-white bg-teal-600 rounded-lg hover:bg-teal-700 transition-colors"
             >
               Register as a doctor
             </Link>
@@ -46,7 +46,7 @@ export default function DoctorLandingPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href="/en/doctor/register"
-              className="px-8 py-3 text-lg font-semibold text-white bg-teal-500 rounded-xl hover:bg-teal-600 transition-colors"
+              className="px-8 py-3 text-lg font-semibold text-white bg-teal-600 rounded-xl hover:bg-teal-700 transition-colors"
             >
               Register as a doctor — free
             </Link>
@@ -103,7 +103,7 @@ export default function DoctorLandingPage() {
           </h2>
           <div className="flex flex-col gap-12">
             <div className="flex items-start gap-5">
-              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-teal-500 text-white flex items-center justify-center text-xl font-bold">
+              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-teal-600 text-white flex items-center justify-center text-xl font-bold">
                 1
               </div>
               <p className="text-lg text-gray-700 pt-2">
@@ -111,7 +111,7 @@ export default function DoctorLandingPage() {
               </p>
             </div>
             <div className="flex items-start gap-5">
-              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-teal-500 text-white flex items-center justify-center text-xl font-bold">
+              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-teal-600 text-white flex items-center justify-center text-xl font-bold">
                 2
               </div>
               <p className="text-lg text-gray-700 pt-2">
@@ -119,7 +119,7 @@ export default function DoctorLandingPage() {
               </p>
             </div>
             <div className="flex items-start gap-5">
-              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-teal-500 text-white flex items-center justify-center text-xl font-bold">
+              <div className="flex-shrink-0 w-12 h-12 rounded-full bg-teal-600 text-white flex items-center justify-center text-xl font-bold">
                 3
               </div>
               <p className="text-lg text-gray-700 pt-2">
@@ -134,14 +134,14 @@ export default function DoctorLandingPage() {
       <DoctorFeatureGrid lang="en" />
 
       {/* Registration CTA Banner */}
-      <section className="py-16 px-4 bg-teal-500">
+      <section className="py-16 px-4 bg-teal-600">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-8">
             Start for free — no fees for doctors during the beta phase
           </h2>
           <Link
             href="/en/doctor/register"
-            className="inline-block px-10 py-4 text-lg font-bold text-teal-500 bg-white rounded-xl hover:bg-gray-50 transition-colors"
+            className="inline-block px-10 py-4 text-lg font-bold text-teal-600 bg-white rounded-xl hover:bg-gray-50 transition-colors"
           >
             Register now
           </Link>

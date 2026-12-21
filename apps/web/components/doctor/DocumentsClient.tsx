@@ -174,7 +174,7 @@ export default function DocumentsClient({ lang }: Props) {
       </nav>
 
       <main className="max-w-2xl mx-auto px-4 pt-8 pb-20">
-        <h1 className="text-2xl font-bold text-[#1A2F4A] mb-2">{COPY.title[lang]}</h1>
+        <h1 className="text-2xl font-bold text-navy mb-2">{COPY.title[lang]}</h1>
         <p className="text-gray-500 text-sm mb-6 leading-relaxed">{COPY.intro[lang]}</p>
 
         {!loading && requiredSpecs.length > 0 && (

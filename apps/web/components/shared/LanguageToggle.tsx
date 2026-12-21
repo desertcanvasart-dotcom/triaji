@@ -15,11 +15,11 @@ interface LanguageToggleProps {
 
 const STYLES: Record<NonNullable<LanguageToggleProps['variant']>, string> = {
   inline:
-    'text-sm font-medium text-[#0D7A7A] hover:text-[#0A6363] transition-colors px-2 py-1 rounded-md hover:bg-teal-50',
+    'text-sm font-medium text-teal-600 hover:text-[#0A6363] transition-colors px-2 py-1 rounded-md hover:bg-teal-50',
   sidebar:
-    'w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-[#1A2F4A] border border-gray-200 hover:bg-gray-50 rounded-lg transition-colors',
+    'w-full flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-navy border border-gray-200 hover:bg-gray-50 rounded-lg transition-colors',
   floating:
-    'flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-[#0D7A7A] bg-white border border-gray-200 rounded-full shadow-md hover:bg-teal-50 transition-colors',
+    'flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-teal-600 bg-white border border-gray-200 rounded-full shadow-md hover:bg-teal-50 transition-colors',
 };
 
 export default function LanguageToggle({ lang, variant = 'inline' }: LanguageToggleProps) {

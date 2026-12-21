@@ -89,7 +89,7 @@ function ProfileTab({ settings }: { settings: DoctorSettings }) {
             className="bg-white border border-gray-200 rounded-lg p-4"
           >
             <p className="text-xs text-gray-500 mb-1">{field.label}</p>
-            <p className="text-sm font-medium text-[#1A2F4A]">
+            <p className="text-sm font-medium text-navy">
               {field.value || '—'}
             </p>
           </div>
@@ -153,7 +153,7 @@ function ClinicDetailsForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <h3 className="text-lg font-bold text-[#1A2F4A]">Clinic details</h3>
+      <h3 className="text-lg font-bold text-navy">Clinic details</h3>
 
       {fields.map((field) => (
         <div key={field.key}>
@@ -303,7 +303,7 @@ export default function DoctorSettingsPage() {
 
   return (
     <div className="p-6 md:p-8 max-w-3xl">
-      <h1 className="text-2xl font-bold text-[#1A2F4A] mb-6">My settings</h1>
+      <h1 className="text-2xl font-bold text-navy mb-6">My settings</h1>
 
       {/* ─── Tabs ──────────────────────────────────────────────────────────── */}
       <div className="flex gap-2 mb-8 border-b border-gray-200">

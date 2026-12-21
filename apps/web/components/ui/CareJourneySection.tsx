@@ -164,12 +164,12 @@ function SubOption({ icon, title, subtitle, more, expanded }: {
       <div className="flex items-start gap-3">
         <span className="text-2xl shrink-0">{icon}</span>
         <div className="flex-1 min-w-0">
-          <p className="font-bold text-[#1A2F4A] text-[15px]">{title}</p>
+          <p className="font-bold text-navy text-[15px]">{title}</p>
           <p className="text-[#6B7280] text-[13px] mt-0.5">{subtitle}</p>
           <button
             type="button"
             onClick={() => setOpen(!open)}
-            className="text-[#0D7A7A] text-[13px] font-medium mt-2 hover:underline"
+            className="text-teal-600 text-[13px] font-medium mt-2 hover:underline"
           >
             {open ? '▲' : '▼'} {more}
           </button>
@@ -204,7 +204,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
         <div className="bg-white pt-20 pb-8 px-4">
           <FadeInSection>
             <div className="max-w-5xl mx-auto text-center">
-              <h2 className="text-[26px] md:text-[32px] font-bold text-[#1A2F4A] font-cairo leading-tight">
+              <h2 className="text-[26px] md:text-[32px] font-bold text-navy font-cairo leading-tight">
                 {SECTION.heading[lang]}
               </h2>
               <p className="text-[16px] text-[#6B7280] font-cairo mt-3">
@@ -222,17 +222,17 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
             <div className="hidden md:block">
               <div className="relative">
                 {/* Connecting line */}
-                <div className="absolute top-[28px] left-[calc(16.67%)] right-[calc(16.67%)] h-[2px] bg-[#0D7A7A]/30 z-0" />
+                <div className="absolute top-[28px] left-[calc(16.67%)] right-[calc(16.67%)] h-[2px] bg-teal-600/30 z-0" />
 
                 <div className="grid grid-cols-3 gap-8 relative z-10">
                   {stepData.map((step, i) => (
                     <FadeInSection key={i} delay={i * 150}>
                       <div className="flex flex-col items-center text-center">
                         {/* Icon circle */}
-                        <div className="w-14 h-14 rounded-full bg-[#0D7A7A] flex items-center justify-center mb-4 shadow-md">
+                        <div className="w-14 h-14 rounded-full bg-teal-600 flex items-center justify-center mb-4 shadow-md">
                           {stepIcons[i]}
                         </div>
-                        <h3 className="text-[17px] font-bold text-[#1A2F4A] font-cairo mb-2">
+                        <h3 className="text-[17px] font-bold text-navy font-cairo mb-2">
                           {step.title[lang]}
                         </h3>
                         <p className="text-[14px] text-[#6B7280] font-cairo leading-relaxed whitespace-pre-line">
@@ -250,7 +250,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
               <div className="relative">
                 {/* Vertical connecting line */}
                 <div
-                  className={`absolute top-[28px] bottom-[28px] w-[2px] bg-[#0D7A7A]/30 ${isRtl ? 'right-[27px]' : 'left-[27px]'}`}
+                  className={`absolute top-[28px] bottom-[28px] w-[2px] bg-teal-600/30 ${isRtl ? 'right-[27px]' : 'left-[27px]'}`}
                 />
 
                 <div className="space-y-10 relative z-10">
@@ -258,11 +258,11 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                     <FadeInSection key={i} delay={i * 150}>
                       <div className="flex gap-5 items-start">
                         {/* Icon circle */}
-                        <div className="w-14 h-14 rounded-full bg-[#0D7A7A] flex items-center justify-center shrink-0 shadow-md">
+                        <div className="w-14 h-14 rounded-full bg-teal-600 flex items-center justify-center shrink-0 shadow-md">
                           {stepIcons[i]}
                         </div>
                         <div className="pt-1">
-                          <h3 className="text-[17px] font-bold text-[#1A2F4A] font-cairo mb-1">
+                          <h3 className="text-[17px] font-bold text-navy font-cairo mb-1">
                             {step.title[lang]}
                           </h3>
                           <p className="text-[14px] text-[#6B7280] font-cairo leading-relaxed whitespace-pre-line">
@@ -281,8 +281,8 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
         {/* ─── Transition ─── */}
         <div className="bg-gradient-to-b from-white to-[#F0F4F8] py-10 px-4 text-center">
           <FadeInSection>
-            <span className="text-[#0D7A7A] text-[32px] block mb-3">↓</span>
-            <h3 className="text-[22px] font-bold text-[#1A2F4A] font-cairo">
+            <span className="text-teal-600 text-[32px] block mb-3">↓</span>
+            <h3 className="text-[22px] font-bold text-navy font-cairo">
               {TRANSITION.text[lang]}
             </h3>
           </FadeInSection>
@@ -313,7 +313,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                   <div className="text-center text-[48px] mb-3">🗓️</div>
 
                   {/* Title */}
-                  <h3 className="text-[22px] font-bold text-[#1A2F4A] font-cairo text-center">
+                  <h3 className="text-[22px] font-bold text-navy font-cairo text-center">
                     {STANDARD.title[lang]}
                   </h3>
                   <p className="text-[14px] text-[#6B7280] font-cairo text-center mt-1 mb-6">
@@ -344,7 +344,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                   {/* CTA */}
                   <Link
                     href={`/${lang}/chat`}
-                    className="block w-full text-center border-2 border-[#0D7A7A] text-[#0D7A7A] font-bold font-cairo text-[15px] py-3 rounded-xl mt-6 hover:bg-[#0D7A7A] hover:text-white transition-colors duration-200"
+                    className="block w-full text-center border-2 border-teal-600 text-teal-600 font-bold font-cairo text-[15px] py-3 rounded-xl mt-6 hover:bg-teal-600 hover:text-white transition-colors duration-200"
                   >
                     {STANDARD.cta[lang]}
                   </Link>
@@ -358,12 +358,12 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                 <div className="relative">
                   {/* Recommended badge */}
                   <div className="flex justify-center mb-[-14px] relative z-10">
-                    <span className="text-[12px] font-bold text-white bg-[#0D7A7A] px-5 py-1.5 rounded-full font-cairo shadow-lg">
+                    <span className="text-[12px] font-bold text-white bg-teal-600 px-5 py-1.5 rounded-full font-cairo shadow-lg">
                       {TRIO.recommended[lang]}
                     </span>
                   </div>
 
-                  <div className="bg-[#1A2F4A] border-2 border-[#0D7A7A] rounded-[20px] p-6 sm:p-8 h-full flex flex-col">
+                  <div className="bg-navy border-2 border-teal-600 rounded-[20px] p-6 sm:p-8 h-full flex flex-col">
                     {/* Brand */}
                     <h3
                       className="text-[32px] font-bold text-white font-cairo text-center mt-2"
@@ -371,7 +371,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                     >
                       Doctor Trio
                     </h3>
-                    <p className="text-[16px] font-bold text-[#0D7A7A] font-cairo text-center mt-1">
+                    <p className="text-[16px] font-bold text-teal-600 font-cairo text-center mt-1">
                       دوكتور تريو
                     </p>
                     <p className="text-[14px] text-white/80 font-cairo text-center mt-2 mb-6">
@@ -379,13 +379,13 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                     </p>
 
                     {/* Divider */}
-                    <div className="w-full h-[1px] bg-[#0D7A7A]/40 mb-6" />
+                    <div className="w-full h-[1px] bg-teal-600/40 mb-6" />
 
                     {/* Three sessions — compact timeline */}
                     <div className={`relative ${isRtl ? 'pr-5' : 'pl-5'} space-y-5 flex-1`}>
                       {/* Vertical line */}
                       <div
-                        className={`absolute top-[10px] bottom-[10px] w-[2px] bg-[#0D7A7A]/40 ${isRtl ? 'right-[9px]' : 'left-[9px]'}`}
+                        className={`absolute top-[10px] bottom-[10px] w-[2px] bg-teal-600/40 ${isRtl ? 'right-[9px]' : 'left-[9px]'}`}
                       />
 
                       {TRIO.sessions.map((session, i) => (
@@ -394,8 +394,8 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                           <div
                             className={`absolute ${isRtl ? 'right-[-20px]' : 'left-[-20px]'} top-0 w-[20px] h-[20px] rounded-full flex items-center justify-center text-[10px] font-bold z-10 ${
                               i === 1
-                                ? 'bg-white text-[#1A2F4A]'
-                                : 'bg-[#0D7A7A] text-white'
+                                ? 'bg-white text-navy'
+                                : 'bg-teal-600 text-white'
                             }`}
                           >
                             {i === 0 ? '①' : i === 1 ? '②' : '③'}
@@ -408,11 +408,11 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                               <span className={`text-[11px] font-cairo px-2 py-0.5 rounded-full ${
                                 i === 1
                                   ? 'bg-white/20 text-white'
-                                  : 'bg-[#0D7A7A]/30 text-[#0D7A7A]'
+                                  : 'bg-teal-600/30 text-teal-600'
                               }`}>
                                 {session.mode[lang]}
                               </span>
-                              {i === 1 && <span className="text-[#0D7A7A] text-[11px]">★</span>}
+                              {i === 1 && <span className="text-teal-600 text-[11px]">★</span>}
                             </div>
                             <p className="text-white/70 font-cairo text-[12px] mt-0.5">
                               {session.desc[lang]}
@@ -424,7 +424,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
 
                     {/* Pricing */}
                     <div className="mt-6">
-                      <div className="w-full h-[1px] bg-[#0D7A7A]/40 mb-4" />
+                      <div className="w-full h-[1px] bg-teal-600/40 mb-4" />
                       <p className="text-[15px] font-bold text-white font-cairo text-center">
                         {TRIO.pricing[lang]}
                       </p>
@@ -437,7 +437,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                     <button
                       type="button"
                       onClick={() => setModalOpen(true)}
-                      className="block w-full text-center bg-white text-[#1A2F4A] font-bold font-cairo text-[15px] py-3 rounded-xl mt-6 hover:bg-[#0D7A7A] hover:text-white transition-colors duration-200"
+                      className="block w-full text-center bg-white text-navy font-bold font-cairo text-[15px] py-3 rounded-xl mt-6 hover:bg-teal-600 hover:text-white transition-colors duration-200"
                     >
                       {TRIO.cta[lang]}
                     </button>

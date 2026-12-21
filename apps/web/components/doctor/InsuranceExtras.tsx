@@ -146,7 +146,7 @@ export function useFmt(lang: Lang) {
 
 export const inputCls = 'block w-full mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500';
 export const filterCls = 'block mt-1 rounded-lg border border-gray-300 px-2 py-1.5 text-sm text-gray-900 bg-white';
-export const primaryCls = 'px-4 py-2 rounded-lg text-sm font-semibold bg-[#0D7A7A] text-white hover:bg-[#0a6363] disabled:opacity-50';
+export const primaryCls = 'px-4 py-2 rounded-lg text-sm font-semibold bg-teal-600 text-white hover:bg-[#0a6363] disabled:opacity-50';
 
 export interface InsurerOption {
   id: string;
@@ -199,7 +199,7 @@ export function RangePicker({ lang, onChange, initial = 'thisMonth' }: { lang: L
             onChange(r);
           }}
           className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${
-            preset === p ? 'bg-[#0D7A7A] text-white border-[#0D7A7A]' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+            preset === p ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
           }`}
         >
           {t(p)}
@@ -213,7 +213,7 @@ export function RangePicker({ lang, onChange, initial = 'thisMonth' }: { lang: L
         {t('to')}
         <input type="date" value={draft.to} min={draft.from} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} className={filterCls} />
       </label>
-      <button type="submit" className="px-4 py-2 rounded-lg text-sm font-medium bg-[#1A2F4A] text-white hover:bg-[#14253b]">
+      <button type="submit" className="px-4 py-2 rounded-lg text-sm font-medium bg-navy text-white hover:bg-[#14253b]">
         {t('show')}
       </button>
     </form>
@@ -221,7 +221,7 @@ export function RangePicker({ lang, onChange, initial = 'thisMonth' }: { lang: L
 }
 
 export function Tile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'good' | 'warn' | 'bad' }) {
-  const color = tone === 'good' ? 'text-[#0D7A7A]' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-[#1A2F4A]';
+  const color = tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-navy';
   return (
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
       <p className="text-xs text-gray-500">{label}</p>
@@ -248,7 +248,7 @@ export function Modal({ title, error, saving, onSave, onClose, saveLabel, lang, 
         className={`bg-white w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} rounded-t-2xl sm:rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="text-lg font-bold text-[#1A2F4A]">{title}</h2>
+        <h2 className="text-lg font-bold text-navy">{title}</h2>
         {error && <div className="rounded-lg bg-red-50 text-red-700 text-sm px-3 py-2">{error}</div>}
         {children}
         <div className="flex gap-2 pt-2">
@@ -521,7 +521,7 @@ function PaymentDialog({ lang, insurers, onClose, onDone }: { lang: Lang; insure
       {insurerId && (
         <div className="rounded-xl border border-gray-100">
           <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-gray-100 bg-gray-50 rounded-t-xl">
-            <span className="text-sm font-semibold text-[#1A2F4A]">{t('cClaims')}</span>
+            <span className="text-sm font-semibold text-navy">{t('cClaims')}</span>
             {claims && claims.length > 0 && (
               <span className="flex gap-3 text-xs">
                 <button type="button" onClick={oldestFirst} disabled={received <= 0} className="font-semibold text-teal-700 hover:text-teal-800 disabled:opacity-40">
@@ -647,7 +647,7 @@ export function InsuranceReport({ lang }: { lang: Lang }) {
         }
       `}</style>
       <div className="print-only hidden">
-        <h2 className="text-xl font-bold text-[#1A2F4A]">{lang === 'ar' ? 'تقرير شركات التأمين' : 'Per-insurer report'}</h2>
+        <h2 className="text-xl font-bold text-navy">{lang === 'ar' ? 'تقرير شركات التأمين' : 'Per-insurer report'}</h2>
         <p className="text-sm text-gray-600">
           {t('period')}: {dayLabel(range.from)} — {dayLabel(range.to)}
         </p>
@@ -701,7 +701,7 @@ export function InsuranceReport({ lang }: { lang: Lang }) {
                         <td className="px-2.5 py-2 text-gray-900">{name(r)}</td>
                         <td className={`${td} text-gray-600`}>{count(r.claims)}</td>
                         <td className={`${td} text-gray-900`}>{amt(r.claimed_egp)}</td>
-                        <td className={`${td} text-[#0D7A7A] font-medium`}>{amt(r.collected_egp)}</td>
+                        <td className={`${td} text-teal-600 font-medium`}>{amt(r.collected_egp)}</td>
                         <td className={`${td} ${r.rejected_egp > 0 ? 'text-red-600' : 'text-gray-400'}`}>{amt(r.rejected_egp)}</td>
                         <td className={`${td} ${r.outstanding_egp > 0 ? 'text-amber-600 font-medium' : 'text-gray-400'}`}>{amt(r.outstanding_egp)}</td>
                         <td className={`${td} text-gray-600`}>{pct(r.collection_rate)}</td>
@@ -710,7 +710,7 @@ export function InsuranceReport({ lang }: { lang: Lang }) {
                       </tr>
                     ))}
                   </tbody>
-                  <tfoot className="bg-gray-50 font-semibold text-[#1A2F4A]">
+                  <tfoot className="bg-gray-50 font-semibold text-navy">
                     <tr>
                       <td className="px-2.5 py-2">{t('rTotal')}</td>
                       <td className={td}>{count(data.totals.claims)}</td>
@@ -731,7 +731,7 @@ export function InsuranceReport({ lang }: { lang: Lang }) {
 
           {owing.length > 0 && (
             <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-              <h2 className="px-4 py-3 text-sm font-semibold text-[#1A2F4A] border-b border-gray-100">{t('rAging')}</h2>
+              <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('rAging')}</h2>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 text-gray-500 text-xs">
@@ -763,7 +763,7 @@ export function InsuranceReport({ lang }: { lang: Lang }) {
                       );
                     })}
                   </tbody>
-                  <tfoot className="bg-gray-50 font-semibold text-[#1A2F4A]">
+                  <tfoot className="bg-gray-50 font-semibold text-navy">
                     <tr>
                       <td className="px-2.5 py-2">{t('rTotal')}</td>
                       {AGING.map((a) => (

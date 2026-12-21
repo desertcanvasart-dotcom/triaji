@@ -59,7 +59,7 @@ export default function DoctorFeatureGrid({ lang }: { lang: Lang }) {
         <div className="text-center mt-10">
           <Link
             href={`/${lang}/doctor/register`}
-            className="inline-block bg-teal-500 hover:bg-teal-600 text-white font-bold px-8 py-3.5 rounded-xl transition-colors"
+            className="inline-block bg-teal-600 hover:bg-teal-700 text-white font-bold px-8 py-3.5 rounded-xl transition-colors"
           >
             {T.cta[lang]}
           </Link>
