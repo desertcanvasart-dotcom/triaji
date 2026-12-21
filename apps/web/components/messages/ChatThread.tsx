@@ -21,6 +21,8 @@ interface ThreadMeta {
   status: 'open' | 'closed';
   /** When the other side last read the conversation. */
   other_read_at: string | null;
+  /** Why the patient can't write, when it isn't the doctor closing this one. */
+  closed_note?: string | null;
 }
 
 const POLL_MS = 5_000;
@@ -227,7 +229,7 @@ export default function ChatThread({
 
       {meta.status === 'closed' && (
         <p className="border-t border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
-          {side === 'doctor' ? t('closedDoctor') : t('closedPatient')}
+          {side === 'doctor' ? t('closedDoctor') : meta.closed_note || t('closedPatient')}
         </p>
       )}
 

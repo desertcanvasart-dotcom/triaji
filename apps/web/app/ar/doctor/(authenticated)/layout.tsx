@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { playChime } from '@/lib/ui/notify-sound';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { DoctorViewProvider, ASSISTANT_PREVIEW_KEY } from '@/components/doctor/DoctorViewContext';
@@ -115,6 +116,7 @@ export default function DoctorAuthenticatedLayout({
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const lastUnread = useRef<number | null>(null);
 
   // Unread patient messages, for the badge on the Messages item.
   useEffect(() => {
@@ -123,7 +125,13 @@ export default function DoctorAuthenticatedLayout({
       if (document.visibilityState !== 'visible') return;
       try {
         const res = await fetch('/api/doctor/messages?summary=1', { cache: 'no-store' });
-        if (res.ok && !stopped) setUnreadMessages(((await res.json()) as { unread?: number }).unread ?? 0);
+        if (res.ok && !stopped) {
+          const unread = ((await res.json()) as { unread?: number }).unread ?? 0;
+          // Chime when more messages are waiting than at the last check.
+          if (lastUnread.current !== null && unread > lastUnread.current) playChime();
+          lastUnread.current = unread;
+          setUnreadMessages(unread);
+        }
       } catch {
         /* the badge just stays as it was */
       }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Lang } from '@triaji/shared/i18n';
 import ChatThread, { type ChatMessage } from '@/components/messages/ChatThread';
+import ChatSettingsCard from '@/components/doctor/ChatSettingsCard';
 import { avatarClass, initials } from '@/lib/ui/avatar';
 
 /**
@@ -156,6 +157,7 @@ export default function DoctorMessages({ lang }: { lang: Lang }) {
         </button>
       </div>
 
+      {available && <ChatSettingsCard lang={lang} />}
       {!available && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t('notReady')}</p>}
       {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
 
