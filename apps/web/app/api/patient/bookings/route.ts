@@ -9,6 +9,7 @@ import { redis } from '@/lib/cache/redis';
 
 interface BookingRow {
   id: string;
+  doctor_id: string | null;
   appointment_datetime: string;
   duration_minutes: number | null;
   status: string;
@@ -43,7 +44,7 @@ export async function GET() {
   const { data, error } = await supabase
     .from('bookings')
     .select(`
-      id, appointment_datetime, duration_minutes, status, appointment_type,
+      id, doctor_id, appointment_datetime, duration_minutes, status, appointment_type,
       cancelled_by, cancellation_reason,
       doctors ( name_ar, title_ar, clinic_address_ar, specialties:specialty_id ( name_ar, name_en ) ),
       tenants ( name_ar, name_en, phone )
@@ -78,6 +79,7 @@ export async function GET() {
     const inFuture = new Date(r.appointment_datetime).getTime() > now.getTime();
     return {
       id: r.id,
+      doctor_id: r.doctor_id ?? null,
       appointment_datetime: r.appointment_datetime,
       duration_minutes: r.duration_minutes ?? 30,
       status: r.status,

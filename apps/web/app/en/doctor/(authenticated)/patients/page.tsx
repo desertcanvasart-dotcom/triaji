@@ -103,11 +103,6 @@ export default function GPPatientPanelPage() {
         }
         const result = await res.json();
 
-        // Guard: no GP relationships -> redirect to dashboard
-        if (!result.patients || result.patients.length === 0) {
-          router.replace('/en/doctor/dashboard');
-          return;
-        }
 
         setData(result);
       } catch {
@@ -210,9 +205,24 @@ export default function GPPatientPanelPage() {
       {/* Patient cards */}
       {filteredPatients.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <p className="text-gray-400 text-lg">
-            {filter === 'attention' ? 'No patients need urgent attention' : 'No patients'}
-          </p>
+          {filter === 'attention' ? (
+            <p className="text-gray-400 text-lg">No patients need urgent attention</p>
+          ) : (
+            <div className="mx-auto max-w-md space-y-3">
+              <p className="text-4xl">👥</p>
+              <p className="text-lg font-bold text-[#1A2F4A]">You are not following any patients yet</p>
+              <p className="text-sm text-gray-500">
+                Patients who choose you as their family doctor, once you accept, appear here with their readings,
+                protocols and overdue follow-ups. For everyone you have seen, open Patient summaries.
+              </p>
+              <Link
+                href="/en/doctor/patient-summaries"
+                className="inline-block rounded-xl bg-gradient-to-br from-teal-600 to-emerald-500 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:brightness-105"
+              >
+                📋 Patient summaries
+              </Link>
+            </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
