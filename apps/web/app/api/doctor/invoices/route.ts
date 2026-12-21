@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { stampCollector } from '@/lib/doctor/payments';
 
 export const dynamic = 'force-dynamic';
 
@@ -219,6 +220,9 @@ export async function POST(request: NextRequest) {
       console.error('[doctor/invoices] create failed:', error.message);
       return NextResponse.json({ error: T.failed[locale] }, { status: 500 });
     }
+
+    const createdId = (invoice as { id?: string } | null)?.id;
+    if (paid && createdId) await stampCollector(supabase, createdId, account.actor.name);
 
     return NextResponse.json({ success: true, invoice }, { status: 201 });
   } catch (err) {

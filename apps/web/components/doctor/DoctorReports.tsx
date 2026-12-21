@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import ReportDetails from './ReportDetails';
 import Link from 'next/link';
 import type { Lang } from '@triaji/shared/i18n';
 import { expenseCategoryLabel } from '@/lib/doctor/expenses';
@@ -432,6 +433,8 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
           )}
         </div>
       )}
+
+      <ReportDetails lang={lang} from={range.from} to={range.to} />
     </div>
   );
 }
