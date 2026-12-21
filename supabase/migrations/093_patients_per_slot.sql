@@ -158,5 +158,6 @@ END;
 $$ LANGUAGE plpgsql;
 
 REVOKE ALL ON FUNCTION book_slot_clinic(UUID, UUID, UUID, UUID, TEXT, TEXT, UUID, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION book_slot_clinic(UUID, UUID, UUID, UUID, TEXT, TEXT, UUID, TEXT) TO service_role;
 
 NOTIFY pgrst, 'reload schema';
