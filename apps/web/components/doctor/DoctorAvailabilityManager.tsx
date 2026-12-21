@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Lang } from '@triaji/shared/i18n';
 import Link from 'next/link';
 import { buildSlotDatetime, formatSlotClock } from '@/lib/slots';
+import { buildDayTimes, isValidLength, MIN_LENGTH_MIN, MAX_LENGTH_MIN } from '@/lib/schedule';
 
 interface TimeOffBlock {
   id: string;
@@ -47,7 +48,37 @@ const T = {
   hidden:      { ar: 'مخفي (إجازة)', en: 'Hidden (day off)' },
   offHint:     { ar: 'المواعيد دي مش ظاهرة للمرضى. شيل الإجازة من التقويم.', en: 'These slots are hidden from patients. Remove the day off from the calendar.' },
   calendar:    { ar: 'التقويم', en: 'Calendar' },
+  from:        { ar: 'من', en: 'From' },
+  to:          { ar: 'إلى', en: 'To' },
+  length:      { ar: 'مدة الموعد', en: 'Appointment length' },
+  minutes:     { ar: 'دقيقة', en: 'min' },
+  addBreak:    { ar: '+ استراحة', en: '+ Break' },
+  breakLabel:  { ar: 'استراحة', en: 'Break' },
+  removeBreak: { ar: 'شيل الاستراحة', en: 'Remove break' },
+  untickHint:  { ar: 'دوس على أي ميعاد عشان تشيله.', en: 'Tap a time to leave it out.' },
+  noTimes:     { ar: 'مفيش مواعيد بين الوقتين دول. خلّي «إلى» بعد «من».', en: 'No times fit. Make “To” later than “From”.' },
+  badLength:   { ar: `مدة الموعد بين ${MIN_LENGTH_MIN} و${MAX_LENGTH_MIN} دقيقة`, en: `Length must be ${MIN_LENGTH_MIN}–${MAX_LENGTH_MIN} minutes` },
 };
+
+const LENGTH_CHOICES = [10, 15, 20, 30, 45, 60];
+
+/** Arabic counted noun: يوم، يومين، 3–10 أيام، 11+ يوم. */
+function countAr(n: number, one: string, two: string, few: string): string {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return `${n} ${few}`;
+  return `${n} ${one}`;
+}
+
+/** "≈ 2 an hour · 14 a day · 84 a week (6 days) · 336 slots over 4 weeks" */
+function capacityText(lang: Lang, lengthMin: number, perDay: number, days: number, weeks: number): string {
+  const perHour = Math.round((60 / lengthMin) * 10) / 10;
+  const perWeek = perDay * days;
+  const total = perWeek * weeks;
+  return lang === 'ar'
+    ? `≈ ${perHour} في الساعة · ${perDay} في اليوم · ${perWeek} في الأسبوع (${countAr(days, 'يوم', 'يومين', 'أيام')}) · ${total} ميعاد على ${countAr(weeks, 'أسبوع', 'أسبوعين', 'أسابيع')}`
+    : `≈ ${perHour} an hour · ${perDay} a day · ${perWeek} a week (${days} days) · ${total} slots over ${weeks} weeks`;
+}
 
 const DAYS: Array<{ v: number; ar: string; en: string }> = [
   { v: 0, ar: 'الأحد', en: 'Sun' },
@@ -58,7 +89,6 @@ const DAYS: Array<{ v: number; ar: string; en: string }> = [
   { v: 5, ar: 'الجمعة', en: 'Fri' },
   { v: 6, ar: 'السبت', en: 'Sat' },
 ];
-const TIME_CHOICES = ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
 const QUICK = [
   { label: { ar: 'صباحاً', en: 'Morning' }, times: ['09:00', '10:00', '11:00'] },
   { label: { ar: 'ظهراً', en: 'Afternoon' }, times: ['14:00', '15:00', '16:00'] },
@@ -78,9 +108,33 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
 
   const [showBulk, setShowBulk] = useState(false);
   const [bulkDays, setBulkDays] = useState<number[]>([]);
-  const [bulkTimes, setBulkTimes] = useState<string[]>([]);
+  const [bulkFrom, setBulkFrom] = useState('17:00');
+  const [bulkTo, setBulkTo] = useState('21:00');
+  const [bulkLength, setBulkLength] = useState(30);
+  const [bulkBreak, setBulkBreak] = useState<{ from: string; to: string } | null>(null);
+  /** Times the doctor unticked from the generated list. */
+  const [bulkLeftOut, setBulkLeftOut] = useState<string[]>([]);
   const [bulkWeeks, setBulkWeeks] = useState(4);
   const [bulkAdding, setBulkAdding] = useState(false);
+
+  // Start the length at the doctor's default visit type, when there is one.
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/doctor/visit-types')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { visit_types?: Array<{ duration_minutes: number; is_default: boolean }> } | null) => {
+        const types = d?.visit_types ?? [];
+        const pick = types.find((v) => v.is_default) ?? types[0];
+        if (alive && pick && isValidLength(pick.duration_minutes)) setBulkLength(pick.duration_minutes);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const generatedTimes = buildDayTimes(bulkFrom, bulkTo, bulkLength, bulkBreak?.from, bulkBreak?.to);
+  const bulkTimes = generatedTimes.filter((t) => !bulkLeftOut.includes(t));
 
   function flash(text: string, ok: boolean) {
     setToast({ text, ok });
@@ -179,6 +233,10 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
   }
 
   async function handleBulk() {
+    if (!isValidLength(bulkLength)) {
+      flash(T.badLength[lang], false);
+      return;
+    }
     if (bulkDays.length === 0 || bulkTimes.length === 0) {
       flash(lang === 'ar' ? 'اختار الأيام والمواعيد' : 'Pick days and times', false);
       return;
@@ -187,7 +245,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
     const res = await fetch('/api/doctor/availability/bulk', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ days_of_week: bulkDays, times: bulkTimes, weeks: bulkWeeks }),
+      body: JSON.stringify({ days_of_week: bulkDays, times: bulkTimes, weeks: bulkWeeks, duration_minutes: bulkLength }),
     });
     const data = await res.json().catch(() => ({}));
     flash(res.ok ? (data.message ?? T.slotAdded[lang]) : (data.error ?? T.failed[lang]), res.ok);
@@ -244,19 +302,75 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
               ))}
             </div>
           </div>
+          <div className="flex flex-wrap items-end gap-3">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">{T.from[lang]}</label>
+              <input type="time" value={bulkFrom} onChange={(e) => { setBulkFrom(e.target.value); setBulkLeftOut([]); }} className="input-field w-32" dir="ltr" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">{T.to[lang]}</label>
+              <input type="time" value={bulkTo} onChange={(e) => { setBulkTo(e.target.value); setBulkLeftOut([]); }} className="input-field w-32" dir="ltr" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">{T.length[lang]}</label>
+              <div className="flex items-center gap-2">
+                <select
+                  value={LENGTH_CHOICES.includes(bulkLength) ? bulkLength : ''}
+                  onChange={(e) => { if (e.target.value) { setBulkLength(Number(e.target.value)); setBulkLeftOut([]); } }}
+                  className="input-field w-28"
+                >
+                  {!LENGTH_CHOICES.includes(bulkLength) && <option value="">{bulkLength}</option>}
+                  {LENGTH_CHOICES.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+                <span className="text-sm text-gray-500">{T.minutes[lang]}</span>
+              </div>
+            </div>
+            {!bulkBreak && (
+              <button type="button" onClick={() => { setBulkBreak({ from: '19:00', to: '19:30' }); setBulkLeftOut([]); }} className="btn-secondary text-sm">
+                {T.addBreak[lang]}
+              </button>
+            )}
+          </div>
+          {bulkBreak && (
+            <div className="flex flex-wrap items-end gap-3 rounded-xl bg-gray-50 p-3">
+              <span className="text-sm font-semibold text-gray-700 self-center">{T.breakLabel[lang]}</span>
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">{T.from[lang]}</label>
+                <input type="time" value={bulkBreak.from} onChange={(e) => { setBulkBreak({ ...bulkBreak, from: e.target.value }); setBulkLeftOut([]); }} className="input-field w-32" dir="ltr" />
+              </div>
+              <div>
+                <label className="block text-xs text-gray-600 mb-1">{T.to[lang]}</label>
+                <input type="time" value={bulkBreak.to} onChange={(e) => { setBulkBreak({ ...bulkBreak, to: e.target.value }); setBulkLeftOut([]); }} className="input-field w-32" dir="ltr" />
+              </div>
+              <button type="button" onClick={() => { setBulkBreak(null); setBulkLeftOut([]); }} className="text-sm text-rose-600 hover:underline self-center">
+                {T.removeBreak[lang]}
+              </button>
+            </div>
+          )}
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">{T.times[lang]}</label>
-            <div className="flex flex-wrap gap-2">
-              {TIME_CHOICES.map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setBulkTimes((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]))}
-                  className={chip(bulkTimes.includes(t))}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
+            {generatedTimes.length === 0 ? (
+              <p className="text-sm text-amber-700">{T.noTimes[lang]}</p>
+            ) : (
+              <>
+                <div className="flex flex-wrap gap-2">
+                  {generatedTimes.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      dir="ltr"
+                      onClick={() => setBulkLeftOut((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]))}
+                      className={chip(!bulkLeftOut.includes(t))}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-xs text-gray-500">{T.untickHint[lang]}</p>
+              </>
+            )}
           </div>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">{T.weeks[lang]}</label>
@@ -266,6 +380,11 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
               <option value={8}>8</option>
             </select>
           </div>
+          {bulkTimes.length > 0 && bulkDays.length > 0 && (
+            <p className="rounded-lg bg-teal-50 px-3 py-2.5 text-sm font-medium text-teal-900">
+              {capacityText(lang, bulkLength, bulkTimes.length, bulkDays.length, bulkWeeks)}
+            </p>
+          )}
           <button onClick={handleBulk} disabled={bulkAdding} className="btn-primary">
             {bulkAdding ? T.applying[lang] : T.apply[lang]}
           </button>

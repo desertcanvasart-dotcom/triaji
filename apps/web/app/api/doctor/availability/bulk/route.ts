@@ -10,6 +10,7 @@ import {
   CONFLICT_WINDOW_MS,
 } from '@/lib/slots';
 import { fetchTimeOff, isSlotBlocked } from '@/lib/time-off';
+import { isValidLength, MIN_LENGTH_MIN, MAX_LENGTH_MIN } from '@/lib/schedule';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,14 @@ export async function POST(request: NextRequest) {
   const daysOfWeek: number[] = Array.isArray(body['days_of_week']) ? body['days_of_week'] : [];
   const times: string[] = Array.isArray(body['times']) ? body['times'] : [];
   const weeks: number = body['weeks'] ?? 4;
+  // Each slot's length; older clients send none and keep the 30-minute default.
+  const durationMin: number = body['duration_minutes'] ?? DEFAULT_SLOT_DURATION_MIN;
+  if (!isValidLength(durationMin)) {
+    return NextResponse.json(
+      { error: `مدة الموعد لازم تكون بين ${MIN_LENGTH_MIN} و${MAX_LENGTH_MIN} دقيقة` },
+      { status: 400 }
+    );
+  }
 
   if (daysOfWeek.length === 0 || times.length === 0) {
     return NextResponse.json({ error: 'اختار الأيام والمواعيد' }, { status: 400 });
@@ -53,7 +62,7 @@ export async function POST(request: NextRequest) {
       const iso = buildSlotDatetime(dateStr, time);
       if (!iso) continue;
       if (new Date(iso).getTime() <= nowMs) continue;
-      candidates.set(iso, DEFAULT_SLOT_DURATION_MIN);
+      candidates.set(iso, durationMin);
     }
   }
 
@@ -77,7 +86,7 @@ export async function POST(request: NextRequest) {
     supabase,
     account.doctor_id,
     new Date(minStart).toISOString(),
-    new Date(maxStart + DEFAULT_SLOT_DURATION_MIN * 60_000).toISOString()
+    new Date(maxStart + durationMin * 60_000).toISOString()
   );
   let blockedCount = 0;
 
