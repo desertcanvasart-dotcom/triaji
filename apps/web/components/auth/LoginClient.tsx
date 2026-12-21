@@ -77,7 +77,7 @@ export default function LoginClient({ lang }: LoginClientProps) {
 
   return (
     <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
-      <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+      <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-md mx-auto flex items-center justify-between">
           <h1 className="text-xl font-bold">{s.common.appName[lang]}</h1>
           <span className="text-sm opacity-80">{s.login.title[lang]}</span>
@@ -86,7 +86,7 @@ export default function LoginClient({ lang }: LoginClientProps) {
 
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-md">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
+          <div className="bg-white rounded-2xl shadow-card p-8">
             <div className="text-center mb-8">
               <h2 className="text-2xl font-bold text-gray-900 mb-2">{s.login.subtitle[lang]}</h2>
               <p className="text-gray-500">{s.login.description[lang]}</p>

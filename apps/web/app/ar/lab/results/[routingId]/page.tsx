@@ -61,7 +61,7 @@ export default async function PatientResultsPage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-50" dir="rtl">
       {/* Header */}
-      <header className="bg-teal-700 text-white py-6 px-4">
+      <header className="bg-brand-deep text-white py-6 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto">
           <h1 className="text-xl font-bold">نتائج التحاليل</h1>
           {lab && <p className="text-teal-200 text-sm mt-1">{lab.name_ar}</p>}
@@ -84,7 +84,7 @@ export default async function PatientResultsPage({ params }: Props) {
         )}
 
         {/* Lab Info */}
-        <div className="bg-white rounded-xl shadow-sm p-5 space-y-2">
+        <div className="bg-white rounded-2xl shadow-card p-5 space-y-2">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-gray-900">معلومات الطلب</h2>
             {routing.is_urgent && (
@@ -103,7 +103,7 @@ export default async function PatientResultsPage({ params }: Props) {
           <>
             {/* Blood Test Results */}
             {!isRadiology && labValues.length > 0 && (
-              <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+              <div className="bg-white rounded-2xl shadow-card overflow-hidden">
                 <div className="bg-gray-50 px-5 py-3 border-b border-gray-100">
                   <h2 className="font-semibold text-gray-900">نتائج التحاليل</h2>
                 </div>
@@ -133,7 +133,7 @@ export default async function PatientResultsPage({ params }: Props) {
 
             {/* Radiology Report */}
             {isRadiology && (
-              <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+              <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
                 <h2 className="font-semibold text-gray-900">تقرير الأشعة</h2>
                 {resultRecord.summary_ar && (
                   <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">

@@ -243,7 +243,7 @@ export function Modal({ title, error, saving, onSave, onClose, saveLabel, lang, 
   children: React.ReactNode;
 }) {
   return (
-    <div className="no-print fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => !saving && onClose()}>
+    <div className="no-print fixed inset-0 z-50 bg-teal-950/40 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => !saving && onClose()}>
       <div
         className={`bg-white w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'} rounded-t-2xl sm:rounded-2xl p-5 space-y-3 max-h-[90vh] overflow-y-auto`}
         onClick={(e) => e.stopPropagation()}

@@ -41,7 +41,7 @@ export default function InvoiceReceipt({ receipt, lang, backHref }: { receipt: R
         <PrintButton label={t('print')} />
       </div>
 
-      <div className="sheet mx-auto my-6 max-w-xl bg-white p-8 shadow-sm">
+      <div className="sheet mx-auto my-6 max-w-xl bg-white p-8 shadow-card">
         <header className="flex items-start justify-between gap-4 border-b border-gray-200 pb-4">
           <div>
             <h1 className="text-xl font-bold text-navy">

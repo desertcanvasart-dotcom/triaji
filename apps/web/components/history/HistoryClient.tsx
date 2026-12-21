@@ -277,7 +277,7 @@ export default function HistoryClient({ lang }: HistoryClientProps) {
   if (isLoading) {
     return (
       <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
-        <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+        <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{s.history.title[lang]}</h1>
           </div>
@@ -291,7 +291,7 @@ export default function HistoryClient({ lang }: HistoryClientProps) {
 
   return (
     <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
-      <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+      <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <h1 className="text-xl font-bold">{s.history.title[lang]}</h1>
           <a
@@ -327,7 +327,7 @@ export default function HistoryClient({ lang }: HistoryClientProps) {
               return (
                 <div
                   key={summary.id}
-                  className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
+                  className="bg-white rounded-2xl shadow-card overflow-hidden"
                 >
                   <div className="p-4">
                     {/* Date + Badges */}
@@ -499,7 +499,7 @@ export default function HistoryClient({ lang }: HistoryClientProps) {
             );
             if (unlinkedDocs.length === 0) return null;
             return (
-              <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden p-4 space-y-3">
+              <div className="bg-white rounded-2xl shadow-card overflow-hidden p-4 space-y-3">
                 <h3 className="text-base font-bold text-gray-900">
                   {s.history.clinicalDocuments[lang]}
                 </h3>

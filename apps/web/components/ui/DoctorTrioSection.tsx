@@ -242,7 +242,7 @@ export default function DoctorTrioSection({ lang = 'ar' }: { lang?: Lang }) {
     <>
       <DoctorTrioModal open={modalOpen} onClose={() => setModalOpen(false)} lang={lang} />
 
-      <section className="py-20 px-4 bg-navy" dir={isRtl ? 'rtl' : 'ltr'}>
+      <section className="relative overflow-hidden py-20 px-4 bg-brand-deep" dir={isRtl ? 'rtl' : 'ltr'}>
         <div className="max-w-6xl mx-auto">
 
           {/* ─── Section Header ─── */}

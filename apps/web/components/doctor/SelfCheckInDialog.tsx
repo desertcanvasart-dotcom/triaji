@@ -84,7 +84,7 @@ export default function SelfCheckInDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-teal-950/50 p-4" role="dialog" aria-modal="true">
       <style>{`
         @media print {
           @page { size: A4 portrait; margin: 15mm; }

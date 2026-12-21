@@ -51,7 +51,7 @@ export default async function ClinicPage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-50" dir="rtl">
       {/* Clinic Header */}
-      <header className="bg-teal-700 text-white py-8 px-4">
+      <header className="bg-brand-deep text-white py-8 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto text-center">
           {tenant.logo_url && (
             <img
@@ -69,7 +69,7 @@ export default async function ClinicPage({ params }: Props) {
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {/* Clinic Info */}
-        <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+        <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
           <h2 className="text-lg font-semibold text-gray-900">معلومات العيادة</h2>
 
           {config?.opening_time && config?.closing_time && (
@@ -127,7 +127,7 @@ export default async function ClinicPage({ params }: Props) {
         <div className="space-y-4">
           <h2 className="text-lg font-semibold text-gray-900">الأطباء</h2>
           {(doctors ?? []).map((doctor) => (
-            <div key={doctor.id} className="bg-white rounded-xl shadow-sm p-5">
+            <div key={doctor.id} className="bg-white rounded-2xl shadow-card p-5">
               <div className="flex items-center gap-4">
                 {doctor.photo_url ? (
                   <img

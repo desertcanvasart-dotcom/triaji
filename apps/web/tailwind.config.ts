@@ -92,7 +92,9 @@ const config: Config = {
         'glow-coral': '0 10px 30px -10px rgb(244 93 67 / 0.45)',
       },
       backgroundImage: {
-        'brand-gradient': 'linear-gradient(135deg, #0D7A7A 0%, #17998F 55%, #3BB7A9 100%)',
+        // Ends at #128C86 so small white text on it keeps ~4.3:1; liveliness comes
+        // from the decorative glows layered on top, not a pale end stop.
+        'brand-gradient': 'linear-gradient(135deg, #0D7A7A 0%, #0F8580 55%, #128C86 100%)',
         'brand-deep': 'linear-gradient(135deg, #105053 0%, #0D7A7A 60%, #17998F 100%)',
         'coral-gradient': 'linear-gradient(135deg, #F45D43 0%, #FF7B62 100%)',
       },

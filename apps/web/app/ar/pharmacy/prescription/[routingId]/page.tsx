@@ -125,7 +125,7 @@ export default async function PrescriptionStatusPage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-50" dir="rtl">
       {/* Header */}
-      <header className="bg-emerald-700 text-white py-6 px-4">
+      <header className="bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 text-white py-6 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto">
           <h1 className="text-xl font-bold">
             روشتتك في {pharmacy?.name_ar ?? 'الصيدلية'}
@@ -138,7 +138,7 @@ export default async function PrescriptionStatusPage({ params }: Props) {
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {/* Timeline */}
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl shadow-card p-5">
           <div className="space-y-0">
             {adjustedSteps.map((step, idx) => (
               <div key={step.key} className="flex items-start gap-4">
@@ -197,7 +197,7 @@ export default async function PrescriptionStatusPage({ params }: Props) {
 
         {/* Pharmacy Details (when ready) */}
         {isReady && pharmacy && (
-          <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+          <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
             <h2 className="text-lg font-semibold text-gray-900">بيانات الصيدلية</h2>
 
             {pharmacy.address_ar && (

@@ -52,7 +52,7 @@ export default async function LabBranchesPageAr({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-50" dir="rtl">
       {/* Header */}
-      <header className="bg-teal-700 text-white py-6 px-4">
+      <header className="bg-brand-deep text-white py-6 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto">
           <Link
             href={`/ar/lab/${labSlug}`}

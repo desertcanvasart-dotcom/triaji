@@ -59,7 +59,7 @@ export default function InsuranceSection({ lang }: InsuranceSectionProps) {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-32" />
+      <div className="bg-white rounded-2xl shadow-card p-5 animate-pulse h-32" />
     );
   }
 
@@ -67,7 +67,7 @@ export default function InsuranceSection({ lang }: InsuranceSectionProps) {
 
   if (!policy) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-5" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="bg-white rounded-2xl shadow-card p-5" dir={isRtl ? 'rtl' : 'ltr'}>
         {!showForm ? (
           <div className="text-center py-6">
             <span className="text-3xl mb-2 block">🛡️</span>
@@ -102,7 +102,7 @@ export default function InsuranceSection({ lang }: InsuranceSectionProps) {
 
   if (policy.status === 'pending_verification' || policy.status === 'unverified') {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-5" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="bg-white rounded-2xl shadow-card p-5" dir={isRtl ? 'rtl' : 'ltr'}>
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-lg bg-yellow-50 flex items-center justify-center text-lg flex-shrink-0">
             ⏳
@@ -130,7 +130,7 @@ export default function InsuranceSection({ lang }: InsuranceSectionProps) {
   if (policy.status === 'expired' || policy.status === 'suspended') {
     const isExpired = policy.status === 'expired';
     return (
-      <div className="bg-white rounded-xl shadow-sm p-5" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="bg-white rounded-2xl shadow-card p-5" dir={isRtl ? 'rtl' : 'ltr'}>
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
           <div className="flex items-start gap-3">
             <span className="text-lg">🚫</span>
@@ -150,7 +150,7 @@ export default function InsuranceSection({ lang }: InsuranceSectionProps) {
   // ─── Active / Verified — Coverage Breakdown ──────────────────────────────
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-5" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="bg-white rounded-2xl shadow-card p-5" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-lg">

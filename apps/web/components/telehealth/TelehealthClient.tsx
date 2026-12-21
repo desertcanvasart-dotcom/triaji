@@ -198,13 +198,13 @@ export default function TelehealthClient({ bookingId, lang }: TelehealthClientPr
   if (state === 'error') {
     return (
       <main className="min-h-screen flex flex-col bg-gray-50">
-        <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+        <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{s.telehealth.header[lang]}</h1>
           </div>
         </header>
         <div className="flex-1 flex items-center justify-center p-6">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 text-center max-w-md">
+          <div className="bg-white rounded-2xl shadow-card p-8 text-center max-w-md">
             <div className="text-5xl mb-4">&#9888;&#65039;</div>
             <p className="text-gray-700 mb-4">{errorMsg}</p>
             <Link href={`/${lang}`} className="text-teal-600 font-medium hover:underline">

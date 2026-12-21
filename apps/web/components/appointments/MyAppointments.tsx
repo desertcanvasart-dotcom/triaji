@@ -210,7 +210,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
     const specialty = lang === 'ar' ? b.specialty_ar : b.specialty_en;
     const clinic = lang === 'ar' ? b.clinic_name_ar : b.clinic_name_en;
     return (
-      <li key={b.id} className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+      <li key={b.id} className="bg-white rounded-2xl p-4 shadow-card">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-bold text-gray-900">{formatDay(b.appointment_datetime)}</p>
@@ -332,7 +332,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
 
   return (
     <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
-      <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+      <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-3 flex-wrap">
           <h1 className="text-xl font-bold">{c.title}</h1>
           <div className="flex gap-2 flex-wrap">

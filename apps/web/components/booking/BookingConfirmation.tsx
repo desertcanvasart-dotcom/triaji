@@ -213,7 +213,7 @@ export default function BookingConfirmation(props: BookingConfirmationProps) {
 
   return (
     <div
-      className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm text-center animate-fade-in-up"
+      className="bg-white rounded-2xl p-6 shadow-card text-center animate-fade-in-up"
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       {/* Success / Payment Pending Icon */}

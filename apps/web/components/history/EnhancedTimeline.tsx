@@ -269,7 +269,7 @@ export default function EnhancedTimeline({ lang }: EnhancedTimelineProps) {
   if (isLoading) {
     return (
       <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
-        <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+        <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold">{s.history.title[lang]}</h1>
           </div>
@@ -286,7 +286,7 @@ export default function EnhancedTimeline({ lang }: EnhancedTimelineProps) {
   return (
     <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
-      <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+      <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <h1 className="text-xl font-bold">{s.history.title[lang]}</h1>
           <div className="flex gap-2 flex-wrap justify-end">

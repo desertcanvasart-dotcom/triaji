@@ -359,7 +359,7 @@ function NewConversation({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-teal-950/50 p-4" role="dialog" aria-modal="true">
       <div className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
         <div className="bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-500 px-5 py-4 text-white">
           <h2 className="text-lg font-bold">{t('whoTitle')}</h2>

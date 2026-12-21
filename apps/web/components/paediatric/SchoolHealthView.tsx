@@ -74,7 +74,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
   if (isLoading) {
     return (
       <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
-        <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+        <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto flex items-center gap-3">
             <span className="text-2xl">🏫</span>
             <h1 className="text-xl font-bold font-cairo">{s('pageTitle')}</h1>
@@ -92,7 +92,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
   if (error) {
     return (
       <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
-        <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+        <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto flex items-center gap-3">
             <span className="text-2xl">🏫</span>
             <h1 className="text-xl font-bold font-cairo">{s('pageTitle')}</h1>
@@ -140,7 +140,7 @@ export default function SchoolHealthView({ childId, lang }: SchoolHealthViewProp
   return (
     <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
-      <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+      <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-2xl">🏫</span>

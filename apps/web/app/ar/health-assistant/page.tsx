@@ -27,7 +27,7 @@ export default function ArabicHealthAssistantPage() {
   return (
     <main className="min-h-screen flex flex-col bg-gray-50" dir="rtl">
       {/* Header */}
-      <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+      <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <a
