@@ -152,19 +152,10 @@ export default function QuickIntakePage() {
   }
 
   return (
-    <div className="p-6 sm:p-8 max-w-2xl mx-auto space-y-6 pb-12">
-      {/* Print styles */}
-      <style>{`
-        @media print {
-          nav, aside, button, textarea, input, .no-print { display: none !important; }
-          .print-only { display: block !important; }
-          body { background: white !important; }
-          section { break-inside: avoid; page-break-inside: avoid; }
-        }
-      `}</style>
+    <div className="space-y-6">
 
       {/* Page header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 via-emerald-600 to-emerald-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+      <div className="relative overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>⚡</span>فرز سريع</h1>
         <p className="text-sm text-white/85 mt-1">
           تقييم سريع لمريض زائر بدون موعد مسبق
@@ -406,6 +397,16 @@ export default function QuickIntakePage() {
           </div>
         </div>
       )}
+
+      {/* Print styles */}
+      <style>{`
+        @media print {
+          nav, aside, button, textarea, input, .no-print { display: none !important; }
+          .print-only { display: block !important; }
+          body { background: white !important; }
+          section { break-inside: avoid; page-break-inside: avoid; }
+        }
+      `}</style>
     </div>
   );
 }

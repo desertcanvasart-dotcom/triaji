@@ -345,7 +345,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
 
   if (loading) {
     return (
-      <div className="p-6 md:p-8 animate-pulse space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="animate-pulse space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
         <div className="h-8 bg-gray-200 rounded w-1/3" />
         <div className="h-28 bg-gray-100 rounded-xl" />
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -360,7 +360,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
 
   if (loadError || !data) {
     return (
-      <div className="p-6 md:p-8" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div dir={isRtl ? 'rtl' : 'ltr'}>
         <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 text-center">
           <p className="text-rose-700">{t('loadFailed')}</p>
           <button
@@ -479,7 +479,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
   }
 
   return (
-    <div className="px-4 pt-16 pb-6 sm:px-6 md:p-8 space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
       {billing && (
         <InvoiceDialog
           row={billing.row}
@@ -495,13 +495,13 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
         />
       )}
       {/* Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised">
+      <div className="relative overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
         <div aria-hidden className="pointer-events-none absolute -top-20 end-[-4rem] h-56 w-56 rounded-full bg-white/10" />
         <div aria-hidden className="pointer-events-none absolute -bottom-24 start-10 h-44 w-44 rounded-full bg-white/10" />
         <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><span aria-hidden>🩺</span>{t('title')}</h1>
-          <p className="text-white/85 mt-1">{formatDay(data.date, lang)}</p>
+          <p className="text-sm text-white/85 mt-1">{formatDay(data.date, lang)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button

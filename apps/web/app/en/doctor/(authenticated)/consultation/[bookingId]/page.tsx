@@ -235,7 +235,7 @@ function getRecordTypeLabel(type: string): string {
 
 function PageSkeleton() {
   return (
-    <div className="p-6 sm:p-8 max-w-4xl mx-auto space-y-6 animate-pulse">
+    <div className="space-y-6 animate-pulse">
       <div className="h-5 bg-gray-200 rounded w-32" />
       <div className="h-8 bg-gray-200 rounded w-64" />
       <div className="h-4 bg-gray-200 rounded w-48" />
@@ -524,7 +524,7 @@ export default function ConsultationPage() {
 
   if (error && !data) {
     return (
-      <div className="p-8 max-w-4xl mx-auto" dir="ltr">
+      <div dir="ltr">
         <div className="bg-rose-50 text-rose-700 rounded-xl p-4 text-center">{error}</div>
         <Link
           href="/en/doctor/dashboard"
@@ -564,7 +564,7 @@ export default function ConsultationPage() {
   }
 
   return (
-    <div className="p-6 sm:p-8 max-w-4xl mx-auto space-y-6 pb-32" dir="ltr">
+    <div className="space-y-6 pb-32" dir="ltr">
       {/* Lightbox */}
       {lightboxSrc && <Lightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />}
 

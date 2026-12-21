@@ -141,7 +141,7 @@ export default function DoctorMessages({ lang }: { lang: Lang }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-700 via-sky-600 to-cyan-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+      <div className="flex flex-wrap items-end justify-between gap-3 relative overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>💬</span>{t('title')}</h1>
           <p className="text-sm text-white/85">{t('subtitle')}</p>

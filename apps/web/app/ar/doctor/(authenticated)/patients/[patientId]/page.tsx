@@ -108,7 +108,7 @@ function getRiskBadge(level: string | null): { label: string; className: string 
 
 function DetailSkeleton() {
   return (
-    <div className="p-6 md:p-8 animate-pulse space-y-6">
+    <div className="animate-pulse space-y-6">
       <div className="h-8 bg-gray-200 rounded w-1/3" />
       <div className="h-32 bg-gray-100 rounded-xl" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -173,7 +173,7 @@ export default function GPPatientDetailPage({
 
   if (error) {
     return (
-      <div className="p-6 md:p-8">
+      <div>
         <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 text-center">
           <p className="text-rose-700">{error}</p>
           <button
@@ -196,22 +196,22 @@ export default function GPPatientDetailPage({
   const unresolvedAlerts = alerts.filter(a => !a.resolvedAt);
 
   return (
-    <div className="p-6 md:p-8 space-y-6">
+    <div className="space-y-6">
       {/* Back button + header */}
-      <div className="flex items-center gap-4">
+      <div className="relative flex flex-wrap items-center gap-4 overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
         <Link
           href="/ar/doctor/patients"
-          className="w-10 h-10 flex items-center justify-center bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+          className="w-10 h-10 flex items-center justify-center bg-white/15 rounded-lg hover:bg-white/25 transition-colors"
         >
-          <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold text-navy">
+          <h1 className="text-2xl font-bold text-white">
             {patient.nameAr ?? maskPhone(patient.phone)}
           </h1>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-white/85 mt-1">
             {base?.age ? `${base.age} سنة` : ''}
             {base?.age && base?.biological_sex ? ' - ' : ''}
             {base?.biological_sex === 'male' ? 'ذكر' : base?.biological_sex === 'female' ? 'أنثى' : ''}

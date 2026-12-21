@@ -125,7 +125,7 @@ function TypeBadge({ type }: { type: DoctorAppointment['appointment_type'] }) {
 
 function DashboardSkeleton() {
   return (
-    <div className="p-6 md:p-8 animate-pulse space-y-6">
+    <div className="animate-pulse space-y-6">
       <div className="h-8 bg-gray-200 rounded w-1/3" />
       <div className="h-4 bg-gray-200 rounded w-1/4" />
       <div className="mt-6 bg-white rounded-xl p-6 space-y-4">
@@ -238,7 +238,7 @@ export default function DoctorDashboardPage() {
 
   if (error) {
     return (
-      <div className="p-6 md:p-8" dir="ltr">
+      <div dir="ltr">
         <div className="bg-rose-50 border border-rose-200 rounded-xl p-6 text-center">
           <p className="text-rose-700">{error}</p>
           <button
@@ -263,13 +263,13 @@ export default function DoctorDashboardPage() {
   );
 
   return (
-    <div className="p-6 md:p-8 space-y-6" dir="ltr">
+    <div className="space-y-6" dir="ltr">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-sky-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+      <div className="relative overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
         <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>📅</span>
           Welcome, Dr. {data?.doctor_name_ar}
         </h1>
-        <p className="text-white/85 mt-1">{formatEnglishDate(new Date())}</p>
+        <p className="text-sm text-white/85 mt-1">{formatEnglishDate(new Date())}</p>
       </div>
 
       {/* Stat tiles */}

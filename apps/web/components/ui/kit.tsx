@@ -13,19 +13,17 @@ const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(
 
 // ─── Area colours ─────────────────────────────────────────────────────────────
 
-/** Each area of the app keeps one colour: icon tiles, header bands, chart series. */
+/** Areas of the app. They all share the brand colour (kept as a type so call sites stay stable). */
 export type Area = 'day' | 'messages' | 'appointments' | 'patients' | 'money' | 'insurance' | 'reports' | 'settings';
 
-export const AREA: Record<Area, { tile: string; band: string; text: string }> = {
-  day: { tile: 'bg-teal-100 text-teal-800', band: 'bg-brand-gradient', text: 'text-teal-700' },
-  messages: { tile: 'bg-sky-100 text-sky-800', band: 'bg-gradient-to-br from-sky-700 via-sky-600 to-cyan-500', text: 'text-sky-700' },
-  appointments: { tile: 'bg-indigo-100 text-indigo-800', band: 'bg-gradient-to-br from-indigo-700 via-indigo-600 to-sky-500', text: 'text-indigo-700' },
-  patients: { tile: 'bg-emerald-100 text-emerald-800', band: 'bg-gradient-to-br from-teal-700 via-emerald-600 to-emerald-500', text: 'text-emerald-700' },
-  money: { tile: 'bg-coral-100 text-coral-800', band: 'bg-gradient-to-br from-coral-700 via-coral-600 to-coral-400', text: 'text-coral-700' },
-  insurance: { tile: 'bg-violet-100 text-violet-800', band: 'bg-gradient-to-br from-violet-700 via-violet-600 to-fuchsia-500', text: 'text-violet-700' },
-  reports: { tile: 'bg-amber-100 text-amber-800', band: 'bg-gradient-to-br from-amber-700 via-amber-600 to-amber-500', text: 'text-amber-700' },
-  settings: { tile: 'bg-gray-100 text-gray-700', band: 'bg-gradient-to-br from-gray-700 via-gray-600 to-gray-500', text: 'text-gray-700' },
-};
+export const AREA: Record<Area, { tile: string; band: string; text: string }> = Object.fromEntries(
+  (['day', 'messages', 'appointments', 'patients', 'money', 'insurance', 'reports', 'settings'] as const).map((a) => [
+    a,
+    // One brand colour everywhere: a different colour per area made pages look
+    // unrelated. Status colours (rose, amber, emerald) still carry meaning.
+    { tile: 'bg-teal-50 text-teal-700', band: 'bg-brand-gradient', text: 'text-teal-700' },
+  ])
+) as Record<Area, { tile: string; band: string; text: string }>;
 
 // ─── Buttons ──────────────────────────────────────────────────────────────────
 

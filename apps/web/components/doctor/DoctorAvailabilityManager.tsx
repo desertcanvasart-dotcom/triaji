@@ -211,14 +211,14 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
     }`;
 
   return (
-    <div className="p-6 md:p-8" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div dir={isRtl ? 'rtl' : 'ltr'}>
       {toast && (
         <div className={`mb-4 rounded-lg px-4 py-2 text-sm ${toast.ok ? 'bg-green-50 text-green-700' : 'bg-rose-50 text-rose-700'}`}>
           {toast.text}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-sky-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6 relative overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>🗓️</span>{T.title[lang]}</h1>
           <p className="text-sm text-white/85 mt-1">{T.subtitle[lang]}</p>

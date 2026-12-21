@@ -406,7 +406,11 @@ export default function DoctorAuthenticatedLayout({
           </div>
         )}
         <DoctorViewProvider value={{ role: viewAsAssistant ? 'assistant' : 'doctor', preview: previewAssistant && !isAssistant }}>
-          {children}
+          {/* One frame for every portal page: same width, same padding. Pages
+              bring only their content and a PageHeader-style band. */}
+          <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-16 sm:px-6 md:px-8 md:pt-8">
+            {children}
+          </div>
         </DoctorViewProvider>
       </main>
     </div>

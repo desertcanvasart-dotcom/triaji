@@ -231,8 +231,8 @@ export default function DoctorCalendar({ lang }: { lang: Lang }) {
   const selectedDay = days.find((d) => d.date === selected) ?? null;
 
   return (
-    <div className="px-4 pt-16 pb-6 sm:px-6 md:p-8 space-y-5" dir={isRtl ? 'rtl' : 'ltr'}>
-      <div className="flex flex-wrap items-start justify-between gap-3 relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-indigo-600 to-sky-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+    <div className="space-y-6" dir={isRtl ? 'rtl' : 'ltr'}>
+      <div className="flex flex-wrap items-start justify-between gap-3 relative overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>📆</span>{t('title')}</h1>
           <p className="text-white/85 mt-1 text-sm">{t('subtitle')}</p>
