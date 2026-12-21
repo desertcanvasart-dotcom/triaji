@@ -9,6 +9,7 @@ import {
   PATIENT_SEND_LIMIT,
   isUuid,
   parseBody,
+  patientMayWrite,
   postMessage,
   type Locale,
   type MessageRow,
@@ -56,9 +57,12 @@ export async function GET(request: NextRequest, { params }: Ctx) {
     .order('created_at', { ascending: false })
     .limit(PAGE);
   if (after && !Number.isNaN(Date.parse(after))) query = query.gt('created_at', after);
-  const [{ data, error }, { data: doctor }] = await Promise.all([
+  const [{ data, error }, { data: doctor }, may] = await Promise.all([
     query,
     supabase.from('doctors').select('name_ar, name_en, title_ar').eq('id', thread.doctor_id).maybeSingle(),
+    thread.status === 'open'
+      ? patientMayWrite(supabase, thread.doctor_id, patient.phone, patient.patientId)
+      : Promise.resolve('ok' as const),
   ]);
   if (error) return NextResponse.json({ error: MSG_T.failed[locale] }, { status: 500 });
 
@@ -78,7 +82,10 @@ export async function GET(request: NextRequest, { params }: Ctx) {
         name_en: (doctor?.name_en as string | null) ?? null,
         title_ar: (doctor?.title_ar as string | null) ?? null,
       },
-      status: thread.status,
+      // Chat turned off, or the window after the last visit ended, reads
+      // like a closed conversation for the patient, with its own note.
+      status: may === 'ok' ? thread.status : 'closed',
+      closed_note: may === 'off' ? MSG_T.chatOff[locale] : may === 'expired' ? MSG_T.chatExpired[locale] : null,
       doctor_read_at: thread.doctor_read_at,
     },
     // Assistants write on the doctor's behalf; the patient sees the practice.
@@ -102,6 +109,11 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     if (!patient) return NextResponse.json({ error: MSG_T.unauthorized[locale] }, { status: 401 });
     if (!thread) return NextResponse.json({ error: MSG_T.notFound[locale] }, { status: 404 });
     if (thread.status === 'closed') return NextResponse.json({ error: MSG_T.closed[locale] }, { status: 409 });
+
+    const may = await patientMayWrite(createServerClient(), thread.doctor_id, patient.phone, patient.patientId);
+    if (may !== 'ok') {
+      return NextResponse.json({ error: (may === 'off' ? MSG_T.chatOff : MSG_T.chatExpired)[locale] }, { status: 403 });
+    }
 
     const text = parseBody(body.body);
     if (!text) return NextResponse.json({ error: MSG_T.body[locale] }, { status: 400 });

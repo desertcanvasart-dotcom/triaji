@@ -52,10 +52,13 @@ const NUM_LOCALE: Record<Lang, string> = { ar: 'ar-EG', en: 'en-GB' };
 
 function normalizePatient(payload: unknown) {
   const p = payload as {
-    thread: { status: 'open' | 'closed'; doctor_read_at: string | null };
+    thread: { status: 'open' | 'closed'; doctor_read_at: string | null; closed_note?: string | null };
     messages: (ChatMessage & { mine: boolean })[];
   };
-  return { meta: { status: p.thread.status, other_read_at: p.thread.doctor_read_at }, messages: p.messages };
+  return {
+    meta: { status: p.thread.status, other_read_at: p.thread.doctor_read_at, closed_note: p.thread.closed_note ?? null },
+    messages: p.messages,
+  };
 }
 
 export default function PatientMessages({ lang }: { lang: Lang }) {

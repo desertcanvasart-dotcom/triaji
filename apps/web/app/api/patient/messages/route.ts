@@ -10,6 +10,7 @@ import {
   messagesTableMissing,
   parseBody,
   patientDoctors,
+  patientMayWrite,
   postMessage,
   type Locale,
   type ThreadRow,
@@ -109,12 +110,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: MSG_T.notReady[locale] }, { status: 503 });
     }
 
+    // The doctor's chat settings (on/off, days after the last visit) apply to
+    // new and existing conversations alike.
+    const may = await patientMayWrite(supabase, doctorId, patient.phone, patient.patientId);
+    if (may === 'off') return NextResponse.json({ error: MSG_T.chatOff[locale] }, { status: 403 });
+    if (may === 'expired') {
+      const error = existing?.id ? MSG_T.chatExpired[locale] : MSG_T.notEligible[locale];
+      return NextResponse.json({ error }, { status: 403 });
+    }
+
     let threadId = existing?.id as string | undefined;
     if (!threadId) {
-      const eligible = await patientDoctors(supabase, patient.phone, patient.patientId);
-      if (!eligible.some((d) => d.doctor_id === doctorId)) {
-        return NextResponse.json({ error: MSG_T.notEligible[locale] }, { status: 403 });
-      }
       const { data: me } = await supabase.from('patients').select('name_ar').eq('id', patient.patientId).maybeSingle();
       const { data: created, error } = await supabase
         .from('doctor_patient_threads')

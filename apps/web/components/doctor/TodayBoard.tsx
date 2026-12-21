@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { onSoundChange, playChime, setSoundOn, soundOn } from '@/lib/ui/notify-sound';
 import Link from 'next/link';
 import type { Lang } from '@triaji/shared/i18n';
 import { formatSlotClock } from '@/lib/slots';
@@ -152,6 +153,12 @@ const T = {
   announceLate30:{ ar: 'الدكتور هيتأخر حوالي نص ساعة. نعتذر عن الانتظار.', en: 'The doctor is running about 30 minutes late. Sorry for the wait.' },
   announceLate60:{ ar: 'الدكتور هيتأخر حوالي ساعة. نعتذر عن الانتظار.', en: 'The doctor is running about an hour late. Sorry for the wait.' },
   announceStarted:{ ar: 'الدكتور وصل والكشف بدأ. برجاء التواجد في العيادة.', en: 'The doctor has arrived and visits have started. Please be at the clinic.' },
+  announceTurnSoon:{ ar: 'دورك قرّب. برجاء التواجد في العيادة.', en: 'Your turn is coming up. Please be at the clinic.' },
+  announceCancelled:{ ar: 'نعتذر، مواعيد النهارده اتلغت. هنكلمك عشان نحدد ميعاد تاني.', en: 'Sorry, today\'s appointments are cancelled. We will call you to book a new time.' },
+  soundOn:       { ar: 'الصوت شغّال', en: 'Sound on' },
+  soundOff:      { ar: 'الصوت مقفول', en: 'Sound off' },
+  soundOnHint:   { ar: 'صوت تنبيه لما مريض يوصل أو رسالة جديدة توصل. دوس عشان تقفله.', en: 'A chime when a patient arrives or a new message comes in. Click to turn it off.' },
+  soundOffHint:  { ar: 'دوس عشان تشغّل صوت التنبيه على الجهاز ده.', en: 'Click to turn the chime on for this device.' },
   announcePlaceholder: { ar: 'اكتب الرسالة هنا…', en: 'Write the message here…' },
   announceWaiting:{ ar: 'اللي في الانتظار بس', en: 'Only those waiting' },
   announceAll:   { ar: 'وكمان اللي حاجزين ولسه موصلوش', en: 'Also booked patients not here yet' },
@@ -227,6 +234,14 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
   const [walkIn, setWalkIn] = useState({ name: '', phone: '', complaint: '', typeId: '' });
   const [billing, setBilling] = useState<{ row: Row; mode: 'new' | 'pay' } | null>(null);
 
+  // Patients who have arrived, to chime when a new one checks in or is added.
+  const arrivedSeen = useRef<Set<string> | null>(null);
+  const [sound, setSound] = useState(true);
+  useEffect(() => {
+    setSound(soundOn());
+    return onSoundChange(() => setSound(soundOn()));
+  }, []);
+
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/doctor/today?locale=${lang}`, { cache: 'no-store' });
@@ -234,7 +249,11 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
         setLoadError(true);
         return;
       }
-      setData((await res.json()) as TodayData);
+      const next = (await res.json()) as TodayData;
+      const arrived = new Set(next.rows.filter((r) => r.arrived_at).map((r) => r.key));
+      if (arrivedSeen.current && [...arrived].some((id) => !arrivedSeen.current!.has(id))) playChime();
+      arrivedSeen.current = arrived;
+      setData(next);
       setLoadError(false);
     } catch {
       setLoadError(true);
@@ -557,6 +576,18 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
               </button>
               <button
                 type="button"
+                onClick={() => {
+                  setSoundOn(!sound);
+                  if (!sound) playChime(true);
+                }}
+                aria-pressed={sound}
+                title={t(sound ? 'soundOnHint' : 'soundOffHint')}
+                className="px-4 py-2 rounded-xl bg-white/15 ring-1 ring-inset ring-white/25 text-sm font-medium text-white hover:bg-white/25 transition-colors"
+              >
+                {sound ? '🔔' : '🔕'} {t(sound ? 'soundOn' : 'soundOff')}
+              </button>
+              <button
+                type="button"
                 onClick={() => setWalkInOpen((v) => !v)}
                 className="px-4 py-2 rounded-xl bg-white text-sm font-semibold text-teal-700 shadow-sm hover:bg-teal-50 transition-colors"
               >
@@ -583,7 +614,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
             <p className="text-xs text-gray-500 mt-0.5">{t('announceHint')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {(['announceLate15', 'announceLate30', 'announceLate60', 'announceStarted'] as const).map((k) => (
+            {(['announceLate15', 'announceLate30', 'announceLate60', 'announceStarted', 'announceTurnSoon', 'announceCancelled'] as const).map((k) => (
               <button
                 key={k}
                 type="button"

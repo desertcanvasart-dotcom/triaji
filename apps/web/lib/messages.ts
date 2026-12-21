@@ -63,6 +63,14 @@ export const MSG_T = {
     en: 'You can’t start a conversation here. Messaging opens after a booking with this doctor.',
   },
   notPatient: { ar: 'المريض ده مش من مرضاك', en: 'This patient is not one of yours' },
+  chatOff: {
+    ar: 'الدكتور قفل الرسايل دلوقتي. لو محتاج حاجة احجز معاد أو كلّم العيادة.',
+    en: 'The doctor has turned messages off. Book a visit or call the clinic if you need anything.',
+  },
+  chatExpired: {
+    ar: 'فترة المراسلة بعد آخر زيارة خلصت. احجز معاد جديد عشان تقدر تراسل الدكتور تاني.',
+    en: 'The messaging period after your last visit has ended. Book a new visit to message the doctor again.',
+  },
   closed: {
     ar: 'الدكتور قفل المحادثة دي. لو محتاج حاجة احجز معاد أو كلّم العيادة.',
     en: 'The doctor closed this conversation. Book a visit or call the clinic if you need anything.',
@@ -215,15 +223,35 @@ export interface EligibleDoctor {
 
 /** The doctors a signed-in patient (by phone) may start a conversation with. */
 export async function patientDoctors(supabase: SupabaseClient, phone: string, patientId: string): Promise<EligibleDoctor[]> {
-  const { data: rows } = await supabase.from('patients').select('id').eq('phone_number', phone);
-  const ids = [...new Set([patientId, ...(rows ?? []).map((r) => r.id as string)])];
+  const ids = await patientIdsFor(supabase, phone, patientId);
   const [bookingsRes, gpRes] = await Promise.all([
-    supabase.from('bookings').select('doctor_id').in('patient_id', ids).gte('appointment_datetime', sinceIso()).limit(500),
+    supabase
+      .from('bookings')
+      .select('doctor_id, appointment_datetime')
+      .in('patient_id', ids)
+      .gte('appointment_datetime', sinceIso())
+      .limit(500),
     supabase.from('gp_relationships').select('doctor_id').in('patient_id', ids).eq('status', 'active').limit(100),
   ]);
-  const doctorIds = [
-    ...new Set([...(bookingsRes.data ?? []), ...(gpRes.data ?? [])].map((r) => r.doctor_id as string).filter(Boolean)),
-  ];
+  // Latest booking per doctor, then each doctor's own chat settings decide.
+  const lastBooking = new Map<string, string>();
+  for (const b of bookingsRes.data ?? []) {
+    const id = b.doctor_id as string;
+    const at = b.appointment_datetime as string;
+    if (id && at && (!lastBooking.has(id) || at > lastBooking.get(id)!)) lastBooking.set(id, at);
+  }
+  const gpIds = new Set((gpRes.data ?? []).map((r) => r.doctor_id as string).filter(Boolean));
+  const candidates = [...new Set([...lastBooking.keys(), ...gpIds])];
+  if (candidates.length === 0) return [];
+  const settings = await chatSettings(supabase, candidates);
+  const now = Date.now();
+  const doctorIds = candidates.filter((id) => {
+    const s = settings.get(id) ?? DEFAULT_CHAT;
+    if (!s.enabled) return false;
+    if (gpIds.has(id)) return true;
+    const at = lastBooking.get(id);
+    return !!at && Date.parse(at) >= now - s.days * 86_400_000;
+  });
   if (doctorIds.length === 0) return [];
   const { data: doctors } = await supabase.from('doctors').select('id, name_ar, name_en, title_ar').in('id', doctorIds);
   return (doctors ?? []).map((d) => ({
@@ -232,6 +260,79 @@ export async function patientDoctors(supabase: SupabaseClient, phone: string, pa
     name_en: (d.name_en as string | null) ?? null,
     title_ar: (d.title_ar as string | null) ?? null,
   }));
+}
+
+// ─── Doctor chat settings (migration 091) ───────────────────────────────────
+
+export interface ChatSettings {
+  enabled: boolean;
+  /** Days after the patient's last booking during which they may still write. */
+  days: number;
+}
+
+export const DEFAULT_CHAT: ChatSettings = { enabled: true, days: ELIGIBLE_DAYS };
+/** The choices offered on the Messages page. */
+export const CHAT_DAY_CHOICES = [7, 14, 30, 60, 90, 180, 365] as const;
+
+export function cleanChatDays(v: unknown): number | null {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= 1 && n <= 365 ? n : null;
+}
+
+/** Settings per doctor; doctors not found (or before migration 091) get the defaults. */
+export async function chatSettings(supabase: SupabaseClient, doctorIds: string[]): Promise<Map<string, ChatSettings>> {
+  const out = new Map<string, ChatSettings>(doctorIds.map((id) => [id, { ...DEFAULT_CHAT }]));
+  if (doctorIds.length === 0) return out;
+  const { data, error } = await supabase
+    .from('doctors')
+    .select('id, chat_enabled, chat_days_after_visit')
+    .in('id', doctorIds);
+  if (error) return out; // columns not there yet: keep today's behaviour
+  for (const d of data ?? []) {
+    out.set(d.id as string, {
+      enabled: d.chat_enabled !== false,
+      days: cleanChatDays(d.chat_days_after_visit) ?? ELIGIBLE_DAYS,
+    });
+  }
+  return out;
+}
+
+/** The patient's own rows under this phone (account, per clinic, children). */
+async function patientIdsFor(supabase: SupabaseClient, phone: string, patientId: string): Promise<string[]> {
+  const { data: rows } = await supabase.from('patients').select('id').eq('phone_number', phone);
+  return [...new Set([patientId, ...(rows ?? []).map((r) => r.id as string)])];
+}
+
+/**
+ * May this patient write to this doctor now? 'off' when the doctor turned chat
+ * off; 'expired' when their last booking is older than the doctor's window and
+ * the doctor is not their active family doctor.
+ */
+export async function patientMayWrite(
+  supabase: SupabaseClient,
+  doctorId: string,
+  phone: string,
+  patientId: string
+): Promise<'ok' | 'off' | 'expired'> {
+  const settings = (await chatSettings(supabase, [doctorId])).get(doctorId) ?? DEFAULT_CHAT;
+  if (!settings.enabled) return 'off';
+  const ids = await patientIdsFor(supabase, phone, patientId);
+  const since = new Date(Date.now() - settings.days * 86_400_000).toISOString();
+  const [booked, gp] = await Promise.all([
+    supabase
+      .from('bookings')
+      .select('id', { count: 'exact', head: true })
+      .eq('doctor_id', doctorId)
+      .in('patient_id', ids)
+      .gte('appointment_datetime', since),
+    supabase
+      .from('gp_relationships')
+      .select('id', { count: 'exact', head: true })
+      .eq('doctor_id', doctorId)
+      .in('patient_id', ids)
+      .eq('status', 'active'),
+  ]);
+  return booked.count || gp.count ? 'ok' : 'expired';
 }
 
 // ─── Telling the patient ────────────────────────────────────────────────────
