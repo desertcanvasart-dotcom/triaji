@@ -88,13 +88,13 @@ export default function SetPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-lg border border-gray-200 p-8">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.12),transparent_50%)]">
+      <div className="w-full max-w-md bg-white rounded-lg p-8 shadow-card">
         <h1 className="text-xl font-bold text-gray-900 mb-1">Set your password</h1>
         <p className="text-sm text-gray-500 mb-6">DoctorTrio Admin</p>
 
         {linkError ? (
-          <p className="text-sm text-red-600">{linkError}</p>
+          <p className="text-sm text-rose-600">{linkError}</p>
         ) : done ? (
           <p className="text-sm text-teal-700">
             Password set. Redirecting you to the login page…
@@ -121,7 +121,7 @@ export default function SetPasswordPage() {
               autoComplete="new-password"
               required
             />
-            {error && <p className="text-sm text-red-600">{error}</p>}
+            {error && <p className="text-sm text-rose-600">{error}</p>}
             <button type="submit" className="btn-primary w-full" disabled={submitting}>
               {submitting ? 'Saving…' : 'Set password'}
             </button>

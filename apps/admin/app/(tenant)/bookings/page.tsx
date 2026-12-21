@@ -138,7 +138,7 @@ export default function BookingsPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Bookings</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Bookings</h1>
         <button onClick={() => setShowNewBooking(true)} className="btn-primary">
           + New booking
         </button>
@@ -199,7 +199,7 @@ export default function BookingsPage() {
                         <td className="px-6 py-4 text-sm">
                           {b.patient_name ?? maskPhone(b.patient_phone)}
                           {b.patient_id && (noShowCounts[b.patient_id] ?? 0) > 0 && (
-                            <span className="block text-xs text-red-600" title="Times this patient did not show up at this clinic">
+                            <span className="block text-xs text-rose-600" title="Times this patient did not show up at this clinic">
                               ⚠ {noShowCounts[b.patient_id]} no-show{noShowCounts[b.patient_id] === 1 ? '' : 's'}
                             </span>
                           )}
@@ -248,7 +248,7 @@ export default function BookingsPage() {
                                   setCancelNote('');
                                   setActionBooking({ booking: b, action: 'cancelled' });
                                 }}
-                                className="text-red-600 hover:text-red-800 text-xs font-medium"
+                                className="text-rose-600 hover:text-rose-800 text-xs font-medium"
                               >
                                 Cancel
                               </button>

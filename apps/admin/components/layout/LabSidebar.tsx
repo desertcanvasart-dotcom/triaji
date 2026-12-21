@@ -62,7 +62,7 @@ export default function LabSidebar({ role, collapsed, onToggle }: LabSidebarProp
 
   return (
     <aside
-      className={`fixed top-0 left-0 h-screen bg-emerald-700 text-white flex flex-col transition-all duration-300 z-40 ${
+      className={`fixed top-0 left-0 h-screen bg-gradient-to-b from-emerald-900 via-emerald-800 to-emerald-700 text-white shadow-raised flex flex-col transition-all duration-300 z-40 ${
         collapsed ? 'w-16' : 'w-60'
       }`}
     >
@@ -98,7 +98,7 @@ export default function LabSidebar({ role, collapsed, onToggle }: LabSidebarProp
               }`}
               title={collapsed ? item.label : undefined}
             >
-              <span className="text-lg flex-shrink-0">{item.icon}</span>
+              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-white/10 text-base">{item.icon}</span>
               {!collapsed && <span>{item.label}</span>}
             </Link>
           );

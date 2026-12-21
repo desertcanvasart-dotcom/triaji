@@ -60,7 +60,7 @@ export default function ChainPricingPage() {
     return (
       <div className="space-y-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="bg-white rounded-xl shadow-sm animate-pulse h-16" />
+          <div key={i} className="bg-white rounded-2xl animate-pulse h-16 shadow-card" />
         ))}
       </div>
     );
@@ -69,18 +69,18 @@ export default function ChainPricingPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Chain Pricing</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Chain Pricing</h1>
         <button className="bg-violet-600 text-white px-4 py-2.5 rounded-lg hover:bg-violet-700 transition-colors text-sm font-medium">
           + Add Price
         </button>
       </div>
 
       {pricing.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+        <div className="bg-white rounded-2xl p-12 text-center shadow-card">
           <p className="text-gray-500">No pricing configured yet.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl overflow-hidden shadow-card">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">

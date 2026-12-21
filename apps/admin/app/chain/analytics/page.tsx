@@ -71,8 +71,8 @@ export default function ChainAnalyticsPage() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-80" />
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-64" />
+        <div className="bg-white rounded-2xl animate-pulse h-80 shadow-card" />
+        <div className="bg-white rounded-2xl animate-pulse h-64 shadow-card" />
       </div>
     );
   }
@@ -80,7 +80,7 @@ export default function ChainAnalyticsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Analytics - Branch Comparison</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Analytics - Branch Comparison</h1>
         <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
           {(['week', 'month', 'quarter'] as const).map((p) => (
             <button
@@ -100,7 +100,7 @@ export default function ChainAnalyticsPage() {
 
       {/* Revenue + Patients Chart */}
       {chartData.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">
             Revenue &amp; Patient Comparison
           </h2>
@@ -118,7 +118,7 @@ export default function ChainAnalyticsPage() {
 
       {/* Comparison Table */}
       {comparison.length > 0 ? (
-        <div className="bg-white rounded-xl shadow-sm overflow-x-auto">
+        <div className="bg-white rounded-2xl overflow-x-auto shadow-card">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
@@ -140,7 +140,7 @@ export default function ChainAnalyticsPage() {
                     <div className="flex items-center gap-2">
                       <div
                         className={`w-2 h-2 rounded-full ${
-                          row.is_active ? 'bg-green-500' : 'bg-red-500'
+                          row.is_active ? 'bg-green-500' : 'bg-rose-500'
                         }`}
                       />
                       <span className="font-medium text-gray-900">{row.branch_name}</span>
@@ -148,7 +148,7 @@ export default function ChainAnalyticsPage() {
                   </td>
                   <td className="px-4 py-3 text-right text-gray-700">{row.total_bookings}</td>
                   <td className="px-4 py-3 text-right text-green-600">{row.completed}</td>
-                  <td className="px-4 py-3 text-right text-red-600">{row.no_shows}</td>
+                  <td className="px-4 py-3 text-right text-rose-600">{row.no_shows}</td>
                   <td className="px-4 py-3 text-right">
                     <span
                       className={`text-xs font-medium px-2 py-0.5 rounded ${
@@ -156,7 +156,7 @@ export default function ChainAnalyticsPage() {
                           ? 'bg-green-50 text-green-700'
                           : row.completion_rate >= 60
                           ? 'bg-amber-50 text-amber-700'
-                          : 'bg-red-50 text-red-700'
+                          : 'bg-rose-50 text-rose-700'
                       }`}
                     >
                       {row.completion_rate}%
@@ -174,7 +174,7 @@ export default function ChainAnalyticsPage() {
           </table>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+        <div className="bg-white rounded-2xl p-12 text-center shadow-card">
           <p className="text-gray-500">No branches to compare.</p>
         </div>
       )}

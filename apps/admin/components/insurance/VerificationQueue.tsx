@@ -30,7 +30,7 @@ const STATUS_BADGES: Record<PolicyStatus, { label: string; className: string }> 
   pending_verification: { label: 'بانتظار التحقق', className: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
   unverified: { label: 'غير متحقق', className: 'bg-gray-100 text-gray-600 border-gray-200' },
   active: { label: 'فعالة', className: 'bg-green-100 text-green-700 border-green-200' },
-  expired: { label: 'منتهية', className: 'bg-red-100 text-red-700 border-red-200' },
+  expired: { label: 'منتهية', className: 'bg-rose-100 text-rose-700 border-rose-200' },
   suspended: { label: 'موقوفة', className: 'bg-orange-100 text-orange-700 border-orange-200' },
 };
 
@@ -139,7 +139,7 @@ export default function VerificationQueue() {
     return (
       <div className="space-y-3">
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-20" />
+          <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-20 shadow-card" />
         ))}
       </div>
     );
@@ -147,7 +147,7 @@ export default function VerificationQueue() {
 
   if (policies.length === 0) {
     return (
-      <div className="bg-white rounded-xl shadow-sm text-center py-16">
+      <div className="bg-white rounded-2xl text-center py-16 shadow-card">
         <span className="text-4xl mb-3 block">✅</span>
         <p className="text-gray-500 text-sm">لا توجد بوليصات بانتظار التحقق</p>
       </div>
@@ -159,7 +159,7 @@ export default function VerificationQueue() {
   return (
     <div className="space-y-4" dir="rtl">
       {/* Table */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden shadow-card">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-gray-600">
@@ -228,7 +228,7 @@ export default function VerificationQueue() {
 
       {/* Inline Verify Form */}
       {editingId && (
-        <div className="bg-white rounded-xl shadow-sm border border-emerald-200 p-5">
+        <div className="bg-white rounded-2xl border border-emerald-200 p-5 shadow-card">
           <h3 className="font-semibold text-gray-900 mb-4">نموذج التحقق</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>

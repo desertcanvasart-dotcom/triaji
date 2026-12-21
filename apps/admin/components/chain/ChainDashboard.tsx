@@ -77,15 +77,15 @@ export default function ChainDashboard({ chainId }: { chainId: string }) {
       <div className="space-y-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-28" />
+            <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-28 shadow-card" />
           ))}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm animate-pulse h-40" />
+            <div key={i} className="bg-white rounded-2xl animate-pulse h-40 shadow-card" />
           ))}
         </div>
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-80" />
+        <div className="bg-white rounded-2xl animate-pulse h-80 shadow-card" />
       </div>
     );
   }
@@ -146,7 +146,7 @@ export default function ChainDashboard({ chainId }: { chainId: string }) {
     <div className="space-y-6">
       {/* Period Selector */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Chain Dashboard</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Chain Dashboard</h1>
         <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
           {(['week', 'month', 'quarter'] as const).map((p) => (
             <button
@@ -169,7 +169,7 @@ export default function ChainDashboard({ chainId }: { chainId: string }) {
         {statCards.map((card) => (
           <div
             key={card.label}
-            className="bg-white rounded-xl shadow-sm p-5 flex items-start gap-3"
+            className="bg-white rounded-2xl p-5 flex items-start gap-3 shadow-card"
           >
             <div className={`w-10 h-10 rounded-lg ${card.bg} flex items-center justify-center text-lg`}>
               {card.icon}
@@ -190,7 +190,7 @@ export default function ChainDashboard({ chainId }: { chainId: string }) {
             {analytics.branches.map((branch) => (
               <div
                 key={branch.branch_id}
-                className="bg-white rounded-xl shadow-sm p-5 border-l-4"
+                className="bg-white rounded-2xl p-5 border-l-4 shadow-card"
                 style={{
                   borderLeftColor: branch.is_active ? '#16a34a' : '#dc2626',
                 }}
@@ -203,7 +203,7 @@ export default function ChainDashboard({ chainId }: { chainId: string }) {
                     className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                       branch.is_active
                         ? 'bg-green-100 text-green-700'
-                        : 'bg-red-100 text-red-700'
+                        : 'bg-rose-100 text-rose-700'
                     }`}
                   >
                     {branch.is_active ? 'Active' : 'Inactive'}
@@ -237,7 +237,7 @@ export default function ChainDashboard({ chainId }: { chainId: string }) {
 
       {/* Revenue Bar Chart */}
       {revenueChartData.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">
             Revenue by Branch
           </h2>
@@ -257,7 +257,7 @@ export default function ChainDashboard({ chainId }: { chainId: string }) {
 
       {/* New Patients Line Chart */}
       {trendChartData.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">
             New Patients Trend
           </h2>

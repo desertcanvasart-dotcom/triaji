@@ -321,7 +321,7 @@ function QueueEntryRow({
         {isActive && (
           <button
             onClick={() => onUpdateStatus(entry.id, 'left')}
-            className="px-3 py-1.5 text-xs font-medium rounded-md bg-gray-100 text-gray-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+            className="px-3 py-1.5 text-xs font-medium rounded-md bg-gray-100 text-gray-500 hover:bg-rose-50 hover:text-rose-600 transition-colors"
           >
             غادر
           </button>

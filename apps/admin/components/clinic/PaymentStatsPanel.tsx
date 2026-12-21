@@ -199,15 +199,15 @@ export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
 
       {/* 4 Stat Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+        <div className="bg-white rounded-2xl p-4 shadow-card">
           <p className="text-xs text-gray-500 mb-1">إجمالي الإيرادات</p>
           <p className="text-xl font-bold text-emerald-700">{formatAmount(summary.totalRevenue)}</p>
         </div>
-        <div className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+        <div className="bg-white rounded-2xl p-4 shadow-card">
           <p className="text-xs text-gray-500 mb-1">كاش / كارت</p>
           <p className="text-xl font-bold text-blue-700">{formatAmount(summary.paidCash)}</p>
         </div>
-        <div className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+        <div className="bg-white rounded-2xl p-4 shadow-card">
           <p className="text-xs text-gray-500 mb-1">دفع أونلاين</p>
           <p className="text-xl font-bold text-teal-700">{formatAmount(summary.paidOnline)}</p>
           {/* Provider breakdown */}
@@ -224,14 +224,14 @@ export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
             </div>
           )}
         </div>
-        <div className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
+        <div className="bg-white rounded-2xl p-4 shadow-card">
           <p className="text-xs text-gray-500 mb-1">غير مدفوع</p>
           <p className="text-xl font-bold text-yellow-700">{formatAmount(summary.unpaid)}</p>
         </div>
       </div>
 
       {/* Unpaid Invoices Section */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
+      <div className="bg-white rounded-2xl overflow-hidden shadow-card">
         <button
           type="button"
           onClick={() => setShowUnpaid(!showUnpaid)}

@@ -174,7 +174,7 @@ export default function IcuNationalOverview() {
       </div>
 
       {/* ── Regional Breakdown Table ── */}
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden shadow-card">
         <div className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-bold text-gray-900">
             Regional Breakdown
@@ -277,7 +277,7 @@ export default function IcuNationalOverview() {
               return (
                 <div
                   key={ut.unitType}
-                  className="bg-white rounded-xl border border-gray-200 p-4"
+                  className="bg-white rounded-2xl p-4 shadow-card"
                 >
                   <p className="text-sm font-medium text-gray-500">
                     {UNIT_TYPE_LABELS[ut.unitType] ?? ut.unitType}
@@ -327,7 +327,7 @@ function StatCard({
   valueClassName?: string;
 }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-5">
+    <div className="bg-white rounded-2xl p-5 shadow-card">
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-gray-500">{label}</p>
         <span className="text-xl">{icon}</span>

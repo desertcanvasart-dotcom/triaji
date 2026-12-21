@@ -34,7 +34,7 @@ const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   draft: { label: 'مسودة', className: 'bg-gray-100 text-gray-600' },
   issued: { label: 'صادرة', className: 'bg-yellow-100 text-yellow-700' },
   paid: { label: 'مدفوعة', className: 'bg-green-100 text-green-700' },
-  cancelled: { label: 'ملغاة', className: 'bg-red-100 text-red-600' },
+  cancelled: { label: 'ملغاة', className: 'bg-rose-100 text-rose-600' },
 };
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -200,13 +200,13 @@ export default function BillingView({
       )}
 
       {collectError && (
-        <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">
+        <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg px-4 py-3">
           {collectError}
         </div>
       )}
 
       {/* Invoice Table */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden shadow-card">
         {loading ? (
           <div className="animate-pulse p-6 space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -288,7 +288,7 @@ export default function BillingView({
       </div>
 
       {/* Daily Summary (Collapsible) */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden shadow-card">
         <button
           type="button"
           onClick={() => setShowSummary(!showSummary)}

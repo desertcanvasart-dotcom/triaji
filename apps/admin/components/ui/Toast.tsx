@@ -20,7 +20,7 @@ export function showToast(message: string, type: ToastType = 'info') {
 
 const COLORS: Record<ToastType, string> = {
   success: 'bg-green-600',
-  error: 'bg-red-600',
+  error: 'bg-rose-600',
   info: 'bg-teal-600',
 };
 

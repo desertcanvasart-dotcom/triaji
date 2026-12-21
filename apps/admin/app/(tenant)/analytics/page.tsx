@@ -83,7 +83,7 @@ export default function AnalyticsPage() {
   if (loading) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Widget Analytics</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget Analytics</h1>
         <div className="card animate-pulse h-96" />
       </div>
     );
@@ -92,7 +92,7 @@ export default function AnalyticsPage() {
   if (!data || data.totalEvents === 0) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Widget Analytics</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget Analytics</h1>
         <div className="card">
           <div className="text-center py-12">
             <div className="text-4xl mb-3">📊</div>
@@ -116,7 +116,7 @@ export default function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Widget Analytics</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget Analytics</h1>
         <div className="flex gap-2">
           {[7, 14, 30, 90].map((d) => (
             <button
@@ -201,7 +201,7 @@ export default function AnalyticsPage() {
                   </div>
                   <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-teal-500 rounded-full"
+                      className="h-full bg-teal-600 rounded-full"
                       style={{ width: `${pct}%` }}
                     />
                   </div>

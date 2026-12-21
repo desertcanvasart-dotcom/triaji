@@ -500,7 +500,7 @@ export default function AvailabilityPage({ params }: { params: Promise<{ id: str
           <button onClick={() => router.push('/doctors')} className="text-gray-500 hover:text-gray-700">
             &larr; Back
           </button>
-          <h1 className="text-2xl font-bold text-gray-900">Availability Manager</h1>
+          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Availability Manager</h1>
         </div>
         <div className="flex flex-wrap gap-3">
           <button onClick={() => setShowVisitTypes(!showVisitTypes)} className="btn-secondary">
@@ -532,7 +532,7 @@ export default function AvailabilityPage({ params }: { params: Promise<{ id: str
                   {v.is_default && <span className="text-xs text-teal-700 bg-teal-100 px-1.5 rounded">default</span>}
                   <button
                     onClick={() => handleRemoveVisitType(v.id)}
-                    className="text-gray-400 hover:text-red-600"
+                    className="text-gray-400 hover:text-rose-600"
                     title="Remove visit type"
                   >
                     &times;
@@ -771,7 +771,7 @@ export default function AvailabilityPage({ params }: { params: Promise<{ id: str
                       <button onClick={() => handleApplyTemplate(t)} className="font-medium text-teal-800 hover:underline" title="Load into the form">
                         {t.name}
                       </button>
-                      <button onClick={() => handleRemoveTemplate(t.id)} className="text-teal-400 hover:text-red-600" title="Delete template">
+                      <button onClick={() => handleRemoveTemplate(t.id)} className="text-teal-400 hover:text-rose-600" title="Delete template">
                         &times;
                       </button>
                     </span>
@@ -892,7 +892,7 @@ export default function AvailabilityPage({ params }: { params: Promise<{ id: str
                   fullDayBlock
                     ? 'border-amber-300 bg-amber-50'
                     : selectedDate === day
-                    ? 'border-teal-500 bg-teal-50'
+                    ? 'border-teal-600 bg-teal-50'
                     : 'border-gray-200 bg-white'
                 }`}
                 onClick={() => { if (!fullDayBlock) setSelectedDate(day); }}
@@ -914,7 +914,7 @@ export default function AvailabilityPage({ params }: { params: Promise<{ id: str
                       </button>
                     </div>
                     {sortedSlots.filter((s) => s.is_booked).map((slot) => (
-                      <div key={slot.id} className="flex items-center justify-between px-2 py-1 rounded text-xs bg-red-50 text-red-700">
+                      <div key={slot.id} className="flex items-center justify-between px-2 py-1 rounded text-xs bg-rose-50 text-rose-700">
                         <span>{formatSlotClock(slot.slot_datetime)}</span>
                         <span title="Booked appointment inside a day off">Booked ⚠</span>
                       </div>
@@ -945,7 +945,7 @@ export default function AvailabilityPage({ params }: { params: Promise<{ id: str
                           <div
                             key={slot.id}
                             className={`flex items-center justify-between px-2 py-1 rounded text-xs ${
-                              slot.is_booked ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'
+                              slot.is_booked ? 'bg-rose-50 text-rose-700' : 'bg-green-50 text-green-700'
                             }`}
                           >
                             <span title={`${start}–${end}`}>{start}–{end}</span>
@@ -954,7 +954,7 @@ export default function AvailabilityPage({ params }: { params: Promise<{ id: str
                               {!slot.is_booked && (
                                 <button
                                   onClick={(e) => { e.stopPropagation(); setDeleteSlot(slot); }}
-                                  className="text-red-400 hover:text-red-600 ml-1"
+                                  className="text-rose-400 hover:text-rose-600 ml-1"
                                   title="Delete slot"
                                 >
                                   &times;

@@ -65,7 +65,7 @@ export default function DailySummaryPage() {
   return (
     <div className="space-y-6" dir="rtl">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">تقرير يومي</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-indigo-400 before:to-indigo-700 before:content-['']">تقرير يومي</h1>
         <input
           type="date"
           value={selectedDate}
@@ -78,7 +78,7 @@ export default function DailySummaryPage() {
       {loading ? (
         <div className="space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm animate-pulse h-24" />
+            <div key={i} className="bg-white rounded-2xl animate-pulse h-24 shadow-card" />
           ))}
         </div>
       ) : !summary ? (
@@ -89,21 +89,21 @@ export default function DailySummaryPage() {
         <>
           {/* Main Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white rounded-xl shadow-sm p-5">
+            <div className="bg-white rounded-2xl p-5 shadow-card">
               <p className="text-xs text-gray-500">إجمالي الإيرادات</p>
               <p className="text-2xl font-bold text-emerald-700 mt-1">
                 {summary.total_revenue.toLocaleString('ar-EG')} ج.م
               </p>
             </div>
-            <div className="bg-white rounded-xl shadow-sm p-5">
+            <div className="bg-white rounded-2xl p-5 shadow-card">
               <p className="text-xs text-gray-500">عدد الفواتير</p>
               <p className="text-2xl font-bold text-blue-700 mt-1">{summary.total_invoices}</p>
             </div>
-            <div className="bg-white rounded-xl shadow-sm p-5">
+            <div className="bg-white rounded-2xl p-5 shadow-card">
               <p className="text-xs text-gray-500">مدفوعة</p>
               <p className="text-2xl font-bold text-green-600 mt-1">{summary.paid_count}</p>
             </div>
-            <div className="bg-white rounded-xl shadow-sm p-5">
+            <div className="bg-white rounded-2xl p-5 shadow-card">
               <p className="text-xs text-gray-500">غير مدفوعة</p>
               <p className="text-2xl font-bold text-amber-600 mt-1">{summary.unpaid_count}</p>
             </div>
@@ -138,7 +138,7 @@ export default function DailySummaryPage() {
 
           {/* Empty state for no payment methods */}
           {summary.total_invoices === 0 && (
-            <div className="bg-white rounded-xl shadow-sm text-center py-12">
+            <div className="bg-white rounded-2xl text-center py-12 shadow-card">
               <p className="text-gray-400 text-sm">لا توجد فواتير لهذا التاريخ</p>
             </div>
           )}

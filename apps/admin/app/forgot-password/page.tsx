@@ -107,7 +107,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-center justify-center px-4 bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.12),transparent_50%)]">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="w-12 h-12 bg-teal-600 rounded-xl flex items-center justify-center mx-auto mb-4">
@@ -124,7 +124,7 @@ export default function ForgotPasswordPage() {
         </div>
 
         {done ? (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center space-y-3">
+          <div className="bg-white rounded-2xl p-6 text-center space-y-3 shadow-card">
             <p className="text-sm font-semibold text-gray-900">Password updated</p>
             <p className="text-sm text-gray-500">Taking you to the sign-in page...</p>
             <Link href="/login" className="text-sm text-teal-600 font-semibold hover:text-teal-700">
@@ -132,7 +132,7 @@ export default function ForgotPasswordPage() {
             </Link>
           </div>
         ) : step === 'email-sent' ? (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-3">
+          <div className="bg-white rounded-2xl p-6 space-y-3 shadow-card">
             <p className="text-sm text-gray-700">
               If <span className="font-semibold">{email.trim()}</span> belongs to an active admin
               account, we have emailed a password reset link. It expires in one hour.
@@ -148,10 +148,10 @@ export default function ForgotPasswordPage() {
         ) : step === 'email' ? (
           <form
             onSubmit={requestCode}
-            className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4"
+            className="bg-white rounded-2xl p-6 space-y-4 shadow-card"
           >
             {error && (
-              <div className="bg-red-50 text-red-700 text-sm px-4 py-2.5 rounded-lg">{error}</div>
+              <div className="bg-rose-50 text-rose-700 text-sm px-4 py-2.5 rounded-lg">{error}</div>
             )}
 
             <div>
@@ -184,7 +184,7 @@ export default function ForgotPasswordPage() {
         ) : (
           <form
             onSubmit={submitReset}
-            className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4"
+            className="bg-white rounded-2xl p-6 space-y-4 shadow-card"
           >
             {emailAlso && (
               <div className="bg-teal-50 text-teal-800 text-xs px-4 py-2.5 rounded-lg">
@@ -194,7 +194,7 @@ export default function ForgotPasswordPage() {
             )}
 
             {error && (
-              <div className="bg-red-50 text-red-700 text-sm px-4 py-2.5 rounded-lg">{error}</div>
+              <div className="bg-rose-50 text-rose-700 text-sm px-4 py-2.5 rounded-lg">{error}</div>
             )}
 
             <div>

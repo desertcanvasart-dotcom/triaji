@@ -15,7 +15,7 @@ export default function PharmacyShell({ children, name, role }: PharmacyShellPro
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.12),transparent_50%)]">
       <PharmacySidebar
         role={role}
         collapsed={collapsed}

@@ -159,7 +159,7 @@ export default function PrescriptionDetail({ routingId }: { routingId: string })
     return (
       <div className="space-y-4">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-20" />
+          <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-20 shadow-card" />
         ))}
       </div>
     );
@@ -190,7 +190,7 @@ export default function PrescriptionDetail({ routingId }: { routingId: string })
       )}
 
       {/* Header */}
-      <div className="bg-white rounded-xl shadow-sm p-5 space-y-2">
+      <div className="bg-white rounded-2xl p-5 space-y-2 shadow-card">
         <div className="flex items-center justify-between">
           <h2 className="font-semibold text-gray-900">{prescription.patient_name}</h2>
           <span className="text-xs bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full">
@@ -215,7 +215,7 @@ export default function PrescriptionDetail({ routingId }: { routingId: string })
       )}
 
       {/* Medication List */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden shadow-card">
         <div className="bg-gray-50 px-5 py-3 border-b border-gray-100">
           <h2 className="font-semibold text-gray-900">الأدوية ({prescription.items.length})</h2>
         </div>
@@ -259,8 +259,8 @@ export default function PrescriptionDetail({ routingId }: { routingId: string })
                       onClick={() => updateStockStatus(item.id, 'out_of_stock')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                         currentStock === 'out_of_stock'
-                          ? 'bg-red-600 text-white'
-                          : 'bg-red-50 text-red-700 hover:bg-red-100'
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
                       }`}
                     >
                       ✗ غير متوفر

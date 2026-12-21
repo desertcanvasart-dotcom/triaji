@@ -314,7 +314,7 @@ export default function DoctorsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Doctors</h1>
+          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Doctors</h1>
           {total > 0 && (
             <p className="text-sm text-gray-500 mt-1">{total} doctor(s) total</p>
           )}
@@ -382,7 +382,7 @@ export default function DoctorsPage() {
         {hasActiveFilters && (
           <button
             onClick={clearFilters}
-            className="text-sm text-red-600 hover:text-red-800 px-3 py-2"
+            className="text-sm text-rose-600 hover:text-rose-800 px-3 py-2"
           >
             ✕ Clear All
           </button>

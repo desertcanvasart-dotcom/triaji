@@ -70,8 +70,8 @@ export default function BranchDetailPage() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-48" />
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-32" />
+        <div className="bg-white rounded-2xl animate-pulse h-48 shadow-card" />
+        <div className="bg-white rounded-2xl animate-pulse h-32 shadow-card" />
       </div>
     );
   }
@@ -106,7 +106,7 @@ export default function BranchDetailPage() {
             {'\u2190'}
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">{branch.name_ar}</h1>
+            <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">{branch.name_ar}</h1>
             {branch.name_en && (
               <p className="text-sm text-gray-500">{branch.name_en}</p>
             )}
@@ -115,7 +115,7 @@ export default function BranchDetailPage() {
             className={`text-xs font-medium px-2.5 py-1 rounded-full ${
               branch.is_active
                 ? 'bg-green-100 text-green-700'
-                : 'bg-red-100 text-red-700'
+                : 'bg-rose-100 text-rose-700'
             }`}
           >
             {branch.is_active ? 'Active' : 'Inactive'}
@@ -125,28 +125,28 @@ export default function BranchDetailPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <p className="text-xs text-gray-500">Today&apos;s Patients</p>
           <p className="text-2xl font-bold text-blue-600 mt-1">{branch.today_patients}</p>
         </div>
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <p className="text-xs text-gray-500">Doctors</p>
           <p className="text-2xl font-bold text-violet-600 mt-1">{branch.doctor_count}</p>
         </div>
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <p className="text-xs text-gray-500">Today&apos;s Revenue</p>
           <p className="text-2xl font-bold text-emerald-600 mt-1">
             {branch.today_revenue.toLocaleString()} EGP
           </p>
         </div>
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <p className="text-xs text-gray-500">Tier</p>
           <p className="text-2xl font-bold text-gray-700 mt-1">{tierLabel}</p>
         </div>
       </div>
 
       {/* Info */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Branch Details</h2>
         <dl className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {branch.phone && (
@@ -175,7 +175,7 @@ export default function BranchDetailPage() {
       </div>
 
       {/* Quick Links */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <Link

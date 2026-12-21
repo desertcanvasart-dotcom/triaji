@@ -315,7 +315,7 @@ export default function ResultsUpload({ routingId }: { routingId: string }) {
   return (
     <div className="max-w-3xl mx-auto space-y-6" dir="rtl">
       {/* Order Header */}
-      <div className="bg-white rounded-xl shadow-sm p-5">
+      <div className="bg-white rounded-2xl p-5 shadow-card">
         <div className="flex items-start justify-between">
           <div>
             <h2 className="text-lg font-bold text-gray-900">{order.patient_name}</h2>
@@ -333,7 +333,7 @@ export default function ResultsUpload({ routingId }: { routingId: string }) {
 
       {/* Lab Test Results */}
       {labItems.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5 space-y-5">
+        <div className="bg-white rounded-2xl p-5 space-y-5 shadow-card">
           <h3 className="text-base font-semibold text-gray-900">نتائج التحاليل</h3>
 
           {labItems.map((item) => {
@@ -420,7 +420,7 @@ export default function ResultsUpload({ routingId }: { routingId: string }) {
 
       {/* Radiology Results */}
       {radioItems.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5 space-y-5">
+        <div className="bg-white rounded-2xl p-5 space-y-5 shadow-card">
           <h3 className="text-base font-semibold text-gray-900">نتائج الأشعة</h3>
 
           {radioItems.map((item) => {

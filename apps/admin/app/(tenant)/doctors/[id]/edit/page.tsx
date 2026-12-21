@@ -119,7 +119,7 @@ export default function EditDoctorPage({ params }: { params: Promise<{ id: strin
   if (loading) {
     return (
       <div className="max-w-2xl">
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Edit Doctor</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Edit Doctor</h1>
         <div className="card"><FormSkeleton /></div>
       </div>
     );
@@ -127,12 +127,12 @@ export default function EditDoctorPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Edit Doctor</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Edit Doctor</h1>
       <form onSubmit={handleSubmit} className="card space-y-5">
         <div>
           <label className="label">Name (Arabic) *</label>
           <input dir="rtl" type="text" value={form.name_ar} onChange={(e) => updateField('name_ar', e.target.value)} className="input-field" />
-          {errors['name_ar'] && <p className="text-red-500 text-xs mt-1">{errors['name_ar']}</p>}
+          {errors['name_ar'] && <p className="text-rose-500 text-xs mt-1">{errors['name_ar']}</p>}
         </div>
         <div>
           <label className="label">Name (English)</label>
@@ -154,7 +154,7 @@ export default function EditDoctorPage({ params }: { params: Promise<{ id: strin
             <option value="">Select...</option>
             {specialties.map((s) => <option key={s.id} value={s.id}>{s.name_en}</option>)}
           </select>
-          {errors['specialty_id'] && <p className="text-red-500 text-xs mt-1">{errors['specialty_id']}</p>}
+          {errors['specialty_id'] && <p className="text-rose-500 text-xs mt-1">{errors['specialty_id']}</p>}
         </div>
         <div>
           <label className="label">Governorate *</label>
@@ -162,7 +162,7 @@ export default function EditDoctorPage({ params }: { params: Promise<{ id: strin
             <option value="">Select...</option>
             {governorates.map((g) => <option key={g.id} value={g.id}>{g.name_en}</option>)}
           </select>
-          {errors['governorate_id'] && <p className="text-red-500 text-xs mt-1">{errors['governorate_id']}</p>}
+          {errors['governorate_id'] && <p className="text-rose-500 text-xs mt-1">{errors['governorate_id']}</p>}
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -177,7 +177,7 @@ export default function EditDoctorPage({ params }: { params: Promise<{ id: strin
         <div>
           <label className="label">Fee (EGP)</label>
           <input type="number" min="0" value={form.consultation_fee_egp} onChange={(e) => updateField('consultation_fee_egp', e.target.value)} className="input-field" />
-          {errors['consultation_fee_egp'] && <p className="text-red-500 text-xs mt-1">{errors['consultation_fee_egp']}</p>}
+          {errors['consultation_fee_egp'] && <p className="text-rose-500 text-xs mt-1">{errors['consultation_fee_egp']}</p>}
         </div>
         <div>
           <label className="label">Phone</label>

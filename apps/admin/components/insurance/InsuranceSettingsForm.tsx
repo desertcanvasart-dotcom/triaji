@@ -96,7 +96,7 @@ export default function InsuranceSettingsForm() {
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-6 animate-pulse h-96" />
+      <div className="bg-white rounded-2xl p-6 animate-pulse h-96 shadow-card" />
     );
   }
 
@@ -105,7 +105,7 @@ export default function InsuranceSettingsForm() {
   return (
     <div className="space-y-6" dir="rtl">
       {/* Pre-Auth Rules */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">قواعد الموافقة المسبقة</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -148,7 +148,7 @@ export default function InsuranceSettingsForm() {
       </div>
 
       {/* SLA & Deadlines */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">المواعيد و SLA</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -186,7 +186,7 @@ export default function InsuranceSettingsForm() {
       </div>
 
       {/* Reimbursement */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">التسوية المالية</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>

@@ -287,7 +287,7 @@ export default function InvoiceForm({
                   type="button"
                   onClick={() => removeLineItem(item.id)}
                   disabled={lineItems.length <= 1}
-                  className="col-span-1 text-red-400 hover:text-red-600 disabled:opacity-30 text-lg"
+                  className="col-span-1 text-rose-400 hover:text-rose-600 disabled:opacity-30 text-lg"
                   title="حذف"
                 >
                   &#128465;
@@ -344,7 +344,7 @@ export default function InvoiceForm({
           <span className="font-medium">{subtotal.toLocaleString('ar-EG')} ج.م</span>
         </div>
         {discount > 0 && (
-          <div className="flex justify-between text-red-600">
+          <div className="flex justify-between text-rose-600">
             <span>خصم</span>
             <span>- {discount.toLocaleString('ar-EG')} ج.م</span>
           </div>

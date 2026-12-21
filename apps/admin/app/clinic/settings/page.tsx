@@ -31,7 +31,7 @@ export default async function ClinicSettingsPage() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">الإعدادات</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-indigo-400 before:to-indigo-700 before:content-['']">الإعدادات</h1>
       <SettingsForm tenantId={tenantId} initialConfig={config} />
     </div>
   );

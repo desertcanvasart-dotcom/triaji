@@ -27,7 +27,7 @@ const STATUS_BADGES: Record<PreauthStatus, { label: string; className: string }>
   under_review: { label: 'قيد المراجعة', className: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
   approved: { label: 'موافق', className: 'bg-green-100 text-green-700 border-green-200' },
   approved_partial: { label: 'موافق جزئياً', className: 'bg-lime-100 text-lime-700 border-lime-200' },
-  denied: { label: 'مرفوض', className: 'bg-red-100 text-red-700 border-red-200' },
+  denied: { label: 'مرفوض', className: 'bg-rose-100 text-rose-700 border-rose-200' },
   expired: { label: 'منتهي', className: 'bg-gray-100 text-gray-500 border-gray-200' },
   cancelled: { label: 'ملغي', className: 'bg-gray-100 text-gray-500 border-gray-200' },
 };
@@ -46,7 +46,7 @@ function slaTimer(deadline: string | null): { text: string; color: string } | nu
   if (diff <= 0) return { text: 'متأخر', color: 'text-red-600 bg-red-50' };
   const hours = Math.floor(diff / 3600000);
   const minutes = Math.floor((diff % 3600000) / 60000);
-  if (hours < 2) return { text: `${hours}:${String(minutes).padStart(2, '0')}`, color: 'text-red-600 bg-red-50' };
+  if (hours < 2) return { text: `${hours}:${String(minutes).padStart(2, '0')}`, color: 'text-rose-600 bg-rose-50' };
   if (hours < 6) return { text: `${hours}:${String(minutes).padStart(2, '0')}`, color: 'text-yellow-600 bg-yellow-50' };
   return { text: `${hours} س`, color: 'text-green-600 bg-green-50' };
 }
@@ -135,16 +135,16 @@ export default function PreAuthQueue() {
         {loading ? (
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-24" />
+              <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-24 shadow-card" />
             ))}
           </div>
         ) : requests.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm text-center py-16">
+          <div className="bg-white rounded-2xl text-center py-16 shadow-card">
             <span className="text-4xl mb-3 block">📋</span>
             <p className="text-gray-500 text-sm">لا توجد طلبات موافقة مسبقة</p>
           </div>
         ) : (
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-white rounded-2xl overflow-hidden shadow-card">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 text-gray-600">

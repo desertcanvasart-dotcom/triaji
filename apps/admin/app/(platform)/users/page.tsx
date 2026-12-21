@@ -217,14 +217,14 @@ export default function UsersPage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Users</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Users</h1>
         <button className="btn-primary" onClick={() => setShowInvite(!showInvite)}>
           {showInvite ? 'Close' : 'Invite User'}
         </button>
       </div>
 
       {showInvite && (
-        <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
+        <div className="bg-white rounded-lg p-6 mb-6 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Invite a new user</h2>
           <form onSubmit={submitInvite} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <input
@@ -318,7 +318,7 @@ export default function UsersPage() {
               <button type="submit" className="btn-primary" disabled={submitting}>
                 {submitting ? 'Creating…' : 'Create invite'}
               </button>
-              {formError && <span className="text-sm text-red-600">{formError}</span>}
+              {formError && <span className="text-sm text-rose-600">{formError}</span>}
             </div>
           </form>
 
@@ -346,7 +346,7 @@ export default function UsersPage() {
       ) : users.length === 0 ? (
         <EmptyState title="No users yet" description="Invite your first admin user." />
       ) : (
-        <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
+        <div className="bg-white rounded-lg overflow-x-auto shadow-card">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 text-left text-gray-500">
@@ -417,7 +417,7 @@ export default function UsersPage() {
                         </button>
                       )}
                       {editingPhone === u.id && phoneError && (
-                        <p className="text-xs text-red-600 mt-1">{phoneError}</p>
+                        <p className="text-xs text-rose-600 mt-1">{phoneError}</p>
                       )}
                     </td>
                     <td className="px-4 py-3">

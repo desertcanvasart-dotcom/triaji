@@ -124,7 +124,7 @@ function LoginForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-center justify-center px-4 bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.12),transparent_50%)]">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="w-12 h-12 bg-teal-600 rounded-xl flex items-center justify-center mx-auto mb-4">
@@ -134,9 +134,9 @@ function LoginForm() {
           <p className="text-sm text-gray-500 mt-1">Sign in to manage your clinic</p>
         </div>
 
-        <form onSubmit={handleLogin} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4">
+        <form onSubmit={handleLogin} className="bg-white rounded-2xl p-6 space-y-4 shadow-card">
           {error && (
-            <div className="bg-red-50 text-red-700 text-sm px-4 py-2.5 rounded-lg">
+            <div className="bg-rose-50 text-rose-700 text-sm px-4 py-2.5 rounded-lg">
               {error}
             </div>
           )}

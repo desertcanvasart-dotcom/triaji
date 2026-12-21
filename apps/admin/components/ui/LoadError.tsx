@@ -13,7 +13,7 @@ interface LoadErrorProps {
 export default function LoadError({ message, onRetry }: LoadErrorProps) {
   return (
     <div className="card p-6 text-center">
-      <p className="text-sm text-red-700 mb-3">{message}</p>
+      <p className="text-sm text-rose-700 mb-3">{message}</p>
       <button className="btn-primary" onClick={onRetry}>
         Try again
       </button>

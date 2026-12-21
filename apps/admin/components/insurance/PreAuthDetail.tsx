@@ -55,7 +55,7 @@ const STATUS_BADGES: Record<PreauthStatus, { label: string; className: string }>
   under_review: { label: 'قيد المراجعة', className: 'bg-yellow-100 text-yellow-700' },
   approved: { label: 'موافق', className: 'bg-green-100 text-green-700' },
   approved_partial: { label: 'موافق جزئياً', className: 'bg-lime-100 text-lime-700' },
-  denied: { label: 'مرفوض', className: 'bg-red-100 text-red-700' },
+  denied: { label: 'مرفوض', className: 'bg-rose-100 text-rose-700' },
   expired: { label: 'منتهي', className: 'bg-gray-100 text-gray-500' },
   cancelled: { label: 'ملغي', className: 'bg-gray-100 text-gray-500' },
 };
@@ -160,15 +160,15 @@ export default function PreAuthDetail({ requestId }: { requestId: string }) {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="bg-white rounded-xl shadow-sm p-6 animate-pulse h-48" />
-        <div className="bg-white rounded-xl shadow-sm p-6 animate-pulse h-32" />
+        <div className="bg-white rounded-2xl p-6 animate-pulse h-48 shadow-card" />
+        <div className="bg-white rounded-2xl p-6 animate-pulse h-32 shadow-card" />
       </div>
     );
   }
 
   if (!detail) {
     return (
-      <div className="bg-white rounded-xl shadow-sm text-center py-16">
+      <div className="bg-white rounded-2xl text-center py-16 shadow-card">
         <span className="text-4xl mb-3 block">❌</span>
         <p className="text-gray-500 text-sm">لم يتم العثور على الطلب</p>
       </div>
@@ -196,7 +196,7 @@ export default function PreAuthDetail({ requestId }: { requestId: string }) {
       </div>
 
       {/* Patient & Policy Info */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">بيانات المريض</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
@@ -215,7 +215,7 @@ export default function PreAuthDetail({ requestId }: { requestId: string }) {
       </div>
 
       {/* Procedure Details */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">تفاصيل الإجراء</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -252,7 +252,7 @@ export default function PreAuthDetail({ requestId }: { requestId: string }) {
       </div>
 
       {/* Clinical Justification */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-3">المبرر الطبي</h2>
         <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">
           {detail.clinical_justification_ar}
@@ -266,7 +266,7 @@ export default function PreAuthDetail({ requestId }: { requestId: string }) {
 
       {/* Previous Decision (if already decided) */}
       {detail.reviewed_at && (
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="bg-white rounded-2xl p-6 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-3">القرار السابق</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {detail.approved_amount_egp != null && (
@@ -290,7 +290,7 @@ export default function PreAuthDetail({ requestId }: { requestId: string }) {
             {detail.denial_reason_ar && (
               <div className="md:col-span-2">
                 <p className="text-xs text-gray-500">سبب الرفض</p>
-                <p className="text-red-700">{detail.denial_reason_ar}</p>
+                <p className="text-rose-700">{detail.denial_reason_ar}</p>
                 {detail.denial_code && (
                   <p className="text-xs text-gray-500 mt-1">كود: {detail.denial_code}</p>
                 )}
@@ -326,7 +326,7 @@ export default function PreAuthDetail({ requestId }: { requestId: string }) {
               setForm({ ...form, decision: 'deny' });
               setShowDecisionForm(true);
             }}
-            className="px-5 py-2.5 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors"
+            className="px-5 py-2.5 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 transition-colors"
           >
             رفض
           </button>
@@ -334,7 +334,7 @@ export default function PreAuthDetail({ requestId }: { requestId: string }) {
       )}
 
       {showDecisionForm && (
-        <div className="bg-white rounded-xl shadow-sm border border-emerald-200 p-6">
+        <div className="bg-white rounded-2xl border border-emerald-200 p-6 shadow-card">
           <h3 className="font-semibold text-gray-900 mb-4">
             {form.decision === 'deny' ? 'نموذج الرفض' : 'نموذج الموافقة'}
           </h3>
@@ -348,7 +348,7 @@ export default function PreAuthDetail({ requestId }: { requestId: string }) {
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                   form.decision === d
                     ? d === 'deny'
-                      ? 'bg-red-600 text-white'
+                      ? 'bg-rose-600 text-white'
                       : 'bg-green-600 text-white'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}
@@ -442,7 +442,7 @@ export default function PreAuthDetail({ requestId }: { requestId: string }) {
               disabled={saving}
               className={`px-5 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50 transition-colors ${
                 form.decision === 'deny'
-                  ? 'bg-red-600 hover:bg-red-700'
+                  ? 'bg-rose-600 hover:bg-rose-700'
                   : 'bg-green-600 hover:bg-green-700'
               }`}
             >

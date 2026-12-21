@@ -54,7 +54,7 @@ export default function BranchList({ chainId }: { chainId: string }) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="bg-white rounded-xl shadow-sm animate-pulse h-48" />
+          <div key={i} className="bg-white rounded-2xl animate-pulse h-48 shadow-card" />
         ))}
       </div>
     );
@@ -62,7 +62,7 @@ export default function BranchList({ chainId }: { chainId: string }) {
 
   if (branches.length === 0) {
     return (
-      <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+      <div className="bg-white rounded-2xl p-12 text-center shadow-card">
         <div className="w-16 h-16 bg-violet-50 rounded-full flex items-center justify-center mx-auto mb-4">
           <span className="text-3xl">{'\u{1F3EA}'}</span>
         </div>
@@ -85,13 +85,13 @@ export default function BranchList({ chainId }: { chainId: string }) {
       {branches.map((branch) => (
         <div
           key={branch.id}
-          className="bg-white rounded-xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition-shadow"
+          className="bg-white rounded-2xl p-5 hover:shadow-raised transition-shadow shadow-card"
         >
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <div
                 className={`w-3 h-3 rounded-full ${
-                  branch.is_active ? 'bg-green-500' : 'bg-red-500'
+                  branch.is_active ? 'bg-green-500' : 'bg-rose-500'
                 }`}
               />
               <h3 className="font-semibold text-gray-900 truncate">

@@ -153,7 +153,7 @@ export default function WidgetPage() {
   if (loading) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Widget & Embed</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget & Embed</h1>
         <div className="card animate-pulse h-64" />
       </div>
     );
@@ -162,7 +162,7 @@ export default function WidgetPage() {
   if (!tenant) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Widget & Embed</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget & Embed</h1>
         <p className="text-gray-500">No tenant associated with your account. Contact the platform admin.</p>
       </div>
     );
@@ -170,7 +170,7 @@ export default function WidgetPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Widget & Embed</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget & Embed</h1>
 
       {/* Configuration */}
       <div className="card space-y-5 mb-6">
@@ -236,7 +236,7 @@ export default function WidgetPage() {
             {config.widget_domains.map((domain) => (
               <span key={domain} className="inline-flex items-center gap-1 bg-gray-100 px-3 py-1 rounded-full text-sm">
                 {domain}
-                <button onClick={() => removeDomain(domain)} className="text-gray-400 hover:text-red-500">&times;</button>
+                <button onClick={() => removeDomain(domain)} className="text-gray-400 hover:text-rose-500">&times;</button>
               </span>
             ))}
           </div>

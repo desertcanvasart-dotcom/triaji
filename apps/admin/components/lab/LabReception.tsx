@@ -373,7 +373,7 @@ export default function LabReception({ tenantId }: { tenantId: string }) {
 
           {/* Today's Appointments */}
           {appointments.length > 0 && (
-            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <div className="bg-white rounded-2xl overflow-hidden shadow-card">
               <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50">
                 <h3 className="text-sm font-semibold text-gray-700">
                   مواعيد اليوم ({appointments.length})
@@ -462,13 +462,13 @@ function WalkInForm({
   onSubmit: (e: React.FormEvent) => void;
 }) {
   return (
-    <form onSubmit={onSubmit} className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+    <form onSubmit={onSubmit} className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
       <h3 className="text-lg font-bold text-gray-900 mb-1">إضافة مريض (حضوري)</h3>
 
       {/* Patient Name */}
       <div>
         <label htmlFor="lab-name" className="block text-sm font-medium text-gray-700 mb-1">
-          اسم المريض <span className="text-red-500">*</span>
+          اسم المريض <span className="text-rose-500">*</span>
         </label>
         <input
           ref={nameRef}

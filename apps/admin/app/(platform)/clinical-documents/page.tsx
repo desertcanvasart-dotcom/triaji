@@ -105,7 +105,7 @@ export default function ClinicalDocumentsAuditPage() {
     <div dir="rtl">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
+          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">
             {'\u0648\u062B\u0627\u0626\u0642 \u0627\u0644\u0623\u0637\u0628\u0627\u0621 \u0627\u0644\u0633\u0631\u064A\u0631\u064A\u0629'}
           </h1>
           <p className="text-sm text-gray-500 mt-1">
