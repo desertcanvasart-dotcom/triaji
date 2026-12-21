@@ -657,9 +657,9 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
       )}
 
       {!data.has_clinic && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-800 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-teal-50 border border-teal-200 rounded-xl p-4 text-sm text-teal-800 flex flex-wrap items-center justify-between gap-3">
           <span>{t('noClinic')}</span>
-          <Link href={`/${lang}/doctor/settings`} className="font-semibold text-blue-700 hover:underline">
+          <Link href={`/${lang}/doctor/settings?tab=clinic`} className="font-semibold text-teal-700 hover:underline">
             {t('settings')}
           </Link>
         </div>
