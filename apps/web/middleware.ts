@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { publicPage, SITE_ORIGIN } from './lib/seo';
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  needsRefresh,
+  refreshDoctorSession,
+  setDoctorSessionCookies,
+} from './lib/doctor-session';
 
 const SUPPORTED_LOCALES = ['ar', 'en'] as const;
 type Locale = (typeof SUPPORTED_LOCALES)[number];
@@ -24,6 +31,7 @@ const CORS_HEADERS = {
 /** Doctor routes that require authentication */
 const DOCTOR_PROTECTED_ROUTES = [
   '/ar/doctor/dashboard',
+  '/en/doctor/dashboard',
   '/ar/doctor/today',
   '/en/doctor/today',
   '/ar/doctor/calendar',
@@ -51,8 +59,11 @@ const DOCTOR_PROTECTED_ROUTES = [
   '/ar/doctor/availability',
   '/en/doctor/availability',
   '/ar/doctor/consultation',
+  '/en/doctor/consultation',
   '/ar/doctor/quick-intake',
+  '/en/doctor/quick-intake',
   '/ar/doctor/settings',
+  '/en/doctor/settings',
   // Lab results with patient details; the page also checks it is the ordering doctor
   '/ar/doctor/results',
   '/en/doctor/results',
@@ -61,6 +72,7 @@ const DOCTOR_PROTECTED_ROUTES = [
 /** Doctor routes that only need login (any status) */
 const DOCTOR_AUTH_ROUTES = [
   '/ar/doctor/pending',
+  '/en/doctor/pending',
   // Document upload is exactly what a *pending* doctor needs, so it sits here
   // rather than behind the verified-only gate.
   '/ar/doctor/documents',
@@ -118,7 +130,28 @@ function isDoctorPage(pathname: string): boolean {
   return /^\/(ar|en)\/doctor(\/|$)/.test(pathname);
 }
 
-export function middleware(request: NextRequest) {
+type RenewedSession = { accessToken: string; refreshToken: string } | null;
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  // Renew an expired doctor session before anything reads the cookie, and
+  // hand the new token to this request as well as the browser. Doctors stayed
+  // signed in for only an hour before: nothing ever used the refresh token.
+  let renewed: RenewedSession = null;
+  const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+  if (refreshToken && (isDoctorPage(pathname) || pathname.startsWith('/api/')) &&
+      needsRefresh(request.cookies.get(ACCESS_COOKIE)?.value)) {
+    renewed = await refreshDoctorSession(refreshToken);
+    if (renewed) {
+      request.cookies.set(ACCESS_COOKIE, renewed.accessToken);
+      request.cookies.set(REFRESH_COOKIE, renewed.refreshToken);
+    }
+  }
+  return handleRequest(request, renewed);
+}
+
+/** Everything but the session refresh; synchronous so it can be tested directly. */
+export function handleRequest(request: NextRequest, renewed: RenewedSession = null) {
   const { pathname } = request.nextUrl;
   const hostname = visitorHostname(request);
   const isPublic = pathname === '/' || publicPage(pathname) !== null;
@@ -133,6 +166,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(pathname + request.nextUrl.search, SITE_ORIGIN), 308);
   }
   const response = routeRequest(request);
+  if (renewed) setDoctorSessionCookies(response.cookies, renewed.accessToken, renewed.refreshToken);
   if (!isPublic && !isStaticAsset && pathname !== '/robots.txt' && pathname !== '/sitemap.xml' && !pathname.startsWith('/_next/')) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   }
@@ -172,10 +206,11 @@ function routeRequest(request: NextRequest) {
 
   // Doctor protected routes — check for access token cookie
   if (isDoctorProtectedRoute(pathname) || isDoctorAuthRoute(pathname)) {
-    const accessToken = request.cookies.get('sb-access-token')?.value;
+    const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
     if (!accessToken) {
       const url = request.nextUrl.clone();
-      url.pathname = '/ar/doctor/login';
+      url.pathname = pathname.startsWith('/en/') ? '/en/doctor/login' : '/ar/doctor/login';
+      url.search = '';
       return NextResponse.redirect(url);
     }
     // Actual verification_status check happens in the layout component

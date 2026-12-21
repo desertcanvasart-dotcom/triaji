@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { setDoctorSessionCookies } from '@/lib/doctor-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,22 +20,7 @@ function getServiceClient() {
 
 /** Attach the session cookies the doctor portal reads. */
 function withSessionCookies(response: NextResponse, accessToken: string, refreshToken: string): NextResponse {
-  response.cookies.set('sb-access-token', accessToken, {
-    httpOnly: true,
-    secure: process.env['NODE_ENV'] === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60, // 1 hour
-  });
-
-  response.cookies.set('sb-refresh-token', refreshToken, {
-    httpOnly: true,
-    secure: process.env['NODE_ENV'] === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 7, // 7 days
-  });
-
+  setDoctorSessionCookies(response.cookies, accessToken, refreshToken);
   return response;
 }
 

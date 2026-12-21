@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 interface LoginResponse {
   success?: boolean;
@@ -18,7 +17,13 @@ export default function DoctorLoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const router = useRouter();
+
+  // A full page load, not router.push: the site menu prefetches portal links
+  // while the visitor is still signed out, and the router can replay that
+  // cached "go to login" answer right after a successful sign-in.
+  function enterPortal(path: string) {
+    window.location.assign(path);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,13 +52,13 @@ export default function DoctorLoginPage() {
 
       // A doctor's assistant works the front desk (migration 077).
       if (data.role === 'assistant') {
-        router.push('/en/doctor/today');
+        enterPortal('/en/doctor/today');
         return;
       }
 
       switch (data.verification_status) {
         case 'pending':
-          router.push('/en/doctor/pending');
+          enterPortal('/en/doctor/pending');
           break;
         case 'rejected':
           setError(
@@ -63,10 +68,10 @@ export default function DoctorLoginPage() {
           );
           break;
         case 'verified':
-          router.push('/en/doctor/dashboard');
+          enterPortal('/en/doctor/dashboard');
           break;
         default:
-          router.push('/en/doctor/pending');
+          enterPortal('/en/doctor/pending');
       }
     } catch {
       setError('Cannot connect to server, please try again');
