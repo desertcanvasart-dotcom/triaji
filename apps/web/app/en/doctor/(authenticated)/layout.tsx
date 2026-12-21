@@ -38,6 +38,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Assistant screen', icon: '🖥️', href: '/en/doctor/screen', area: 'day' },
   { label: 'Messages', icon: '💬', href: '/en/doctor/messages', area: 'messages' },
   { label: 'My Appointments', icon: '📅', href: '/en/doctor/dashboard', area: 'appointments' },
+  { label: 'All appointments', icon: '📋', href: '/en/doctor/appointments', area: 'appointments' },
   { label: 'Calendar', icon: '📆', href: '/en/doctor/calendar', area: 'appointments' },
   { label: 'My Availability', icon: '🗓️', href: '/en/doctor/availability', area: 'appointments' },
   { label: 'Followed Patients', icon: '👥', href: '/en/doctor/patients', area: 'patients' },
@@ -59,6 +60,7 @@ const ASSISTANT_PATHS = [
   '/en/doctor/today',
   '/en/doctor/screen',
   '/en/doctor/calendar',
+  '/en/doctor/appointments',
   '/en/doctor/messages',
   '/en/doctor/patient-summaries', // without visit notes
   '/en/doctor/quick-intake',
