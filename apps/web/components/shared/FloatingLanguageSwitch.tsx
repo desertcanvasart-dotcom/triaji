@@ -37,6 +37,7 @@ const HAS_OWN_SWITCH = [
   'doctor/reports',
   'doctor/expenses',
   'doctor/insurance',
+  'doctor/messages',
   'doctor/assistants',
   'doctor/settings',
   'doctor/consultation',
@@ -45,6 +46,7 @@ const HAS_OWN_SWITCH = [
 /** Full-screen surfaces where a floating control would be in the way. */
 const NO_SWITCH = [
   'display', // waiting-room TV screen
+  'checkin', // self check-in kiosk and ticket (own language link)
   'telehealth', // video call
   'doctor/invoice', // printable receipt
 ];

@@ -9,6 +9,7 @@ type Lang = 'ar' | 'en';
 
 interface PatientBooking {
   id: string;
+  doctor_id: string | null;
   appointment_datetime: string;
   duration_minutes: number;
   status: string;
@@ -32,6 +33,8 @@ const COPY = {
   ar: {
     title: 'مواعيدي',
     history: 'سجلّي',
+    messages: '💬 رسائلي',
+    messageDoctor: '💬 راسل الدكتور',
     newBooking: 'فرز وحجز',
     bookDoctor: 'احجز عند دكتور',
     signOut: 'خروج',
@@ -68,6 +71,8 @@ const COPY = {
   en: {
     title: 'My appointments',
     history: 'My history',
+    messages: '💬 Messages',
+    messageDoctor: '💬 Message the doctor',
     newBooking: 'Triage & book',
     bookDoctor: 'Book a doctor',
     signOut: 'Sign out',
@@ -287,6 +292,15 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
           </div>
         )}
 
+        {b.doctor_id && b.status !== 'cancelled' && (
+          <a
+            href={`/${lang}/messages?doctor=${b.doctor_id}`}
+            className="mt-3 inline-flex items-center gap-1 rounded-lg bg-teal-50 px-3 py-1.5 text-sm font-semibold text-teal-800 hover:bg-teal-100"
+          >
+            {c.messageDoctor}
+          </a>
+        )}
+
         {b.status === 'cancelled' && (b.cancelled_by || b.cancellation_reason) && (
           <p className="mt-3 text-xs text-gray-500">
             {b.cancelled_by === 'patient' ? c.cancelledByYou : b.cancelled_by ? c.cancelledByClinic : ''}
@@ -322,6 +336,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
         <div className="max-w-2xl mx-auto flex items-center justify-between gap-3 flex-wrap">
           <h1 className="text-xl font-bold">{c.title}</h1>
           <div className="flex gap-2 flex-wrap">
+            <a href={`/${lang}/messages`} className={headerLink}>{c.messages}</a>
             <a href={`/${lang}/history`} className={headerLink}>{c.history}</a>
             <a href={`/${lang}/appointments/new`} className={headerLink}>{c.bookDoctor}</a>
             <a href={`/${lang}/chat`} className={headerLink}>{c.newBooking}</a>

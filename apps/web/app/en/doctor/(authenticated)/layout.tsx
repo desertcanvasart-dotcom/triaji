@@ -32,11 +32,12 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Today', icon: '🩺', href: '/en/doctor/today' },
+  { label: 'Messages', icon: '💬', href: '/en/doctor/messages' },
   { label: 'My Appointments', icon: '📅', href: '/en/doctor/dashboard' },
   { label: 'Calendar', icon: '📆', href: '/en/doctor/calendar' },
   { label: 'My Availability', icon: '🗓️', href: '/en/doctor/availability' },
   { label: 'Followed Patients', icon: '👥', href: '/en/doctor/patients' },
-  { label: 'Patient Summaries', icon: '📋', href: '/en/doctor/dashboard' },
+  { label: 'Patient Summaries', icon: '📋', href: '/en/doctor/patient-summaries' },
   { label: 'Quick Intake', icon: '⚡', href: '/en/doctor/quick-intake' },
   { label: 'Exam fields', icon: '🧾', href: '/en/doctor/exam-fields' },
   { label: 'Visit types & prices', icon: '🏷️', href: '/en/doctor/visit-types' },
@@ -48,7 +49,7 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 /** The only pages an assistant (migration 077) may open — the front desk. */
-const ASSISTANT_PATHS = ['/en/doctor/today', '/en/doctor/calendar'];
+const ASSISTANT_PATHS = ['/en/doctor/today', '/en/doctor/calendar', '/en/doctor/messages'];
 
 // ─── Sidebar Skeleton ───────────────────────────────────────────────────────
 
@@ -100,6 +101,27 @@ export default function DoctorAuthenticatedLayout({
   const [doctor, setDoctor] = useState<DoctorAccount | null>(null);
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+
+  // Unread patient messages, for the badge on the Messages item.
+  useEffect(() => {
+    let stopped = false;
+    const check = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const res = await fetch('/api/doctor/messages?summary=1', { cache: 'no-store' });
+        if (res.ok && !stopped) setUnreadMessages(((await res.json()) as { unread?: number }).unread ?? 0);
+      } catch {
+        /* the badge just stays as it was */
+      }
+    };
+    check();
+    const timer = setInterval(check, 60_000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [pathname]);
   const [loggingOut, setLoggingOut] = useState(false);
   const [assistantName, setAssistantName] = useState<string | null>(null);
   const isAssistant = assistantName !== null;
@@ -303,7 +325,10 @@ export default function DoctorAuthenticatedLayout({
                 `}
               >
                 <span className="text-lg">{item.icon}</span>
-                <span>{item.label}</span>
+                <span className="flex-1">{item.label}</span>
+                {item.href.endsWith('/doctor/messages') && unreadMessages > 0 && (
+                  <span className="rounded-full bg-teal-600 px-2 py-0.5 text-xs font-bold text-white">{unreadMessages}</span>
+                )}
               </Link>
             );
           })}

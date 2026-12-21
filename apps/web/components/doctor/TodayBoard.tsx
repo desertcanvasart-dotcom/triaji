@@ -7,6 +7,7 @@ import { formatSlotClock } from '@/lib/slots';
 import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { useDoctorView } from './DoctorViewContext';
 import BookAppointmentForm from './BookAppointmentForm';
+import SelfCheckInDialog from './SelfCheckInDialog';
 
 type RowState = 'expected' | 'waiting' | 'called' | 'completed' | 'no_show' | 'cancelled' | 'left';
 
@@ -28,6 +29,8 @@ interface Row {
   appointment_datetime: string | null;
   arrived_at: string | null;
   source: 'booking' | 'walk_in';
+  /** Checked themselves in (kiosk or QR poster). */
+  self_check_in?: boolean;
   appointment_type: 'in_person' | 'telehealth';
   patient_name: string | null;
   patient_phone: string | null;
@@ -115,6 +118,8 @@ const T = {
   colStatus:     { ar: 'الحالة', en: 'Status' },
   colActions:    { ar: 'إجراء', en: 'Actions' },
   walkInTag:     { ar: 'بدون حجز', en: 'Walk-in' },
+  selfCheckIn:   { ar: 'الحضور الذاتي', en: 'Self check-in' },
+  selfTag:       { ar: 'سجّل بنفسه', en: 'Self check-in' },
   clinic:        { ar: 'عيادة', en: 'Clinic' },
   online:        { ar: 'أونلاين', en: 'Online' },
   paid:          { ar: 'مدفوع', en: 'Paid' },
@@ -217,6 +222,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
   const [bookOpen, setBookOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [announceOpen, setAnnounceOpen] = useState(false);
+  const [checkinOpen, setCheckinOpen] = useState(false);
   const [announce, setAnnounce] = useState<{ text: string; audience: 'waiting' | 'all' }>({ text: '', audience: 'waiting' });
   const [walkIn, setWalkIn] = useState({ name: '', phone: '', complaint: '', typeId: '' });
   const [billing, setBilling] = useState<{ row: Row; mode: 'new' | 'pay' } | null>(null);
@@ -452,6 +458,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
       >
         {row.source === 'walk_in' ? t('walkInTag') : row.appointment_type === 'telehealth' ? t('online') : t('clinic')}
         {row.visit_type ? ` · ${row.visit_type.name}` : ''}
+        {row.self_check_in ? ` · ✋ ${t('selfTag')}` : ''}
       </span>
     );
   }
@@ -523,6 +530,13 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
               </button>
               <button
                 type="button"
+                onClick={() => setCheckinOpen(true)}
+                className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                🎫 {t('selfCheckIn')}
+              </button>
+              <button
+                type="button"
                 onClick={() => {
                   setNotice('');
                   setAnnounceOpen((v) => !v);
@@ -551,6 +565,10 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
           )}
         </div>
       </div>
+
+      {checkinOpen && (
+        <SelfCheckInDialog lang={lang} doctorName={data.doctor_name_ar || null} onClose={() => setCheckinOpen(false)} />
+      )}
 
       {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
       {notice && <div className="bg-green-50 text-green-800 text-sm rounded-lg p-3">{notice}</div>}

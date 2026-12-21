@@ -3,10 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { toVisitType } from '@/lib/doctor/visit-types';
+import { announceRegistered as announce, cairoToday, enqueue as enqueueEntry, primaryTenant, type QueueSource } from '@/lib/doctor/queue';
 import {
   sendCalledNotification,
   sendAlmostNextNotification,
-  sendQueueRegisteredNotification,
   sendQueueAnnouncement,
   queueMessagingConfigured,
 } from '@triaji/shared/lib/clinic/queue-notifications';
@@ -45,7 +45,7 @@ interface QueueRow {
   tenant_id: string;
   queue_number: number;
   status: QueueStatus;
-  source: 'walk_in' | 'online_booking' | 'phone_booking';
+  source: QueueSource;
   booking_id: string | null;
   patient_name_ar: string;
   patient_phone: string | null;
@@ -102,6 +102,8 @@ export interface TodayRow {
   appointment_datetime: string | null;
   arrived_at: string | null;
   source: 'booking' | 'walk_in';
+  /** The patient checked themselves in (kiosk or QR), migration 089. */
+  self_check_in: boolean;
   appointment_type: 'in_person' | 'telehealth';
   patient_name: string | null;
   patient_phone: string | null;
@@ -113,8 +115,6 @@ export interface TodayRow {
   visit_type: { id: string; name: string; price_egp: number | null } | null;
 }
 
-/** Rough visit length for the "estimated wait" in the registered message. */
-const AVG_VISIT_MINUTES = 15;
 /** Most patients one announcement goes to. */
 const MAX_ANNOUNCE = 100;
 
@@ -145,16 +145,6 @@ type Locale = 'ar' | 'en';
 /** PostgREST returns embedded relations as an object or a single-element array. */
 function first<T>(v: T | T[] | null | undefined): T | null {
   return Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
-}
-
-/** Today's calendar date in Egypt (YYYY-MM-DD). */
-function cairoToday(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Africa/Cairo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
 }
 
 function nextDay(date: string): string {
@@ -198,46 +188,9 @@ function bookingState(status: BookingStatus): TodayRowState {
   return status;
 }
 
-/** The doctor's primary facility — where walk-ins and check-ins are queued. */
-async function primaryTenant(supabase: SupabaseClient, doctorId: string): Promise<string | null> {
-  const { data } = await supabase.from('doctors').select('tenant_id').eq('id', doctorId).maybeSingle();
-  return (data?.tenant_id as string | null) ?? null;
-}
-
-/** Insert a queue entry with the next number, retrying once on a numbering race. */
-async function enqueue(
-  supabase: SupabaseClient,
-  row: {
-    tenant_id: string;
-    doctor_id: string;
-    queue_date: string;
-    patient_id?: string | null;
-    patient_name_ar: string;
-    patient_phone?: string | null;
-    source: 'walk_in' | 'online_booking';
-    booking_id?: string | null;
-    chief_complaint_ar?: string | null;
-    visit_type_id?: string;
-  }
-) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const { data: queueNumber, error: rpcError } = await supabase.rpc('next_queue_number', {
-      p_tenant_id: row.tenant_id,
-      p_doctor_id: row.doctor_id,
-      p_date: row.queue_date,
-    });
-    if (rpcError) throw new Error(rpcError.message);
-
-    const { data, error } = await supabase
-      .from('clinic_queue')
-      .insert({ ...row, queue_number: queueNumber as number })
-      .select()
-      .single();
-
-    if (!error) return data as QueueRow;
-    if (error.code !== '23505') throw new Error(error.message);
-  }
-  throw new Error('Could not assign a queue number');
+/** Insert a queue entry with the next number (shared with self check-in). */
+function enqueue(supabase: SupabaseClient, row: Parameters<typeof enqueueEntry>[1]): Promise<QueueRow> {
+  return enqueueEntry<QueueRow>(supabase, row);
 }
 
 // ─── GET ────────────────────────────────────────────────────────────────────
@@ -351,6 +304,7 @@ export async function GET(request: NextRequest) {
         appointment_datetime: booking?.appointment_datetime ?? null,
         arrived_at: q.arrived_at,
         source: q.source === 'walk_in' ? 'walk_in' : 'booking',
+        self_check_in: q.source === 'self_check_in',
         appointment_type: booking?.appointment_type ?? 'in_person',
         patient_name: q.patient_name_ar || first(booking?.patients)?.name_ar || null,
         patient_phone: maskPhone(q.patient_phone ?? first(booking?.patients)?.phone_number ?? null),
@@ -378,6 +332,7 @@ export async function GET(request: NextRequest) {
         appointment_datetime: b.appointment_datetime,
         arrived_at: null,
         source: 'booking',
+        self_check_in: false,
         appointment_type: b.appointment_type ?? 'in_person',
         patient_name: patient?.name_ar ?? null,
         patient_phone: maskPhone(patient?.phone_number ?? null),
@@ -536,34 +491,8 @@ export async function POST(request: NextRequest) {
       return updated;
     }
 
-    /**
-     * Tell a patient they are in the queue and what their number is. Best
-     * effort, and honest about the outcome: 'not_configured' when WhatsApp has
-     * no credentials (the client would only log it), so the desk knows to say
-     * the number out loud.
-     */
-    async function announceRegistered(entry: QueueRow): Promise<'sent' | 'failed' | 'not_configured' | 'no_phone'> {
-      if (!entry.patient_phone) return 'no_phone';
-      if (!queueMessagingConfigured()) return 'not_configured';
-      try {
-        const { count } = await supabase
-          .from('clinic_queue')
-          .select('id', { count: 'exact', head: true })
-          .eq('doctor_id', doctorId)
-          .eq('queue_date', day)
-          .eq('status', 'waiting')
-          .lt('queue_number', entry.queue_number);
-        const result = await sendQueueRegisteredNotification(
-          entry.patient_phone,
-          entry.queue_number,
-          (count ?? 0) * AVG_VISIT_MINUTES
-        );
-        return result.success ? 'sent' : 'failed';
-      } catch (err) {
-        console.error('[doctor/today] registered notification failed:', err instanceof Error ? err.message : err);
-        return 'failed';
-      }
-    }
+    /** Tell a patient their number (best effort, honest about the outcome). */
+    const announceRegistered = (entry: QueueRow) => announce(supabase, doctorId, day, entry);
 
     switch (body.action) {
       case 'notify_waiting': {

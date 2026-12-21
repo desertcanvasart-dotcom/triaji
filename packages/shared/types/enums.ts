@@ -154,7 +154,7 @@ export type ClinicRole =
   | 'clinic_billing'
   | 'clinic_doctor';
 
-export type QueueEntrySource = 'walk_in' | 'online_booking' | 'phone_booking';
+export type QueueEntrySource = 'walk_in' | 'online_booking' | 'phone_booking' | 'self_check_in';
 
 export type QueueEntryStatus =
   | 'waiting'
