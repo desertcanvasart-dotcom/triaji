@@ -4,6 +4,7 @@ import type { DocumentType, DoctorAssets, DocumentMeta, DocumentData } from '@/l
 import type { ConsultationSummaryData } from '@/lib/pdf/consultation-summary';
 import { clinicalDocumentPdfUrl } from '@/lib/clinical-documents/storage';
 import { checkDrugInteractions } from '@/lib/interactions/checker';
+import { fromForm } from '@/lib/pdf/from-form';
 import type { InteractionOverride, InteractionResult } from '@triaji/shared/types';
 
 export const dynamic = 'force-dynamic';
@@ -33,6 +34,8 @@ interface RequestBody {
   documentType: DocumentType;
   data: DocumentData;
   overrides?: InteractionOverride[];
+  /** Build the PDF and return it without saving or sending anything. */
+  previewOnly?: boolean;
 }
 
 interface Booking {
@@ -132,9 +135,9 @@ export async function POST(request: NextRequest) {
 
     // 2. Parse body
     const body = (await request.json()) as RequestBody;
-    const { bookingId, documentType, data, overrides: providedOverrides } = body;
+    const { bookingId, documentType, data: rawData, previewOnly } = body;
 
-    if (!bookingId || !documentType || !data) {
+    if (!bookingId || !documentType || !rawData || typeof rawData !== 'object') {
       return NextResponse.json(
         { error: 'بيانات ناقصة: bookingId, documentType, data مطلوبين' },
         { status: 400 }
@@ -148,6 +151,14 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // The forms send camelCase fields; the PDF and item tables read
+    // snake_case. Convert once here (see lib/pdf/from-form.ts).
+    const converted = fromForm(documentType, rawData as unknown as Record<string, unknown>);
+    const data = { ...converted.pdf, items: converted.items } as DocumentData & { items: Record<string, unknown>[] };
+    // The prescription form sends its override reasons inside data.
+    const formOverrides = (rawData as { overrides?: InteractionOverride[] }).overrides;
+    const providedOverrides = body.overrides?.length ? body.overrides : formOverrides;
 
     const supabase = getServiceClient();
 
@@ -175,11 +186,13 @@ export async function POST(request: NextRequest) {
     }
 
     // 3b. Interaction check for prescriptions
-    if (documentType === 'prescription' && 'items' in data) {
+    if (documentType === 'prescription') {
       const prescriptionDrugs = (data.items as Array<{
-        medication_name_ar?: string;
-        medication_name_en?: string;
-      }>).filter((item) => item.medication_name_ar || item.medication_name_en);
+        drug_name_ar?: string;
+        drug_name_en?: string | null;
+      }>)
+        .filter((item) => item.drug_name_ar || item.drug_name_en)
+        .map((item) => ({ medication_name_ar: item.drug_name_ar, medication_name_en: item.drug_name_en ?? undefined }));
 
       if (prescriptionDrugs.length > 0) {
         // Load patient's existing medications
@@ -250,7 +263,8 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        // Log all interactions to interaction_check_log in one insert.
+        // Log all interactions to interaction_check_log in one insert
+        // (only when saving — a preview logs nothing).
         const nowIso = new Date().toISOString();
         const logRows = allInteractions.map((interaction) => {
           const overrideForThis = providedOverrides?.find(
@@ -271,7 +285,9 @@ export async function POST(request: NextRequest) {
             check_source: interaction.source,
           };
         });
-        await supabase.from('interaction_check_log').insert(logRows);
+        if (!previewOnly && logRows.length > 0) {
+          await supabase.from('interaction_check_log').insert(logRows);
+        }
       }
     }
 
@@ -279,9 +295,12 @@ export async function POST(request: NextRequest) {
     // The number comes from an atomic counter RPC (migration 063) so concurrent
     // document creations can't collide; falls back to the legacy count+1 until
     // the migration is applied.
+    // A preview takes no number from the counter.
     const [{ data: rpcDocNumber, error: docNumberError }, { data: patient }] =
       await Promise.all([
-        supabase.rpc('next_clinical_document_number'),
+        previewOnly
+          ? Promise.resolve({ data: 'PREVIEW', error: null })
+          : supabase.rpc('next_clinical_document_number'),
         supabase
           .from('patients')
           .select('id, phone_number, name_ar, patient_profiles(date_of_birth)')
@@ -325,6 +344,11 @@ export async function POST(request: NextRequest) {
     }
     const { generateClinicalPDF } = await import('@/lib/pdf/generator');
     const pdfBytes = await generateClinicalPDF(documentType, pdfData, doctorAssets, meta);
+
+    // A preview stops here: nothing is uploaded, saved or sent.
+    if (previewOnly) {
+      return NextResponse.json({ pdfBase64: Buffer.from(pdfBytes).toString('base64') });
+    }
 
     // 8. Upload PDF to Supabase Storage
     const storagePath = `${typedBooking.patient_id}/${docNumber}.pdf`;
@@ -376,84 +400,33 @@ export async function POST(request: NextRequest) {
     // 11. Create child items based on document type
     const recordId = (healthRecord as { id: string }).id;
 
-    if (documentType === 'prescription' && 'items' in data) {
-      const prescriptionItems = (data.items as Array<{
-        medication_name_ar?: string;
-        medication_name_en?: string;
-        dosage?: string;
-        frequency?: string;
-        duration?: string;
-        notes?: string;
-      }>).map((item) => ({
-        health_record_id: recordId,
-        medication_name_ar: item.medication_name_ar ?? null,
-        medication_name_en: item.medication_name_en ?? null,
-        dosage: item.dosage ?? null,
-        frequency: item.frequency ?? null,
-        duration: item.duration ?? null,
-        notes: item.notes ?? null,
-      }));
-      if (prescriptionItems.length > 0) {
-        await supabase.from('prescription_items').insert(prescriptionItems);
-      }
-    }
-
-    if (documentType === 'lab_order' && 'items' in data) {
-      const labItems = (data.items as Array<{
-        test_name_ar?: string;
-        test_name_en?: string;
-        urgency?: string;
-        notes?: string;
-      }>).map((item) => ({
-        health_record_id: recordId,
-        test_name_ar: item.test_name_ar ?? null,
-        test_name_en: item.test_name_en ?? null,
-        urgency: item.urgency ?? null,
-        notes: item.notes ?? null,
-      }));
-      if (labItems.length > 0) {
-        await supabase.from('lab_order_items').insert(labItems);
-      }
-    }
-
-    if (documentType === 'imaging_order' && 'items' in data) {
-      const imagingItems = (data.items as Array<{
-        modality?: string;
-        body_part_ar?: string;
-        body_part_en?: string;
-        clinical_indication?: string;
-        notes?: string;
-      }>).map((item) => ({
-        health_record_id: recordId,
-        modality: item.modality ?? null,
-        body_part_ar: item.body_part_ar ?? null,
-        body_part_en: item.body_part_en ?? null,
-        clinical_indication: item.clinical_indication ?? null,
-        notes: item.notes ?? null,
-      }));
-      if (imagingItems.length > 0) {
-        await supabase.from('imaging_order_items').insert(imagingItems);
-      }
+    // The rows already carry the item tables' own column names (see
+    // lib/pdf/from-form.ts). A failed insert is logged, not fatal: the PDF is
+    // the document of record and is already saved.
+    const itemTable =
+      documentType === 'prescription' ? 'prescription_items'
+      : documentType === 'lab_order' ? 'lab_order_items'
+      : documentType === 'imaging_order' ? 'imaging_order_items'
+      : null;
+    if (itemTable && data.items.length > 0) {
+      const { error: itemsError } = await supabase
+        .from(itemTable)
+        .insert(data.items.map((item, i) => ({ ...item, health_record_id: recordId, sort_order: i })));
+      if (itemsError) console.error(`[clinical-document] ${itemTable} insert failed:`, itemsError.message);
     }
 
     if (documentType === 'consultation_summary' && typedBooking.session_id) {
-      const summaryData = data as {
-        diagnosis_ar?: string;
-        diagnosis_en?: string;
-        treatment_plan_ar?: string;
-        treatment_plan_en?: string;
-        follow_up_notes_ar?: string;
-      };
       // session_summaries columns: doctor_assessment_*, doctor_plan_*, doctor_followup_ar.
-      // There is no doctor_followup_en column, so follow_up_notes_en is dropped.
+      // There is no doctor_followup_en column.
+      const summary = converted.summary;
       await supabase
         .from('session_summaries')
         .update({
-          doctor_assessment_ar: summaryData.diagnosis_ar ?? null,
-          doctor_assessment_en: summaryData.diagnosis_en ?? null,
-          doctor_plan_ar: summaryData.treatment_plan_ar ?? null,
-          doctor_plan_en: summaryData.treatment_plan_en ?? null,
-          doctor_followup_ar: summaryData.follow_up_notes_ar ?? null,
+          doctor_assessment_ar: summary?.assessment_ar ?? null,
+          doctor_assessment_en: summary?.assessment_en ?? null,
+          doctor_plan_ar: summary?.plan_ar ?? null,
+          doctor_plan_en: summary?.plan_en ?? null,
+          doctor_followup_ar: summary?.followup_ar ?? null,
         })
         .eq('session_id', typedBooking.session_id);
     }
