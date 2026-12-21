@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
 import PaymentSettingsSection from './PaymentSettingsSection';
+import { clinicCapacity } from '@/lib/clinic/capacity';
 
 type BookingMode = 'walk_in_only' | 'slots_only' | 'both';
 
@@ -211,6 +212,9 @@ export default function SettingsForm({
             <span className="text-sm text-gray-400 mr-2">دقيقة</span>
           </div>
         </div>
+
+        {/* What these hours hold, live as the owner changes them */}
+        <CapacityLine config={config} />
       </section>
 
       {/* Booking Mode */}
@@ -364,4 +368,45 @@ export default function SettingsForm({
       </div>
     </div>
   );
+}
+
+/** "≈ 4 patients an hour · 32 a day · 160 a week" from the hours above. */
+function CapacityLine({ config }: { config: TenantConfig }) {
+  const cap = clinicCapacity(
+    config.opening_time,
+    config.closing_time,
+    config.working_days.length,
+    config.estimated_minutes_per_patient,
+  );
+  if (!cap) {
+    return (
+      <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        اختار وقت فتح ووقت إغلاق مختلفين عشان نحسب عدد المرضى.
+      </p>
+    );
+  }
+  const hours = Math.floor(cap.openMinutes / 60);
+  const mins = cap.openMinutes % 60;
+  return (
+    <div className="rounded-lg bg-teal-50 px-3 py-2.5 text-sm text-teal-900">
+      <p className="font-medium">
+        ≈ <span dir="ltr">{cap.perHour}</span> مريض في الساعة · <span dir="ltr">{cap.perDay}</span> في اليوم ·{' '}
+        <span dir="ltr">{cap.perWeek}</span> في الأسبوع
+      </p>
+      <p className="mt-0.5 text-xs text-teal-700">
+        العيادة مفتوحة {countAr(hours, 'ساعة', 'ساعتين', 'ساعات')}
+        {mins ? ` و${countAr(mins, 'دقيقة', 'دقيقتين', 'دقائق')}` : ''} في اليوم ×{' '}
+        {countAr(config.working_days.length, 'يوم', 'يومين', 'أيام')}
+        {cap.overnight ? ' (المواعيد بتعدّي نص الليل)' : ''}.
+      </p>
+    </div>
+  );
+}
+
+/** Arabic counted noun: 1 ساعة، 2 ساعتين، 3–10 ساعات، 11+ ساعة. */
+function countAr(n: number, one: string, two: string, few: string): string {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return `${n} ${few}`;
+  return `${n} ${one}`;
 }
