@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import GpInteractionAlerts from '@/components/doctor/GpInteractionAlerts';
+import { NowSeeingPanel } from '@/components/doctor/NowSeeing';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -271,6 +272,9 @@ export default function DoctorDashboardPage() {
         </h1>
         <p className="text-sm text-white/85 mt-1">{formatArabicDate(new Date())}</p>
       </div>
+
+      {/* Who is in the room now, and who is next */}
+      <NowSeeingPanel lang="ar" />
 
       {/* Stat tiles */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
