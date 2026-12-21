@@ -255,7 +255,7 @@ export default function PaediatricDoseCalculator({
       )}
 
       {!calcLoading && calculated.map((dose) => (
-        <div key={dose.drugId} className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div key={dose.drugId} className="bg-white rounded-lg overflow-hidden shadow-card">
           {/* Drug header */}
           <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
             <p className="text-sm font-bold text-gray-900 font-cairo">{dose.drugNameAr}</p>

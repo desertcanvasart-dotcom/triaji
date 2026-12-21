@@ -210,9 +210,9 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
 
   return (
     <div className="px-4 pt-16 pb-6 sm:px-6 md:p-8 space-y-6 max-w-3xl" dir={isRtl ? 'rtl' : 'ltr'}>
-      <div>
-        <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
-        <p className="text-gray-500 mt-2 text-sm leading-relaxed">{t('subtitle')}</p>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-700 via-slate-600 to-teal-600 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>🧾</span>{t('title')}</h1>
+        <p className="text-white/85 mt-2 text-sm leading-relaxed">{t('subtitle')}</p>
       </div>
 
       {error && <div className="bg-red-50 text-red-700 text-sm rounded-lg p-3">{error}</div>}
@@ -232,7 +232,7 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
       )}
 
       {formOpen ? (
-        <form onSubmit={create} className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+        <form onSubmit={create} className="bg-white rounded-2xl p-4 space-y-3 shadow-card">
           <input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder={t('label')} required maxLength={80} className={input} />
           <label className="block text-xs text-gray-600 space-y-1">
             <span>{t('type')}</span>

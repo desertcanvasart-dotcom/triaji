@@ -119,7 +119,7 @@ export default function GpInteractionAlerts({
 
   return (
     <div
-      className="bg-white rounded-xl border border-gray-200 overflow-hidden"
+      className="bg-white rounded-2xl overflow-hidden shadow-card"
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       {/* Section header */}

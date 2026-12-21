@@ -141,7 +141,7 @@ export default function ExamFieldsCard({ bookingId, lang }: { bookingId: string;
   }
 
   if (loading) {
-    return <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 h-24 animate-pulse" />;
+    return <div className="bg-white rounded-2xl p-6 h-24 animate-pulse shadow-card" />;
   }
 
   const dirty = fields.some((f) => f.field_type !== 'file' && (values[f.id] ?? '') !== (saved[f.id] ?? ''));
@@ -150,7 +150,7 @@ export default function ExamFieldsCard({ bookingId, lang }: { bookingId: string;
     'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500';
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-4">
+    <div className="bg-white rounded-2xl p-6 space-y-4 shadow-card">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-bold text-navy">{t('title')}</h2>
         <Link href={`/${lang}/doctor/exam-fields`} className="text-xs font-medium text-teal-700 hover:underline">

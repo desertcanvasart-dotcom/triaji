@@ -164,9 +164,9 @@ export default function QuickIntakePage() {
       `}</style>
 
       {/* Page header */}
-      <div>
-        <h1 className="text-2xl font-bold text-navy">Quick intake</h1>
-        <p className="text-sm text-gray-500 mt-1">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-700 via-emerald-600 to-emerald-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-['']">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>⚡</span>Quick intake</h1>
+        <p className="text-sm text-white/85 mt-1">
           Quick assessment for a walk-in patient without a prior appointment
         </p>
       </div>
@@ -175,7 +175,7 @@ export default function QuickIntakePage() {
       {!result ? (
         <div className="space-y-6">
           {/* Step 1: Basic info */}
-          <section className="bg-white rounded-2xl shadow-sm p-6 space-y-5">
+          <section className="bg-white rounded-2xl p-6 space-y-5 shadow-card">
             <h2 className="text-lg font-bold text-navy">Basic information</h2>
 
             {/* Sex */}
@@ -278,7 +278,7 @@ export default function QuickIntakePage() {
           </section>
 
           {/* Step 2: Symptoms */}
-          <section className="bg-white rounded-2xl shadow-sm p-6 space-y-4">
+          <section className="bg-white rounded-2xl p-6 space-y-4 shadow-card">
             <h2 className="text-lg font-bold text-navy">Symptoms</h2>
             <textarea
               value={form.symptoms}
@@ -308,7 +308,7 @@ export default function QuickIntakePage() {
       ) : (
         /* Step 4: Result display */
         <div className="space-y-6">
-          <section className="bg-white rounded-2xl shadow-sm p-6 space-y-5">
+          <section className="bg-white rounded-2xl p-6 space-y-5 shadow-card">
             <h2 className="text-lg font-bold text-navy">Assessment result</h2>
 
             {/* Urgency badge */}

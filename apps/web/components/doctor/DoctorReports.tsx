@@ -208,8 +208,10 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="max-w-5xl mx-auto p-4 sm:p-6 font-cairo">
-      <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
-      <p className="mt-1 text-sm text-gray-500">{t('subtitle')}</p>
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-700 via-amber-600 to-amber-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-[''] mb-2">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>📊</span>{t('title')}</h1>
+        <p className="mt-1 text-sm text-white/85">{t('subtitle')}</p>
+      </div>
 
       <div className="mt-5 flex flex-wrap items-end gap-2">
         {(['thisMonth', 'lastMonth', 'last7', 'thisYear'] as Preset[]).map((p) => (
@@ -331,11 +333,11 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
             <p className="mt-8 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100 py-10">{t('empty')}</p>
           ) : (
             <>
-              <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+              <section className="mt-6 bg-white rounded-2xl overflow-hidden shadow-card">
                 <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{monthly ? t('byMonth') : t('byDay')}</h2>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-gray-50 text-gray-500 text-xs">
+                    <thead className="bg-amber-50/70 text-amber-900/70 text-xs">
                       <tr>
                         <th className="px-4 py-2 text-start font-medium">{monthly ? t('month') : t('date')}</th>
                         <th className="px-4 py-2 text-start font-medium">{t('seen')}</th>
@@ -352,11 +354,11 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
                           <td className="px-4 py-2 text-gray-700 whitespace-nowrap">{money(r.billed_egp)}</td>
                           <td className="px-4 py-2 text-gray-900 font-medium whitespace-nowrap">{money(r.collected_egp)}</td>
                           <td className="px-4 py-2" aria-hidden="true">
-                            <div className="h-1.5 rounded-full bg-gray-100 mb-1">
-                              <div className="h-1.5 rounded-full bg-gray-300" style={{ width: `${(r.billed_egp / peak) * 100}%` }} />
+                            <div className="h-2 rounded-full bg-gray-100 mb-1">
+                              <div className="h-2 rounded-full bg-amber-200" style={{ width: `${(r.billed_egp / peak) * 100}%` }} />
                             </div>
-                            <div className="h-1.5 rounded-full bg-gray-100">
-                              <div className="h-1.5 rounded-full bg-teal-600" style={{ width: `${(r.collected_egp / peak) * 100}%` }} />
+                            <div className="h-2 rounded-full bg-gray-100">
+                              <div className="h-2 rounded-full bg-gradient-to-r from-teal-600 to-teal-400" style={{ width: `${(r.collected_egp / peak) * 100}%` }} />
                             </div>
                           </td>
                         </tr>
@@ -369,7 +371,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
 
               <div className="mt-6 grid md:grid-cols-2 gap-4">
                 {report.by_visit_type.length > 0 && (
-                  <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                  <section className="bg-white rounded-2xl overflow-hidden shadow-card">
                     <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('byType')}</h2>
                     <ul className="divide-y divide-gray-50 text-sm">
                       {report.by_visit_type.map((v) => (
@@ -387,7 +389,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
                   </section>
                 )}
                 {report.expenses && report.expenses.by_category.length > 0 && (
-                  <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                  <section className="bg-white rounded-2xl overflow-hidden shadow-card">
                     <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('bySpend')}</h2>
                     <ul className="divide-y divide-gray-50 text-sm">
                       {report.expenses.by_category.map((c) => (
@@ -400,7 +402,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
                   </section>
                 )}
                 {report.insurers && report.insurers.by_insurer.length > 0 && (
-                  <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                  <section className="bg-white rounded-2xl overflow-hidden shadow-card">
                     <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('byInsurer')}</h2>
                     <ul className="divide-y divide-gray-50 text-sm">
                       {report.insurers.by_insurer.map((i) => (
@@ -413,7 +415,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
                   </section>
                 )}
                 {report.by_method.length > 0 && (
-                  <section className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+                  <section className="bg-white rounded-2xl overflow-hidden shadow-card">
                     <h2 className="px-4 py-3 text-sm font-semibold text-navy border-b border-gray-100">{t('byMethod')}</h2>
                     <ul className="divide-y divide-gray-50 text-sm">
                       {report.by_method.map((m) => (
@@ -451,8 +453,10 @@ function Card({
 }) {
   const color =
     tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-navy';
+  const bar = tone === 'good' ? 'bg-teal-400' : tone === 'warn' ? 'bg-amber-400' : tone === 'bad' ? 'bg-rose-400' : 'bg-amber-300';
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+    <div className="relative overflow-hidden bg-white rounded-2xl p-4 shadow-card">
+      <span aria-hidden className={`absolute inset-x-0 top-0 h-1 ${bar}`} />
       <p className="text-xs text-gray-500">{label}</p>
       <p className={`mt-1 font-bold ${small ? 'text-lg' : 'text-2xl'} ${color}`}>{value}</p>
       {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}

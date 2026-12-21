@@ -495,16 +495,19 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
         />
       )}
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="relative overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised">
+        <div aria-hidden className="pointer-events-none absolute -top-20 end-[-4rem] h-56 w-56 rounded-full bg-white/10" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-24 start-10 h-44 w-44 rounded-full bg-white/10" />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-navy">{t('title')}</h1>
-          <p className="text-gray-500 mt-1">{formatDay(data.date, lang)}</p>
+          <h1 className="flex items-center gap-2 text-2xl font-bold"><span aria-hidden>🩺</span>{t('title')}</h1>
+          <p className="text-white/85 mt-1">{formatDay(data.date, lang)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={load}
-            className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+            className="px-4 py-2 rounded-xl bg-white/15 ring-1 ring-inset ring-white/25 text-sm font-medium text-white hover:bg-white/25 transition-colors"
           >
             {t('refresh')}
           </button>
@@ -515,7 +518,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
               setNotice('');
               setBookOpen((v) => !v);
             }}
-            className="px-4 py-2 border border-teal-600 text-teal-700 rounded-lg text-sm font-medium hover:bg-teal-50 transition-colors"
+            className="px-4 py-2 rounded-xl bg-white text-sm font-semibold text-teal-700 shadow-sm hover:bg-teal-50 transition-colors"
           >
             {t('bookAppt')}
           </button>
@@ -524,14 +527,14 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
               <button
                 type="button"
                 onClick={openScreen}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                className="px-4 py-2 rounded-xl bg-white/15 ring-1 ring-inset ring-white/25 text-sm font-medium text-white hover:bg-white/25 transition-colors"
               >
                 📺 {t('screen')}
               </button>
               <button
                 type="button"
                 onClick={() => setCheckinOpen(true)}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                className="px-4 py-2 rounded-xl bg-white/15 ring-1 ring-inset ring-white/25 text-sm font-medium text-white hover:bg-white/25 transition-colors"
               >
                 🎫 {t('selfCheckIn')}
               </button>
@@ -541,14 +544,14 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
                   setNotice('');
                   setAnnounceOpen((v) => !v);
                 }}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                className="px-4 py-2 rounded-xl bg-white/15 ring-1 ring-inset ring-white/25 text-sm font-medium text-white hover:bg-white/25 transition-colors"
               >
                 📢 {t('announce')}
               </button>
               <button
                 type="button"
                 onClick={() => setWalkInOpen((v) => !v)}
-                className="px-4 py-2 border border-teal-600 text-teal-700 rounded-lg text-sm font-medium hover:bg-teal-50 transition-colors"
+                className="px-4 py-2 rounded-xl bg-white text-sm font-semibold text-teal-700 shadow-sm hover:bg-teal-50 transition-colors"
               >
                 {t('addWalkIn')}
               </button>
@@ -556,13 +559,14 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
                 type="button"
                 onClick={() => run('call_next')}
                 disabled={!hasWaiting || busy !== null}
-                className="px-4 py-2 bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-sm font-semibold transition-colors"
+                className="px-4 py-2 bg-coral-600 hover:bg-coral-700 shadow-glow-coral disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed text-white rounded-xl text-sm font-bold transition-colors"
               >
                 {t('callNext')}
                 {hasWaiting ? ` (${data.stats.waiting})` : ''}
               </button>
             </>
           )}
+        </div>
         </div>
       </div>
 
@@ -575,7 +579,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
 
       {/* Message everyone who is waiting (doctor running late, …) */}
       {announceOpen && data.has_clinic && (
-        <form onSubmit={sendAnnouncement} className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+        <form onSubmit={sendAnnouncement} className="bg-white rounded-2xl shadow-card p-4 space-y-3 animate-rise">
           <div>
             <h2 className="text-sm font-semibold text-navy">{t('announceTitle')}</h2>
             <p className="text-xs text-gray-500 mt-0.5">{t('announceHint')}</p>
@@ -724,14 +728,22 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
 
       {/* Current patient */}
       <div
-        className={`rounded-xl border-2 p-5 ${
-          current ? 'border-amber-300 bg-amber-50' : 'border-dashed border-gray-200 bg-white'
+        className={`rounded-2xl p-5 transition-all ${
+          current
+            ? 'bg-gradient-to-br from-amber-50 via-white to-coral-50 ring-2 ring-amber-300 shadow-raised'
+            : 'border-2 border-dashed border-teal-200 bg-white/70'
         }`}
       >
         {current ? (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold text-amber-700">{t('inRoom')}</p>
+              <p className="flex items-center gap-2 text-xs font-semibold text-amber-700">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75 motion-reduce:hidden" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-500" />
+                </span>
+                {t('inRoom')}
+              </p>
               <p className="text-xl font-bold text-navy mt-1">
                 {current.queue_number != null && <span className="text-amber-700">#{current.queue_number} — </span>}
                 {current.patient_name ?? t('unknown')}
@@ -744,7 +756,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
               {canExam && current.booking_id && (
                 <Link
                   href={consultHref(current.booking_id)}
-                  className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-sm font-semibold transition-colors"
+                  className="px-5 py-2.5 bg-coral-600 hover:bg-coral-700 shadow-glow-coral text-white rounded-xl text-sm font-bold transition-colors"
                 >
                   {t('openExam')}
                 </Link>
@@ -753,7 +765,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
                 type="button"
                 onClick={() => run('complete', { queue_id: current.queue_id, booking_id: current.booking_id }, current.key)}
                 disabled={busy !== null}
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-sm font-semibold transition-colors"
+                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-sm font-semibold shadow-sm transition-colors"
               >
                 ✓ {t('markDone')}
               </button>
@@ -766,19 +778,19 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
 
       {/* Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
-        <Stat label={t('statTotal')} value={String(data.stats.total)} accent="text-navy" />
-        <Stat label={t('statExpected')} value={String(data.stats.expected)} accent="text-slate-600" />
-        <Stat label={t('statWaiting')} value={String(data.stats.waiting)} accent="text-amber-600" />
-        <Stat label={t('statDone')} value={String(data.stats.completed)} accent="text-emerald-600" />
-        <Stat label={t('statNoShow')} value={String(data.stats.no_show)} accent="text-red-600" />
-        <Stat label={`${t('collected')} (${t('egp')})`} value={money(data.stats.collected, lang)} accent="text-teal-700" />
-        <Stat label={`${t('outstanding')} (${t('egp')})`} value={money(data.stats.outstanding, lang)} accent="text-orange-600" />
+        <Stat bar="bg-navy" label={t('statTotal')} value={String(data.stats.total)} accent="text-navy" />
+        <Stat bar="bg-slate-400" label={t('statExpected')} value={String(data.stats.expected)} accent="text-slate-600" />
+        <Stat bar="bg-amber-400" label={t('statWaiting')} value={String(data.stats.waiting)} accent="text-amber-600" />
+        <Stat bar="bg-emerald-400" label={t('statDone')} value={String(data.stats.completed)} accent="text-emerald-600" />
+        <Stat bar="bg-rose-400" label={t('statNoShow')} value={String(data.stats.no_show)} accent="text-red-600" />
+        <Stat label={`${t('collected')} (${t('egp')})`} value={money(data.stats.collected, lang)} accent="text-teal-700" bar="bg-teal-400" />
+        <Stat label={`${t('outstanding')} (${t('egp')})`} value={money(data.stats.outstanding, lang)} accent="text-coral-600" bar="bg-coral-400" />
       </div>
 
       {/* Day list */}
       {data.rows.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 text-center">
-          <div className="text-5xl mb-4">📋</div>
+        <div className="bg-white rounded-2xl shadow-card p-12 text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-teal-100 text-3xl">📋</div>
           <p className="text-gray-600 text-lg mb-2">{t('empty')}</p>
           <p className="text-sm text-gray-400">{t('emptyHint')}</p>
         </div>
@@ -791,8 +803,8 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
             return (
               <div
                 key={row.key}
-                className={`rounded-xl border p-4 space-y-3 ${
-                  row.state === 'called' ? 'bg-amber-50 border-amber-200' : finished ? 'bg-gray-50 border-gray-200' : 'bg-white border-gray-200'
+                className={`rounded-2xl p-4 space-y-3 ${
+                  row.state === 'called' ? 'bg-amber-50 ring-2 ring-amber-200 shadow-card' : finished ? 'bg-gray-50 ring-1 ring-gray-200' : 'bg-white shadow-card'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
@@ -819,11 +831,11 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
           })}
         </div>
 
-        <div className="hidden md:block bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="hidden md:block bg-white rounded-2xl shadow-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-200 text-navy">
+                <tr className="bg-teal-50/70 border-b border-teal-100 text-teal-900">
                   {(['colNo', 'colPatient', 'colTime', 'colType', 'colAmount', 'colStatus', 'colActions'] as const).map((k) => (
                     <th key={k} className="text-start px-4 py-3 font-semibold whitespace-nowrap">
                       {t(k)}
@@ -1226,9 +1238,10 @@ function InvoiceDialog({
   );
 }
 
-function Stat({ label, value, accent }: { label: string; value: string; accent: string }) {
+function Stat({ label, value, accent, bar }: { label: string; value: string; accent: string; bar: string }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4 text-center">
+    <div className="relative overflow-hidden bg-white rounded-2xl shadow-card p-4 text-center transition-shadow hover:shadow-raised">
+      <span aria-hidden className={`absolute inset-x-0 top-0 h-1 ${bar}`} />
       <p className={`text-2xl font-bold ${accent}`}>{value}</p>
       <p className="text-xs text-gray-500 mt-1">{label}</p>
     </div>

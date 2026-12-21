@@ -421,7 +421,7 @@ export function ExamBillingCard({
   const invoices = flow?.invoices ?? [];
 
   return (
-    <section id="exam-billing" className="bg-white rounded-2xl shadow-sm border-t-4 border-teal-600 p-6 space-y-4 scroll-mt-28">
+    <section id="exam-billing" className="bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 scroll-mt-28 shadow-card">
       <div>
         <h2 className="text-lg font-bold text-navy">{t.title}</h2>
         <p className="text-sm text-gray-500 mt-1">{t.hint}</p>
@@ -511,7 +511,7 @@ export function ExamBillingCard({
         ) : (
           <ul className="space-y-2">
             {lines.map((l) => (
-              <li key={l.key} className="flex items-center justify-between gap-3 text-sm bg-white rounded-lg border border-gray-200 px-3 py-2">
+              <li key={l.key} className="flex items-center justify-between gap-3 text-sm bg-white rounded-lg px-3 py-2 shadow-card">
                 <span className="text-navy">
                   {l.description}
                   {l.qty > 1 && <span className="text-gray-400"> × {l.qty}</span>}

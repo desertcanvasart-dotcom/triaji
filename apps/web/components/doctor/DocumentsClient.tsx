@@ -178,7 +178,7 @@ export default function DocumentsClient({ lang }: Props) {
         <p className="text-gray-500 text-sm mb-6 leading-relaxed">{COPY.intro[lang]}</p>
 
         {!loading && requiredSpecs.length > 0 && (
-          <div className="bg-white rounded-xl border border-gray-200 p-4 mb-6">
+          <div className="bg-white rounded-2xl p-4 mb-6 shadow-card">
             <div className="flex items-center justify-between text-sm mb-2">
               <span className="font-semibold text-gray-700">{COPY.progress[lang]}</span>
               <span className="text-gray-500 ltr-nums" dir="ltr">
@@ -204,7 +204,7 @@ export default function DocumentsClient({ lang }: Props) {
         {loading ? (
           <div className="space-y-3">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="bg-white rounded-xl border border-gray-200 h-28 animate-pulse" />
+              <div key={i} className="bg-white rounded-2xl h-28 animate-pulse shadow-card" />
             ))}
           </div>
         ) : (
@@ -249,7 +249,7 @@ function DocumentRow({
   const hint = lang === 'ar' ? spec.hint_ar : spec.hint_en;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4">
+    <div className="bg-white rounded-2xl p-4 shadow-card">
       <div className="flex items-start justify-between gap-3 mb-1">
         <div>
           <h2 className="font-semibold text-gray-900 text-sm">

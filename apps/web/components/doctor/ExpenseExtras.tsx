@@ -234,7 +234,7 @@ export function ExpenseVendors({ lang, onChanged }: { lang: Lang; onChanged: () 
           {data.vendors.length === 0 ? (
             <p className="mt-6 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100 py-10">{t('vEmpty')}</p>
           ) : (
-            <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+            <section className="mt-6 bg-white rounded-2xl overflow-hidden shadow-card">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="bg-gray-50 text-gray-500 text-xs">
@@ -436,7 +436,7 @@ export function ExpenseRecurring({ lang, vendors }: { lang: Lang; vendors: Vendo
 
       {items && items.length === 0 && <p className="mt-6 text-center text-sm text-gray-500 bg-white rounded-xl border border-gray-100 py-10">{t('rEmpty')}</p>}
       {items && items.length > 0 && (
-        <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+        <section className="mt-6 bg-white rounded-2xl overflow-hidden shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-gray-500 text-xs">
@@ -619,7 +619,7 @@ export function ExpenseBudgets({ lang }: { lang: Lang }) {
             />
           </div>
 
-          <section className="mt-6 bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
+          <section className="mt-6 bg-white rounded-2xl overflow-hidden shadow-card">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-gray-50 text-gray-500 text-xs">
@@ -657,7 +657,7 @@ export function ExpenseBudgets({ lang }: { lang: Lang }) {
                             <div className="flex items-center gap-2">
                               <div className="flex-1 h-1.5 rounded-full bg-gray-100">
                                 <div
-                                  className={`h-1.5 rounded-full ${over ? 'bg-red-500' : 'bg-teal-600'}`}
+                                  className={`h-1.5 rounded-full ${over ? 'bg-gradient-to-r from-rose-600 to-rose-400' : 'bg-gradient-to-r from-teal-600 to-teal-400'}`}
                                   style={{ width: `${Math.min(100, (r.actual_egp / r.budget_egp) * 100)}%` }}
                                 />
                               </div>
@@ -690,7 +690,7 @@ export function ExpenseBudgets({ lang }: { lang: Lang }) {
 function Tile({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: 'good' | 'warn' | 'bad' }) {
   const color = tone === 'good' ? 'text-teal-600' : tone === 'warn' ? 'text-amber-600' : tone === 'bad' ? 'text-red-600' : 'text-navy';
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+    <div className="bg-white rounded-2xl p-4 shadow-card">
       <p className="text-xs text-gray-500">{label}</p>
       <p className={`mt-1 font-bold text-lg ${color}`}>{value}</p>
       {hint && <p className="mt-1 text-xs text-gray-400">{hint}</p>}

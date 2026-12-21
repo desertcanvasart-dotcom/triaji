@@ -96,7 +96,7 @@ export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
   if (loading || (clinics.length === 0 && !canCreate)) return null;
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4">
+    <div className="bg-white rounded-lg p-4 shadow-card">
       <h2 className="text-sm font-semibold text-navy mb-3">{t.title}</h2>
 
       {clinics.length > 0 && (
