@@ -105,9 +105,9 @@ export default function DoctorInsurance({ lang }: { lang: Lang }) {
   ];
 
   return (
-    <div dir={isRtl ? 'rtl' : 'ltr'} className="max-w-6xl mx-auto p-4 sm:p-6 font-cairo">
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="space-y-6 font-cairo">
       <div className="no-print">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-700 via-violet-600 to-fuchsia-500 p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-[''] mb-2">
+        <div className="relative overflow-hidden rounded-3xl bg-brand-gradient p-5 sm:p-6 text-white shadow-raised before:pointer-events-none before:absolute before:-top-16 before:end-[-3rem] before:h-48 before:w-48 before:rounded-full before:bg-white/10 before:content-[''] mb-2">
           <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>🛡️</span>{T.title[lang]}</h1>
           <p className="mt-1 text-sm text-white/85">{T.subtitle[lang]}</p>
         </div>

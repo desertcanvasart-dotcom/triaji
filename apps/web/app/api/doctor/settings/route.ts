@@ -12,6 +12,8 @@ interface DoctorAccount {
 }
 
 interface SettingsUpdatePayload {
+  name_ar?: string;
+  name_en?: string | null;
   signature_url?: string;
   stamp_url?: string;
   use_text_stamp?: boolean;
@@ -23,6 +25,8 @@ interface SettingsUpdatePayload {
 }
 
 const ALLOWED_FIELDS: (keyof SettingsUpdatePayload)[] = [
+  'name_ar',
+  'name_en',
   'signature_url',
   'stamp_url',
   'use_text_stamp',
@@ -158,6 +162,25 @@ export async function PUT(request: NextRequest) {
       }
     }
 
+    // The doctor's own name (to fix a misspelling). Arabic is required; English
+    // is optional and clears to null. Both are mirrored onto the public
+    // `doctors` row below so patients see the same spelling.
+    const NAME_MAX = 80;
+    if ('name_ar' in updates) {
+      const nameAr = typeof updates.name_ar === 'string' ? updates.name_ar.trim().replace(/\s+/g, ' ') : '';
+      if (nameAr.length < 2 || nameAr.length > NAME_MAX) {
+        return NextResponse.json({ error: 'الاسم بالعربي لازم يكون من 2 لـ 80 حرف' }, { status: 400 });
+      }
+      updates.name_ar = nameAr;
+    }
+    if ('name_en' in updates) {
+      const nameEn = typeof updates.name_en === 'string' ? updates.name_en.trim().replace(/\s+/g, ' ') : '';
+      if (nameEn.length > NAME_MAX) {
+        return NextResponse.json({ error: 'الاسم بالإنجليزي أطول من 80 حرف' }, { status: 400 });
+      }
+      updates.name_en = nameEn || null;
+    }
+
     if (Object.keys(updates).length === 0) {
       return NextResponse.json(
         { error: 'لا توجد بيانات للتحديث' },
@@ -179,6 +202,19 @@ export async function PUT(request: NextRequest) {
         { error: 'فشل في تحديث الإعدادات' },
         { status: 500 }
       );
+    }
+
+    const nameChange: Record<string, unknown> = {};
+    if ('name_ar' in updates) nameChange.name_ar = updates.name_ar;
+    if ('name_en' in updates) nameChange.name_en = updates.name_en;
+    if (Object.keys(nameChange).length > 0 && doctorAccount.doctor_id) {
+      const { error: syncError } = await supabase
+        .from('doctors')
+        .update(nameChange)
+        .eq('id', doctorAccount.doctor_id);
+      if (syncError) {
+        console.error('[doctor/settings] name saved but public profile not updated:', syncError.message);
+      }
     }
 
     return NextResponse.json({ settings: updated });

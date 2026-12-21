@@ -13,6 +13,14 @@
     @apply bg-canvas text-gray-900;
   }
 
+  /* Typed text stays dark even inside a coloured section — a field that
+     inherits white text shows the words only once they're selected. */
+  input,
+  textarea,
+  select {
+    @apply text-gray-900;
+  }
+
   ::selection {
     @apply bg-teal-200 text-teal-950;
   }
