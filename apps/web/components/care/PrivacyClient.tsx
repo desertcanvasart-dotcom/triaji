@@ -354,7 +354,7 @@ export default function PrivacyClient({ lang }: PrivacyClientProps) {
 
         {/* Grant Modal */}
         {showGrantModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-teal-950/40">
             <div className="bg-white rounded-2xl w-full max-w-md p-6 space-y-5 shadow-xl" dir={isRTL ? 'rtl' : 'ltr'}>
               <h3 className="text-lg font-bold text-navy">{str('grantNew', lang)}</h3>
 

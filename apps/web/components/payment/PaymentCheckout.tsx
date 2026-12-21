@@ -290,7 +290,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
         className="min-h-screen bg-gray-50 flex items-center justify-center px-4"
         style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
-        <div className="bg-white rounded-2xl shadow-sm p-6 w-full max-w-md text-center">
+        <div className="bg-white rounded-2xl shadow-card p-6 w-full max-w-md text-center">
           <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <svg className="w-8 h-8 text-yellow-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -332,7 +332,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
 
       <div className="max-w-md mx-auto px-4 py-6 space-y-4">
         {/* Invoice summary card */}
-        <div className="bg-white rounded-2xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl shadow-card p-5">
           <p className="text-sm text-gray-500 mb-1">{t('payment.invoiceSummary', lang)}</p>
           <p className="text-base text-gray-800 font-medium mb-4">{description}</p>
 
@@ -344,7 +344,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
 
         {/* Processing overlay */}
         {state === 'processing' && (
-          <div className="bg-white rounded-2xl shadow-sm p-8 text-center">
+          <div className="bg-white rounded-2xl shadow-card p-8 text-center">
             <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
             <p className="text-gray-700 text-base font-medium">{t('payment.processing', lang)}</p>
           </div>
@@ -379,7 +379,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             {/* Card / Paymob */}
             <button
               onClick={() => handleSelectMethod('paymob')}
-              className="w-full bg-white rounded-2xl shadow-sm p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors border border-gray-200 hover:border-blue-300"
+              className="w-full bg-white rounded-2xl shadow-card p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors hover:border-blue-300"
             >
               <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center shrink-0">
                 <span className="text-2xl">💳</span>
@@ -400,7 +400,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             {/* Fawry */}
             <button
               onClick={() => handleSelectMethod('fawry')}
-              className="w-full bg-white rounded-2xl shadow-sm p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors border border-gray-200 hover:border-orange-300"
+              className="w-full bg-white rounded-2xl shadow-card p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors hover:border-orange-300"
             >
               <div className="w-12 h-12 bg-orange-50 rounded-xl flex items-center justify-center shrink-0">
                 <span className="text-2xl">🟠</span>
@@ -421,7 +421,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             {/* Vodafone Cash */}
             <button
               onClick={() => handleSelectMethod('vodafone_cash')}
-              className="w-full bg-white rounded-2xl shadow-sm p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors border border-gray-200 hover:border-red-300"
+              className="w-full bg-white rounded-2xl shadow-card p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors hover:border-red-300"
             >
               <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center shrink-0">
                 <span className="text-2xl">🔴</span>
@@ -454,7 +454,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
 
             {/* Fawry code display */}
             {payment?.fawry_code && (
-              <div className="bg-white rounded-2xl shadow-sm p-5">
+              <div className="bg-white rounded-2xl shadow-card p-5">
                 <p className="text-sm text-gray-500 mb-3">{t('payment.fawryCode', lang)}</p>
 
                 <div className="bg-orange-50 rounded-xl p-4 flex items-center justify-between gap-3">
@@ -513,7 +513,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
               {t('payment.chooseMethod', lang)}
             </button>
 
-            <div className="bg-white rounded-2xl shadow-sm p-5 text-center">
+            <div className="bg-white rounded-2xl shadow-card p-5 text-center">
               <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
                 <span className="text-3xl">💳</span>
               </div>
@@ -546,7 +546,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
               {t('payment.chooseMethod', lang)}
             </button>
 
-            <div className="bg-white rounded-2xl shadow-sm p-5">
+            <div className="bg-white rounded-2xl shadow-card p-5">
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 {t('payment.vfPhoneLabel', lang)}
               </label>
@@ -576,7 +576,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
 
         {/* Vodafone Cash waiting */}
         {selectedMethod === 'vodafone_cash' && state === 'processing' && (
-          <div className="bg-white rounded-2xl shadow-sm p-8 text-center">
+          <div className="bg-white rounded-2xl shadow-card p-8 text-center">
             <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <div className="w-8 h-8 border-4 border-red-500 border-t-transparent rounded-full animate-spin" />
             </div>

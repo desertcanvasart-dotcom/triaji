@@ -165,7 +165,7 @@ export default function LabSelfBookPage() {
   return (
     <div className="min-h-screen bg-gray-50" dir="ltr">
       {/* Header */}
-      <header className="bg-teal-700 text-white py-6 px-4">
+      <header className="bg-brand-deep text-white py-6 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto">
           <button onClick={() => router.back()} className="text-teal-200 hover:text-white text-sm mb-2">
             ← Back

@@ -93,7 +93,7 @@ export default function ProviderPageTemplate({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {content.painPoints.map((point, i) => (
               <FadeInSection key={i} delay={i * 120}>
-                <div className="bg-white border border-gray-100 rounded-2xl p-6 text-center shadow-sm">
+                <div className="bg-white rounded-2xl p-6 text-center shadow-card">
                   <span className="text-4xl mb-4 block">{point.icon}</span>
                   <h3 className="text-lg font-bold text-gray-900 mb-2">{point.title}</h3>
                   <p className="text-gray-600 text-sm leading-relaxed">{point.description}</p>
@@ -115,7 +115,7 @@ export default function ProviderPageTemplate({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {content.features.map((feature, i) => (
               <FadeInSection key={i} delay={i * 100}>
-                <div className="bg-white rounded-2xl p-6 shadow-sm hover:shadow-md transition-shadow duration-300">
+                <div className="bg-white rounded-2xl p-6 shadow-card hover:shadow-raised transition-shadow duration-300">
                   <span className="text-3xl mb-3 block">{feature.icon}</span>
                   <h3 className={`text-lg font-bold mb-2 ${accentText}`}>{feature.title}</h3>
                   <p className="text-gray-600 text-sm leading-relaxed">{feature.description}</p>

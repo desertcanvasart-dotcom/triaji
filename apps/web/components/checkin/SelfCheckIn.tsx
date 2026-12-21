@@ -209,7 +209,7 @@ export default function SelfCheckIn({ token, lang }: { token: string; lang: Lang
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="rounded-2xl bg-slate-900 px-4 py-4 text-lg font-bold text-white shadow-lg shadow-slate-900/20 active:scale-[0.98]"
+                className="rounded-2xl bg-teal-600 px-4 py-4 text-lg font-bold text-white shadow-glow hover:bg-teal-700 active:scale-[0.98]"
               >
                 {t('print')}
               </button>

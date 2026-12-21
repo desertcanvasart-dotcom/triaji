@@ -36,7 +36,7 @@ export default async function LabDirectoryPage() {
   return (
     <div className="min-h-screen bg-gray-50" dir="rtl">
       {/* Header */}
-      <header className="bg-teal-700 text-white py-8 px-4">
+      <header className="bg-brand-deep text-white py-8 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto text-center">
           <h1 className="text-2xl font-bold">المعامل ومراكز الأشعة</h1>
           <p className="text-teal-100 mt-2">ابحث عن أقرب معمل تحاليل أو مركز أشعة</p>
@@ -50,7 +50,7 @@ export default async function LabDirectoryPage() {
         </p>
 
         {labList.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm p-8 text-center">
+          <div className="bg-white rounded-2xl shadow-card p-8 text-center">
             <p className="text-gray-400 text-lg mb-2">لا توجد معامل مسجلة حاليا</p>
             <p className="text-gray-400 text-sm">سيتم إضافة المعامل قريبا</p>
           </div>
@@ -63,7 +63,7 @@ export default async function LabDirectoryPage() {
               const isRadiology = lab.tier === 'radiology';
 
               return (
-                <div key={lab.id} className="bg-white rounded-xl shadow-sm p-5">
+                <div key={lab.id} className="bg-white rounded-2xl shadow-card p-5">
                   <div className="flex items-start gap-4">
                     {lab.logo_url ? (
                       <img

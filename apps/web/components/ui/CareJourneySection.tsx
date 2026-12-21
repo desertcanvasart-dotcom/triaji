@@ -363,7 +363,7 @@ export default function CareJourneySection({ lang = 'ar' }: { lang?: Lang }) {
                     </span>
                   </div>
 
-                  <div className="bg-navy border-2 border-teal-600 rounded-[20px] p-6 sm:p-8 h-full flex flex-col">
+                  <div className="bg-brand-deep shadow-raised rounded-[20px] p-6 sm:p-8 h-full flex flex-col">
                     {/* Brand */}
                     <h3
                       className="text-[32px] font-bold text-white font-cairo text-center mt-2"

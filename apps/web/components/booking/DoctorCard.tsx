@@ -41,7 +41,7 @@ export default function DoctorCard({ doctor, urgencyLevel, onBookDoctor }: Docto
   const [selectedType, setSelectedType] = useState<'in_person' | 'telehealth'>('in_person');
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm hover:shadow-md transition-shadow">
+    <div className="bg-white rounded-2xl p-4 shadow-card hover:shadow-raised transition-shadow">
       {/* Header: Avatar + Name + Specialty */}
       <div className="flex items-start gap-3 mb-3">
         {doctor.photoUrl ? (

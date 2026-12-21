@@ -180,7 +180,7 @@ export default function GPConfirmClient({ gpRequestId, lang }: GPConfirmClientPr
         {doctor && (
           <div className="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
             <div className="text-center">
-              <div className="w-20 h-20 bg-navy rounded-full flex items-center justify-center mx-auto mb-3">
+              <div className="w-20 h-20 bg-teal-600 shadow-glow rounded-full flex items-center justify-center mx-auto mb-3">
                 <span className="text-white text-2xl font-bold">
                   {isRTL ? 'د' : 'Dr'}
                 </span>

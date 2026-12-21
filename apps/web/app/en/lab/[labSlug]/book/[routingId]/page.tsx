@@ -116,7 +116,7 @@ export default async function OrderLinkedBookingPage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-50" dir="ltr">
       {/* Header */}
-      <header className="bg-teal-700 text-white py-6 px-4">
+      <header className="bg-brand-deep text-white py-6 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto">
           <Link href={`/en/lab/${tenant.slug}`} className="text-teal-200 hover:text-white text-sm">
             ← {tenant.name_en}
@@ -127,7 +127,7 @@ export default async function OrderLinkedBookingPage({ params }: Props) {
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {/* Doctor's Order Info */}
-        <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+        <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
           <div className="flex items-center gap-2">
             <span className="text-lg">👨‍⚕️</span>
             <h2 className="text-lg font-semibold text-gray-900">Doctor&apos;s Order</h2>
@@ -162,7 +162,7 @@ export default async function OrderLinkedBookingPage({ params }: Props) {
 
         {/* Booking Form */}
         <form action={createBooking} className="space-y-4">
-          <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+          <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
             <h3 className="font-semibold text-gray-900">Booking Type</h3>
 
             {acceptsWalkIns && (
@@ -199,7 +199,7 @@ export default async function OrderLinkedBookingPage({ params }: Props) {
             )}
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+          <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
             <h3 className="font-semibold text-gray-900">Date & Time (for scheduled)</h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -222,7 +222,7 @@ export default async function OrderLinkedBookingPage({ params }: Props) {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+          <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
             <h3 className="font-semibold text-gray-900">Your Information</h3>
             <div>
               <label className="block text-sm text-gray-600 mb-1">Full Name</label>

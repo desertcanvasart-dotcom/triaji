@@ -82,7 +82,7 @@ export default async function LabProfilePage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-50" dir="rtl">
       {/* Lab Header */}
-      <header className="bg-teal-700 text-white py-8 px-4">
+      <header className="bg-brand-deep text-white py-8 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto text-center">
           {tenant.logo_url && (
             <img
@@ -104,7 +104,7 @@ export default async function LabProfilePage({ params }: Props) {
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {/* Lab Info */}
-        <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+        <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
           <h2 className="text-lg font-semibold text-gray-900">معلومات المعمل</h2>
 
           {config?.opening_time && config?.closing_time && (
@@ -178,7 +178,7 @@ export default async function LabProfilePage({ params }: Props) {
             <h2 className="text-lg font-semibold text-gray-900">الخدمات المتاحة</h2>
 
             {Object.entries(servicesByCategory).map(([category, categoryServices]) => (
-              <div key={category} className="bg-white rounded-xl shadow-sm overflow-hidden">
+              <div key={category} className="bg-white rounded-2xl shadow-card overflow-hidden">
                 <div className="bg-gray-50 px-5 py-3 border-b border-gray-100">
                   <h3 className="font-medium text-gray-700">{category}</h3>
                 </div>

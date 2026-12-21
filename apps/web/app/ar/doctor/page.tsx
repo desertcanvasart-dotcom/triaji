@@ -20,7 +20,7 @@ export default function DoctorLandingPage() {
           <div className="flex items-center gap-3">
             <Link
               href="/ar/doctor/login"
-              className="px-4 py-2 text-sm font-medium text-navy-500 border border-navy-500 rounded-lg hover:bg-navy-50 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-teal-700 border border-teal-200 bg-white rounded-lg hover:bg-teal-50 transition-colors"
             >
               دخول الأطباء
             </Link>
@@ -52,7 +52,7 @@ export default function DoctorLandingPage() {
             </Link>
             <Link
               href="/ar/doctor/login"
-              className="px-8 py-3 text-lg font-semibold text-navy-500 border-2 border-navy-500 rounded-xl hover:bg-navy-50 transition-colors"
+              className="px-8 py-3 text-lg font-semibold text-teal-700 border-2 border-teal-200 bg-white rounded-xl hover:bg-teal-50 transition-colors"
             >
               دخول
             </Link>
@@ -63,7 +63,7 @@ export default function DoctorLandingPage() {
       {/* Feature Cards */}
       <section className="py-16 px-4 bg-gray-50">
         <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-2xl p-8 shadow-card">
             <div className="text-4xl mb-4">📋</div>
             <h3 className="text-xl font-bold text-navy-500 mb-3">
               ملخص قبل الكشف
@@ -73,7 +73,7 @@ export default function DoctorLandingPage() {
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-2xl p-8 shadow-card">
             <div className="text-4xl mb-4">⚡</div>
             <h3 className="text-xl font-bold text-navy-500 mb-3">
               تقييم فوري للزيارات الطارئة
@@ -83,7 +83,7 @@ export default function DoctorLandingPage() {
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+          <div className="bg-white rounded-2xl p-8 shadow-card">
             <div className="text-4xl mb-4">📅</div>
             <h3 className="text-xl font-bold text-navy-500 mb-3">
               إدارة مواعيدك
@@ -149,13 +149,13 @@ export default function DoctorLandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="py-8 px-4 bg-navy-500">
-        <p className="text-center text-sm text-gray-300">
+      <footer className="py-8 px-4 bg-gradient-to-br from-teal-950 via-teal-900 to-teal-800">
+        <p className="text-center text-sm text-teal-100/80">
           <Link href="/ar/docs/doctor" className="underline underline-offset-4 hover:text-white transition-colors">
             دليل استخدام بوابة الطبيب
           </Link>
         </p>
-        <p className="mt-3 text-center text-sm text-gray-300">
+        <p className="mt-3 text-center text-sm text-teal-100/80">
           © 2026 دكتور تريو — جميع الحقوق محفوظة
         </p>
       </footer>

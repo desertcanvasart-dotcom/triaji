@@ -119,7 +119,7 @@ export default async function OrderLinkedBookingPage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-50" dir="rtl">
       {/* Header */}
-      <header className="bg-teal-700 text-white py-6 px-4">
+      <header className="bg-brand-deep text-white py-6 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto">
           <Link href={`/ar/lab/${tenant.slug}`} className="text-teal-200 hover:text-white text-sm">
             ← {tenant.name_ar}
@@ -130,7 +130,7 @@ export default async function OrderLinkedBookingPage({ params }: Props) {
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {/* Doctor's Order Info */}
-        <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+        <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
           <div className="flex items-center gap-2">
             <span className="text-lg">👨‍⚕️</span>
             <h2 className="text-lg font-semibold text-gray-900">طلب الطبيب</h2>
@@ -166,7 +166,7 @@ export default async function OrderLinkedBookingPage({ params }: Props) {
         {/* Booking Form */}
         <form action={createBooking} className="space-y-4">
           {/* Booking Type */}
-          <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+          <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
             <h3 className="font-semibold text-gray-900">نوع الحجز</h3>
 
             {acceptsWalkIns && (
@@ -204,7 +204,7 @@ export default async function OrderLinkedBookingPage({ params }: Props) {
           </div>
 
           {/* Date/Time (for scheduled) */}
-          <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+          <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
             <h3 className="font-semibold text-gray-900">التاريخ والوقت (للموعد المحدد)</h3>
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -228,7 +228,7 @@ export default async function OrderLinkedBookingPage({ params }: Props) {
           </div>
 
           {/* Patient Info */}
-          <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+          <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
             <h3 className="font-semibold text-gray-900">بياناتك</h3>
             <div>
               <label className="block text-sm text-gray-600 mb-1">الاسم</label>

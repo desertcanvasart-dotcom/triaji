@@ -130,7 +130,7 @@ export default function RecordsClient({ lang }: RecordsClientProps) {
   return (
     <main className={`min-h-screen flex flex-col bg-gray-50 ${!isRtl ? 'font-sans' : ''}`} dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
-      <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+      <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto flex items-center justify-between">
           <h1 className="text-xl font-bold">{s.common.appName[lang]}</h1>
           <span className="text-sm opacity-80">
@@ -150,7 +150,7 @@ export default function RecordsClient({ lang }: RecordsClientProps) {
 
         {/* Upload Type Selection */}
         {uploadStep === 'type' && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 mb-4">
+          <div className="bg-white rounded-2xl shadow-card p-4 mb-4">
             <h3 className="font-semibold mb-3">{lang === 'ar' ? 'اختر نوع السجل' : 'Select record type'}</h3>
             <div className="grid grid-cols-2 gap-2">
               {(['prescription', 'lab_result', 'scan', 'other'] as RecordType[]).map((type) => (
@@ -179,7 +179,7 @@ export default function RecordsClient({ lang }: RecordsClientProps) {
 
         {/* Analysing State */}
         {uploadStep === 'analysing' && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-4 text-center">
+          <div className="bg-white rounded-2xl shadow-card p-6 mb-4 text-center">
             <div className="animate-pulse text-4xl mb-3">🔍</div>
             <p className="text-gray-700 font-medium">
               {lang === 'ar' ? 'جارٍ تحليل المستند...' : 'Analysing document...'}
@@ -192,7 +192,7 @@ export default function RecordsClient({ lang }: RecordsClientProps) {
 
         {/* Review Analysed Record */}
         {uploadStep === 'review' && uploadedRecord && (
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 mb-4">
+          <div className="bg-white rounded-2xl shadow-card p-4 mb-4">
             <h3 className="font-semibold mb-3">{lang === 'ar' ? 'نتيجة التحليل' : 'Analysis Result'}</h3>
 
             {uploadedRecord.record_type === 'prescription' && uploadedRecord.medications.length > 0 && (
@@ -288,7 +288,7 @@ export default function RecordsClient({ lang }: RecordsClientProps) {
             {records.map((record) => (
               <div
                 key={record.id}
-                className="bg-white rounded-xl shadow-sm border border-gray-200 p-4"
+                className="bg-white rounded-2xl shadow-card p-4"
               >
                 <div className="flex items-start gap-3">
                   <span className="text-2xl">{RECORD_TYPE_ICONS[record.record_type]}</span>
@@ -339,7 +339,7 @@ export default function RecordsClient({ lang }: RecordsClientProps) {
 
       {/* Detail Modal */}
       {viewingRecord && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end justify-center">
+        <div className="fixed inset-0 bg-teal-950/50 z-50 flex items-end justify-center">
           <div className="bg-white rounded-t-2xl w-full max-w-2xl max-h-[80vh] overflow-y-auto p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-bold text-lg">

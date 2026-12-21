@@ -163,7 +163,7 @@ export default function ClinicBookingClient({
 
       {/* Slots by date */}
       {!loading && slotsByDate.size === 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-8 text-center">
+        <div className="bg-white rounded-2xl shadow-card p-8 text-center">
           <p className="text-gray-400 text-sm">لا توجد مواعيد متاحة حالياً</p>
         </div>
       )}
@@ -178,7 +178,7 @@ export default function ClinicBookingClient({
           });
 
           return (
-            <div key={date} className="bg-white rounded-xl shadow-sm p-4">
+            <div key={date} className="bg-white rounded-2xl shadow-card p-4">
               <p className="text-sm font-medium text-gray-700 mb-3">{dayName}</p>
               <div className="flex flex-wrap gap-2">
                 {dateSlots.map((slot) => {
@@ -217,7 +217,7 @@ export default function ClinicBookingClient({
 
       {/* Booking Form (appears when slot selected) */}
       {bookingForm && selectedSlot && (
-        <div className="bg-white rounded-xl shadow-sm p-5 border-2 border-teal-200 space-y-4">
+        <div className="bg-white rounded-2xl shadow-card p-5 border-2 border-teal-200 space-y-4">
           <h3 className="text-base font-semibold text-gray-900">بيانات الحجز</h3>
 
           <div>

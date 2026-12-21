@@ -42,7 +42,7 @@ export default function PatientForm({ onSubmit, onBack, isSubmitting }: PatientF
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-end justify-center">
+    <div className="fixed inset-0 bg-teal-950/50 z-50 flex items-end justify-center">
       <div
         className="bg-white rounded-t-2xl w-full max-w-lg overflow-hidden animate-slide-up"
         onClick={(e) => e.stopPropagation()}

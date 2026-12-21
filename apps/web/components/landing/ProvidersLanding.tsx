@@ -99,7 +99,7 @@ export default function ProvidersLanding({ lang }: { lang: Lang }) {
               <Link
                 key={i}
                 href={`/${lang}/providers/${CARD_PATHS[i]}`}
-                className="group bg-white rounded-2xl border border-gray-200 p-5 text-start shadow-sm hover:border-teal-400 hover:shadow-md transition-all"
+                className="group bg-white rounded-2xl p-5 text-start shadow-card hover:border-teal-400 hover:shadow-raised transition-all"
               >
                 <div className="flex items-center gap-2 mb-3">
                   <span className="text-2xl">{card.icon}</span>
@@ -122,7 +122,7 @@ export default function ProvidersLanding({ lang }: { lang: Lang }) {
       </section>
 
       {/* Embeddable widget */}
-      <section className="py-16 px-4 bg-[#0F1F30]">
+      <section className="relative overflow-hidden py-16 px-4 bg-brand-deep">
         <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
           <div className="text-start">
             <h2 className="text-white font-bold text-2xl md:text-3xl mb-3">{T.widget.title[lang]}</h2>
@@ -143,7 +143,7 @@ export default function ProvidersLanding({ lang }: { lang: Lang }) {
           </div>
           <div>
             <p className="text-white/50 text-xs mb-2">{T.widget.codeLabel[lang]}</p>
-            <div className="relative rounded-xl bg-black/40 border border-white/10 p-4 pt-10 overflow-x-auto">
+            <div className="relative rounded-xl bg-teal-950/60 border border-white/10 p-4 pt-10 overflow-x-auto">
               <CopyCodeButton code={T.widget.code} label={T.widget.copyLabel[lang]} />
               <pre className="text-teal-200 text-xs leading-relaxed" dir="ltr"><code>{T.widget.code}</code></pre>
             </div>

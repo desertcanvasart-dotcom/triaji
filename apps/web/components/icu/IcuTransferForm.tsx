@@ -98,7 +98,7 @@ export default function IcuTransferForm({ lang, unit, onClose, onSubmitted }: Pr
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-teal-950/40">
       <div
         dir={dir}
         className="bg-white w-full sm:max-w-lg sm:rounded-2xl rounded-t-2xl max-h-[90vh] overflow-y-auto"

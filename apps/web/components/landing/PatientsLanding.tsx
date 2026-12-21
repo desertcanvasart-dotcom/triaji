@@ -147,7 +147,7 @@ const T = {
 
 function FeatureCard({ icon, tag, title, desc }: { icon: string; tag: string; title: string; desc: string }) {
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-5 text-start shadow-sm">
+    <div className="bg-white rounded-2xl p-5 text-start shadow-card">
       <div className="flex items-center gap-2 mb-2">
         <span className="text-2xl">{icon}</span>
         {tag && <span className="text-[10px] font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">{tag}</span>}
@@ -208,7 +208,7 @@ export default function PatientsLanding({ lang }: { lang: Lang }) {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-2">
             {T.how.steps[lang].map((step, i) => (
-              <div key={i} className="bg-white rounded-2xl border border-gray-100 p-6 text-center shadow-sm">
+              <div key={i} className="bg-white rounded-2xl p-6 text-center shadow-card">
                 <div className="w-14 h-14 rounded-full bg-teal-50 flex items-center justify-center text-2xl mx-auto mb-3">
                   {step.icon}
                 </div>

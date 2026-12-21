@@ -78,17 +78,22 @@ const MessageList = memo(function MessageList({
       {messages.map((msg) => (
         <div
           key={msg.id}
-          className={`flex ${msg.role === 'patient' ? 'justify-end' : 'justify-start'}`}
+          className={`flex items-end gap-2 animate-rise ${msg.role === 'patient' ? 'justify-end' : 'justify-start'}`}
         >
+          {msg.role !== 'patient' && (
+            <span aria-hidden className="mb-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-teal-100 text-sm ring-2 ring-white">
+              🩺
+            </span>
+          )}
           <div
-            className={`max-w-[80%] rounded-2xl px-4 py-3 whitespace-pre-wrap ${
+            className={`max-w-[80%] rounded-2xl px-4 py-3 whitespace-pre-wrap leading-relaxed ${
               msg.role === 'patient'
                 ? isRtl
-                  ? 'bg-teal-600 text-white rounded-br-md'
-                  : 'bg-teal-600 text-white rounded-bl-md'
+                  ? 'bg-gradient-to-br from-teal-600 to-teal-700 text-white shadow-glow rounded-br-md'
+                  : 'bg-gradient-to-br from-teal-600 to-teal-700 text-white shadow-glow rounded-bl-md'
                 : isRtl
-                  ? 'bg-white text-gray-800 shadow-sm border border-gray-100 rounded-bl-md'
-                  : 'bg-white text-gray-800 shadow-sm border border-gray-100 rounded-br-md'
+                  ? 'bg-white text-gray-800 shadow-card rounded-bl-md'
+                  : 'bg-white text-gray-800 shadow-card rounded-br-md'
             }`}
           >
             {msg.imageUrls && msg.imageUrls.length > 0 && (
@@ -467,15 +472,22 @@ export default function ChatClient({ lang }: ChatClientProps) {
   };
 
   return (
-    <main className={`min-h-screen flex flex-col bg-gray-50 ${!isRtl ? 'font-sans' : ''}`} dir={isRtl ? 'rtl' : 'ltr'}>
+    <main className={`min-h-screen flex flex-col bg-canvas ${!isRtl ? 'font-sans' : ''}`} dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
-      <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <h1 className="text-xl font-bold">{s.common.appName[lang]}</h1>
+      <header className="relative overflow-hidden bg-brand-gradient text-white py-4 px-6 shadow-raised">
+        <div aria-hidden className="pointer-events-none absolute -top-16 end-[-3rem] h-40 w-40 rounded-full bg-white/10" />
+        <div className="relative max-w-2xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="text-sm opacity-80">{s.chat.headerSubtitle[lang]}</span>
-            <LanguageToggle lang={lang} />
+            <span aria-hidden className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-lg ring-2 ring-white/30">
+              🩺
+              <span className="absolute bottom-0 end-0 h-2.5 w-2.5 rounded-full bg-emerald-300 ring-2 ring-teal-600" />
+            </span>
+            <div>
+              <h1 className="text-lg font-bold leading-tight">{s.common.appName[lang]}</h1>
+              <span className="text-xs text-white/80">{s.chat.headerSubtitle[lang]}</span>
+            </div>
           </div>
+          <LanguageToggle lang={lang} />
         </div>
       </header>
 
@@ -487,7 +499,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
           {/* Sign-Up Gate Card */}
           {showSignUpGate && (
             <div className="flex justify-start">
-              <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-5 max-w-sm w-full mt-1" style={{ borderTopLeftRadius: '0.25rem' }}>
+              <div className="bg-white rounded-3xl shadow-raised ring-1 ring-teal-100 p-5 max-w-sm w-full mt-1" style={{ borderTopLeftRadius: '0.25rem' }}>
                 <h3 className="text-gray-900 font-bold text-base mb-4 text-center">
                   {s.signUpGate.cardTitle[lang]}
                 </h3>
@@ -677,10 +689,13 @@ export default function ChatClient({ lang }: ChatClientProps) {
 
           {(isLoading || isUploading) && (
             <div className="flex justify-start">
-              <div className="bg-white text-gray-400 shadow-sm border border-gray-100 rounded-2xl rounded-bl-md px-4 py-3">
-                <span className="animate-pulse">
-                  {isUploading ? s.chat.uploading[lang] : s.chat.typing[lang]}
+              <div className="flex items-center gap-2 bg-white text-gray-500 shadow-card rounded-2xl rounded-bl-md px-4 py-3 text-sm">
+                <span className="flex gap-1" aria-hidden>
+                  <span className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-bounce" style={{ animationDelay: '0ms' }} />
+                  <span className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-bounce" style={{ animationDelay: '150ms' }} />
+                  <span className="h-1.5 w-1.5 rounded-full bg-teal-400 animate-bounce" style={{ animationDelay: '300ms' }} />
                 </span>
+                <span>{isUploading ? s.chat.uploading[lang] : s.chat.typing[lang]}</span>
               </div>
             </div>
           )}
@@ -735,7 +750,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
       </div>
 
       {/* Input Area */}
-      <div className="border-t bg-white p-4 shadow-inner">
+      <div className="sticky bottom-0 border-t border-gray-100 bg-white/90 p-4 backdrop-blur shadow-[0_-8px_24px_-16px_rgb(13_59_58/0.25)]">
         <div className="max-w-2xl mx-auto">
           {/* Image previews */}
           {pendingPreviews.length > 0 && (
@@ -795,13 +810,13 @@ export default function ChatClient({ lang }: ChatClientProps) {
                   ? s.chat.placeholder[lang]
                   : s.chat.placeholderDone[lang]
               }
-              className={`flex-1 border border-gray-300 rounded-xl px-4 py-3 ${isRtl ? 'text-right' : 'text-left'} focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed`}
+              className={`min-w-0 flex-1 border border-gray-200 bg-gray-50 rounded-2xl px-4 py-3 focus:bg-white ${isRtl ? 'text-right' : 'text-left'} focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed`}
               disabled={isLoading || isUploading || sessionStatus !== 'active' || showSignUpGate}
             />
             <button
               onClick={sendMessage}
               disabled={isLoading || isUploading || (!input.trim() && pendingImages.length === 0) || sessionStatus !== 'active' || showSignUpGate}
-              className="bg-teal-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="shrink-0 bg-teal-600 text-white px-4 sm:px-6 py-3 rounded-2xl font-semibold shadow-glow hover:bg-teal-700 active:scale-[.98] transition disabled:opacity-50 disabled:shadow-none disabled:cursor-not-allowed"
             >
               {s.chat.send[lang]}
             </button>

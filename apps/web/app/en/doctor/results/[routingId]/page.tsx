@@ -92,12 +92,12 @@ export default async function DoctorResultsPage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-50" dir="ltr">
       {/* Header */}
-      <header className="bg-navy text-white py-6 px-4">
+      <header className="bg-brand-deep text-white py-6 px-4 shadow-raised">
         <div className="max-w-4xl mx-auto">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-xl font-bold">Results Report — Clinical View</h1>
-              {lab && <p className="text-gray-300 text-sm mt-1">{lab.name_en}</p>}
+              {lab && <p className="text-teal-100 text-sm mt-1">{lab.name_en}</p>}
             </div>
             {routing.is_urgent && (
               <span className="bg-red-500 text-white text-xs px-3 py-1 rounded-full font-medium">Urgent</span>
@@ -109,7 +109,7 @@ export default async function DoctorResultsPage({ params }: Props) {
       <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
         {/* Patient + Order Summary */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white rounded-xl shadow-sm p-5 space-y-2">
+          <div className="bg-white rounded-2xl shadow-card p-5 space-y-2">
             <h2 className="font-semibold text-gray-900 text-sm uppercase tracking-wide">Patient Information</h2>
             {patient && (
               <>
@@ -118,7 +118,7 @@ export default async function DoctorResultsPage({ params }: Props) {
               </>
             )}
           </div>
-          <div className="bg-white rounded-xl shadow-sm p-5 space-y-2">
+          <div className="bg-white rounded-2xl shadow-card p-5 space-y-2">
             <h2 className="font-semibold text-gray-900 text-sm uppercase tracking-wide">Order Details</h2>
             <p className="text-sm text-gray-700">Status: {
               routing.status === 'results_ready' ? 'Results Ready' :
@@ -179,7 +179,7 @@ export default async function DoctorResultsPage({ params }: Props) {
 
             {/* Full Results Table — Blood Tests */}
             {!isRadiology && labValues.length > 0 && (
-              <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+              <div className="bg-white rounded-2xl shadow-card overflow-hidden">
                 <div className="bg-gray-50 px-5 py-3 border-b border-gray-100">
                   <h2 className="font-semibold text-gray-900">Detailed Results</h2>
                 </div>
@@ -228,7 +228,7 @@ export default async function DoctorResultsPage({ params }: Props) {
 
             {/* Radiology Report — Clinical */}
             {isRadiology && (
-              <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+              <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
                 <h2 className="font-semibold text-gray-900">Radiology Report</h2>
                 {resultRecord.summary_en && (
                   <div className="bg-gray-50 rounded-lg p-4">

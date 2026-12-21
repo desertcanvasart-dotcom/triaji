@@ -649,7 +649,7 @@ export default function AboutClient({ lang }: { lang: Lang }) {
               return (
                 <div
                   key={i}
-                  className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow"
+                  className="bg-white rounded-2xl p-6 shadow-card hover:shadow-raised transition-shadow"
                 >
                   {IconComponent ? <IconComponent /> : <div className="text-3xl mb-3">{value.icon}</div>}
                   <h3 className="text-lg font-bold text-gray-900 mb-2">

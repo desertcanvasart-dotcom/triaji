@@ -165,7 +165,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
   if (isLoading) {
     return (
       <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
-        <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+        <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold font-cairo">{s('pageTitle')}</h1>
           </div>
@@ -182,7 +182,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
   if (error || !data) {
     return (
       <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
-        <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+        <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
           <div className="max-w-2xl mx-auto">
             <h1 className="text-xl font-bold font-cairo">{s('pageTitle')}</h1>
           </div>
@@ -213,7 +213,7 @@ export default function ChildMedicalRecordDashboard({ childId, lang }: ChildMedi
   return (
     <main className="min-h-screen flex flex-col bg-gray-50" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Header */}
-      <header className="bg-teal-600 text-white py-4 px-6 shadow-md">
+      <header className="bg-brand-gradient text-white py-4 px-6 shadow-raised">
         <div className="max-w-2xl mx-auto">
           <div className="flex items-center justify-between">
             <div>

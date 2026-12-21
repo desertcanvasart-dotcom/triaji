@@ -48,7 +48,7 @@ export default async function PharmacyProfilePage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-50" dir="rtl">
       {/* Header */}
-      <header className="bg-emerald-700 text-white py-8 px-4">
+      <header className="bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-600 text-white py-8 px-4 shadow-raised">
         <div className="max-w-3xl mx-auto text-center">
           {tenant.logo_url && (
             <img
@@ -66,7 +66,7 @@ export default async function PharmacyProfilePage({ params }: Props) {
 
       <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
         {/* Pharmacy Info */}
-        <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+        <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
           <h2 className="text-lg font-semibold text-gray-900">معلومات الصيدلية</h2>
 
           {config?.opening_time && config?.closing_time && (
@@ -141,7 +141,7 @@ export default async function PharmacyProfilePage({ params }: Props) {
 
         {/* Insurance Providers */}
         {config?.accepts_insurance && config?.insurance_providers && (config.insurance_providers as string[]).length > 0 && (
-          <div className="bg-white rounded-xl shadow-sm p-5 space-y-3">
+          <div className="bg-white rounded-2xl shadow-card p-5 space-y-3">
             <h2 className="text-lg font-semibold text-gray-900">شركات التأمين المقبولة</h2>
             <div className="flex flex-wrap gap-2">
               {(config.insurance_providers as string[]).map((provider) => (
