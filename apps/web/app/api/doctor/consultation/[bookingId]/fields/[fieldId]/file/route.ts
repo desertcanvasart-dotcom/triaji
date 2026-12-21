@@ -4,6 +4,7 @@ import { CLINICAL_DOCUMENTS_BUCKET, SIGNED_URL_TTL } from '@/lib/clinical-docume
 import {
   EXAM_FILE_MAX_BYTES,
   EXAM_FILE_TYPES,
+  fileLooksLike,
   parseFileValue,
   publicFileValue,
 } from '@/lib/doctor/exam-fields';
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     const bytes = Buffer.from(await file.arrayBuffer());
     // The declared type is the browser's word; check the content really is one.
-    if (!looksLike(ext, bytes)) return NextResponse.json({ error: T.type[locale] }, { status: 400 });
+    if (!fileLooksLike(ext, bytes)) return NextResponse.json({ error: T.type[locale] }, { status: 400 });
 
     const supabase = getDoctorServiceClient();
     const previous = await storedValue(bookingId, fieldId);
@@ -162,10 +163,3 @@ export async function DELETE(request: NextRequest, { params }: Params) {
 }
 
 /** First bytes of the file match what its type claims. */
-function looksLike(ext: string, b: Buffer): boolean {
-  if (ext === 'pdf') return b.subarray(0, 5).toString('latin1') === '%PDF-';
-  if (ext === 'jpg') return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-  if (ext === 'png') return b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-  if (ext === 'webp') return b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP';
-  return false;
-}
