@@ -14,7 +14,7 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-center justify-center px-4 bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.12),transparent_50%)]">
       <div className="text-center max-w-md">
         <p className="text-5xl mb-4">⚠️</p>
         <h2 className="text-xl font-bold text-gray-900 mb-2">Something went wrong</h2>

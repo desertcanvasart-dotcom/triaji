@@ -41,7 +41,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" dir="ltr" className={`${inter.variable} ${notoArabic.variable}`}>
-      <body className="bg-gray-50 text-gray-900 antialiased">
+      <body className="bg-canvas text-gray-900 antialiased">
         <SessionSync />
         {children}
       </body>

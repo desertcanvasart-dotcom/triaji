@@ -113,7 +113,7 @@ export default function PharmacySettings({
   return (
     <div className="max-w-2xl space-y-8" dir="rtl">
       {/* Pharmacy Type */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">نوع الصيدلية</h2>
 
         <div>
@@ -133,7 +133,7 @@ export default function PharmacySettings({
       </section>
 
       {/* License & Pharmacist */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">بيانات الصيدلية</h2>
 
         <div>
@@ -173,7 +173,7 @@ export default function PharmacySettings({
       </section>
 
       {/* Delivery */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">التوصيل</h2>
 
         {/* Delivery Toggle */}
@@ -227,7 +227,7 @@ export default function PharmacySettings({
       </section>
 
       {/* Insurance */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">التأمين الطبي</h2>
 
         {/* Insurance Toggle */}
@@ -275,7 +275,7 @@ export default function PharmacySettings({
       </section>
 
       {/* Preparation Time */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">وقت التحضير</h2>
 
         <div>

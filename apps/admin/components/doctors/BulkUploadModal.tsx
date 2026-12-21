@@ -213,23 +213,23 @@ export default function BulkUploadModal({ open, onClose, onSuccess }: BulkUpload
                   <p className="text-2xl font-bold text-green-700">{result.inserted}</p>
                   <p className="text-xs text-green-600">Inserted</p>
                 </div>
-                <div className={`rounded-lg p-3 text-center ${result.skipped > 0 ? 'bg-red-50' : 'bg-gray-50'}`}>
-                  <p className={`text-2xl font-bold ${result.skipped > 0 ? 'text-red-700' : 'text-gray-900'}`}>
+                <div className={`rounded-lg p-3 text-center ${result.skipped > 0 ? 'bg-rose-50' : 'bg-gray-50'}`}>
+                  <p className={`text-2xl font-bold ${result.skipped > 0 ? 'text-rose-700' : 'text-gray-900'}`}>
                     {result.skipped}
                   </p>
-                  <p className={`text-xs ${result.skipped > 0 ? 'text-red-600' : 'text-gray-500'}`}>Skipped</p>
+                  <p className={`text-xs ${result.skipped > 0 ? 'text-rose-600' : 'text-gray-500'}`}>Skipped</p>
                 </div>
               </div>
 
               {/* Validation errors */}
               {result.validation_errors.length > 0 && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                  <p className="text-sm font-medium text-red-800 mb-2">
+                <div className="bg-rose-50 border border-rose-200 rounded-lg p-4">
+                  <p className="text-sm font-medium text-rose-800 mb-2">
                     Validation Errors ({result.validation_errors.length})
                   </p>
                   <div className="max-h-40 overflow-y-auto space-y-1">
                     {result.validation_errors.map((err, i) => (
-                      <p key={i} className="text-xs text-red-700">
+                      <p key={i} className="text-xs text-rose-700">
                         <strong>Row {err.row}</strong> [{err.field}]: {err.message}
                       </p>
                     ))}

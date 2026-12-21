@@ -49,7 +49,7 @@ const STATUS_BADGES: Record<ClaimStatus, { label: string; className: string }> =
   approved: { label: 'موافق عليها', className: 'bg-green-100 text-green-700 border-green-200' },
   approved_partial: { label: 'موافق جزئياً', className: 'bg-lime-100 text-lime-700 border-lime-200' },
   paid: { label: 'تم الدفع', className: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
-  rejected: { label: 'مرفوضة', className: 'bg-red-100 text-red-700 border-red-200' },
+  rejected: { label: 'مرفوضة', className: 'bg-rose-100 text-rose-700 border-rose-200' },
   appealed: { label: 'طعن', className: 'bg-purple-100 text-purple-700 border-purple-200' },
   closed: { label: 'مغلقة', className: 'bg-gray-100 text-gray-500 border-gray-200' },
 };
@@ -134,10 +134,10 @@ export default function ProviderInsuranceDashboard({ tenantId }: ProviderInsuran
       <div className="space-y-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-28" />
+            <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-28 shadow-card" />
           ))}
         </div>
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-80" />
+        <div className="bg-white rounded-2xl animate-pulse h-80 shadow-card" />
       </div>
     );
   }
@@ -171,8 +171,8 @@ export default function ProviderInsuranceDashboard({ tenantId }: ProviderInsuran
       label: 'مرفوضة',
       value: data.claims_rejected,
       icon: '❌',
-      color: 'text-red-600',
-      bg: 'bg-red-50',
+      color: 'text-rose-600',
+      bg: 'bg-rose-50',
     },
     {
       label: 'إجمالي مستحق',
@@ -202,7 +202,7 @@ export default function ProviderInsuranceDashboard({ tenantId }: ProviderInsuran
         {statCards.map((card) => (
           <div
             key={card.label}
-            className="bg-white rounded-xl shadow-sm p-5 flex items-start gap-3"
+            className="bg-white rounded-2xl p-5 flex items-start gap-3 shadow-card"
           >
             <div className={`w-10 h-10 rounded-lg ${card.bg} flex items-center justify-center text-lg`}>
               {card.icon}
@@ -225,7 +225,7 @@ export default function ProviderInsuranceDashboard({ tenantId }: ProviderInsuran
           <div className="space-y-2">
             {data.approaching_deadlines.map((d) => {
               const days = daysUntil(d.submission_deadline);
-              const dayColor = days <= 3 ? 'text-red-600' : days <= 7 ? 'text-yellow-600' : 'text-green-600';
+              const dayColor = days <= 3 ? 'text-rose-600' : days <= 7 ? 'text-yellow-600' : 'text-green-600';
               return (
                 <div
                   key={d.id}
@@ -284,16 +284,16 @@ export default function ProviderInsuranceDashboard({ tenantId }: ProviderInsuran
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-20" />
+            <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-20 shadow-card" />
           ))}
         </div>
       ) : claims.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm text-center py-16">
+        <div className="bg-white rounded-2xl text-center py-16 shadow-card">
           <span className="text-4xl mb-3 block">📄</span>
           <p className="text-gray-500 text-sm">لا توجد مطالبات</p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl overflow-hidden shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-gray-600">
@@ -315,7 +315,7 @@ export default function ProviderInsuranceDashboard({ tenantId }: ProviderInsuran
                   const deadlineColor =
                     deadlineDays != null
                       ? deadlineDays <= 3
-                        ? 'text-red-600'
+                        ? 'text-rose-600'
                         : deadlineDays <= 7
                           ? 'text-yellow-600'
                           : 'text-gray-500'

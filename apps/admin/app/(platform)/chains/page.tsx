@@ -38,7 +38,7 @@ function getApiStatus(chain: ChainRow): ApiStatus {
 const STATUS_BADGE: Record<ApiStatus, { label: string; className: string }> = {
   live: { label: 'Live', className: 'bg-green-100 text-green-800' },
   contract_signed: { label: 'Contract Signed', className: 'bg-yellow-100 text-yellow-800' },
-  not_connected: { label: 'Not Connected', className: 'bg-red-100 text-red-800' },
+  not_connected: { label: 'Not Connected', className: 'bg-rose-100 text-rose-800' },
 };
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -192,10 +192,10 @@ export default function ChainsPage() {
   if (loading) {
     return (
       <div className="p-6">
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">Lab Chain Management</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Lab Chain Management</h1>
         <div className="grid gap-6 md:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm p-6 animate-pulse">
+            <div key={i} className="bg-white rounded-2xl p-6 animate-pulse shadow-card">
               <div className="h-6 bg-gray-200 rounded w-2/3 mb-4" />
               <div className="h-4 bg-gray-200 rounded w-1/2 mb-2" />
               <div className="h-4 bg-gray-200 rounded w-1/3" />
@@ -208,7 +208,7 @@ export default function ChainsPage() {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Lab Chain Management</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Lab Chain Management</h1>
 
       <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-3">
         {chains.map((chain) => {
@@ -217,7 +217,7 @@ export default function ChainsPage() {
           const isExpanded = expandedCode === chain.code;
 
           return (
-            <div key={chain.id} className="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div key={chain.id} className="bg-white rounded-2xl overflow-hidden shadow-card">
               {/* Card Header */}
               <div className="p-6">
                 <div className="flex items-start justify-between mb-4">
@@ -236,7 +236,7 @@ export default function ChainsPage() {
                   <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${badge.className}`}>
                     <span className={`w-2 h-2 rounded-full mr-1.5 ${
                       status === 'live' ? 'bg-green-500' :
-                      status === 'contract_signed' ? 'bg-yellow-500' : 'bg-red-500'
+                      status === 'contract_signed' ? 'bg-yellow-500' : 'bg-rose-500'
                     }`} />
                     {badge.label}
                   </span>
@@ -297,7 +297,7 @@ export default function ChainsPage() {
                       <div className={`mt-2 text-xs p-2 rounded-lg ${
                         testResult.success
                           ? 'bg-green-50 text-green-700'
-                          : 'bg-red-50 text-red-700'
+                          : 'bg-rose-50 text-rose-700'
                       }`}>
                         {testResult.message}
                       </div>
@@ -350,7 +350,7 @@ export default function ChainsPage() {
                   {importResult?.code === chain.code && (
                     <div className={`text-xs p-2 rounded-lg ${
                       importResult.message.startsWith('Error')
-                        ? 'bg-red-50 text-red-700'
+                        ? 'bg-rose-50 text-rose-700'
                         : 'bg-green-50 text-green-700'
                     }`}>
                       {importResult.message}

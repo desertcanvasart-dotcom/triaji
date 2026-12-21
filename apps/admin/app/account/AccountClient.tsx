@@ -53,10 +53,10 @@ export default function AccountClient({ name, email, role, initialPhone, homeHre
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-10">
+    <div className="min-h-screen px-4 py-10 bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.12),transparent_50%)]">
       <div className="w-full max-w-lg mx-auto">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">My account</h1>
+          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">My account</h1>
           <Link href={homeHref} className="text-sm text-gray-500 hover:text-teal-600">
             ← Back
           </Link>
@@ -92,7 +92,7 @@ export default function AccountClient({ name, email, role, initialPhone, homeHre
           </p>
 
           {error && (
-            <div className="bg-red-50 text-red-700 text-sm px-4 py-2.5 rounded-lg mb-4">{error}</div>
+            <div className="bg-rose-50 text-rose-700 text-sm px-4 py-2.5 rounded-lg mb-4">{error}</div>
           )}
           {done && !error && (
             <div className="bg-teal-50 text-teal-800 text-sm px-4 py-2.5 rounded-lg mb-4">
@@ -124,7 +124,7 @@ export default function AccountClient({ name, email, role, initialPhone, homeHre
             {saved && (
               <button
                 type="button"
-                className="text-sm text-gray-500 hover:text-red-600 disabled:opacity-50"
+                className="text-sm text-gray-500 hover:text-rose-600 disabled:opacity-50"
                 disabled={saving}
                 onClick={() => {
                   setPhone('');

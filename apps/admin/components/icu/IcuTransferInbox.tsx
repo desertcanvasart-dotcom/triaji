@@ -271,7 +271,7 @@ export default function IcuTransferInbox({ tenantId }: { tenantId: string }) {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Transfer Requests</h1>
+          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Transfer Requests</h1>
           <p className="text-sm text-gray-500 mt-1">
             Manage incoming ICU transfer requests.
           </p>
@@ -323,7 +323,7 @@ export default function IcuTransferInbox({ tenantId }: { tenantId: string }) {
           return (
             <div
               key={transfer.id}
-              className="bg-white rounded-xl border border-gray-200 p-5"
+              className="bg-white rounded-2xl p-5 shadow-card"
             >
               {/* Top row: status, time, urgency */}
               <div className="flex items-center justify-between mb-3">

@@ -44,10 +44,10 @@ const DAY_NAMES_AR: Record<string, string> = {
 
 function slaCountdown(deadline: string): { text: string; color: string } {
   const diff = new Date(deadline).getTime() - Date.now();
-  if (diff <= 0) return { text: 'متأخر', color: 'text-red-600' };
+  if (diff <= 0) return { text: 'متأخر', color: 'text-rose-600' };
   const hours = Math.floor(diff / 3600000);
   const minutes = Math.floor((diff % 3600000) / 60000);
-  if (hours < 2) return { text: `${hours} س ${minutes} د`, color: 'text-red-600' };
+  if (hours < 2) return { text: `${hours} س ${minutes} د`, color: 'text-rose-600' };
   if (hours < 6) return { text: `${hours} س ${minutes} د`, color: 'text-yellow-600' };
   return { text: `${hours} س`, color: 'text-green-600' };
 }
@@ -94,10 +94,10 @@ export default function InsuranceDashboard() {
       <div className="space-y-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-28" />
+            <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-28 shadow-card" />
           ))}
         </div>
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-80" />
+        <div className="bg-white rounded-2xl animate-pulse h-80 shadow-card" />
       </div>
     );
   }
@@ -162,7 +162,7 @@ export default function InsuranceDashboard() {
         {statCards.map((card) => (
           <div
             key={card.label}
-            className="bg-white rounded-xl shadow-sm p-5 flex items-start gap-3"
+            className="bg-white rounded-2xl p-5 flex items-start gap-3 shadow-card"
           >
             <div className={`w-10 h-10 rounded-lg ${card.bg} flex items-center justify-center text-lg`}>
               {card.icon}
@@ -207,7 +207,7 @@ export default function InsuranceDashboard() {
 
       {/* Weekly Claims Chart */}
       {chartData.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">مطالبات الأسبوع</h2>
           <WeeklyBarChart
             data={chartData}

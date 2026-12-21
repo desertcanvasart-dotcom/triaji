@@ -187,9 +187,9 @@ export default function AddBranchWizard({ chainId }: { chainId: string }) {
         ))}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         {error && (
-          <div className="bg-red-50 text-red-700 text-sm px-4 py-2.5 rounded-lg mb-4">
+          <div className="bg-rose-50 text-rose-700 text-sm px-4 py-2.5 rounded-lg mb-4">
             {error}
           </div>
         )}

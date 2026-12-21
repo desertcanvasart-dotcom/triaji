@@ -153,7 +153,7 @@ export default function PaymentSettingsSection({
 
   if (loading) {
     return (
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4 animate-pulse" dir="rtl">
+      <section className="bg-white rounded-2xl p-5 space-y-4 animate-pulse shadow-card" dir="rtl">
         <div className="h-6 bg-gray-100 rounded w-48" />
         <div className="h-20 bg-gray-100 rounded" />
       </section>
@@ -161,7 +161,7 @@ export default function PaymentSettingsSection({
   }
 
   return (
-    <section className="bg-white rounded-xl shadow-sm p-5 space-y-5" dir="rtl">
+    <section className="bg-white rounded-2xl p-5 space-y-5 shadow-card" dir="rtl">
       <div>
         <h2 className="text-base font-semibold text-gray-900">
           &#128179; إعدادات الدفع الأونلاين
@@ -205,7 +205,7 @@ export default function PaymentSettingsSection({
               <div
                 key={provider.key}
                 className={`rounded-xl border-2 p-4 transition-colors ${
-                  isEnabled ? 'border-teal-500 bg-teal-50/50' : 'border-gray-200 bg-white'
+                  isEnabled ? 'border-teal-600 bg-teal-50/50' : 'border-gray-200 bg-white'
                 }`}
               >
                 {/* Provider header with toggle */}

@@ -59,7 +59,7 @@ export default function LabResultsPage() {
 
   return (
     <div dir="rtl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-4">رفع النتائج</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-4 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-emerald-400 before:to-emerald-700 before:content-['']">رفع النتائج</h1>
 
       {loading ? (
         <div className="animate-pulse space-y-3">

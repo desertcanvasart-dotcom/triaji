@@ -81,7 +81,7 @@ export default function ProviderApprovalsPage() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Provider Approvals</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Provider Approvals</h1>
         <p className="text-sm text-gray-500 mt-1">
           Facilities that self-registered and are waiting to be activated. Approving turns on the
           tenant and its admin login and emails the facility.
@@ -144,7 +144,7 @@ export default function ProviderApprovalsPage() {
                         <button
                           onClick={() => setRejectTarget(p)}
                           disabled={busyId === p.id}
-                          className="text-red-600 hover:text-red-800 text-sm font-medium px-2"
+                          className="text-rose-600 hover:text-rose-800 text-sm font-medium px-2"
                         >
                           Reject
                         </button>

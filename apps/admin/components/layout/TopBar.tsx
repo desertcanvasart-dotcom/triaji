@@ -27,7 +27,7 @@ export default function TopBar({ name, role, sidebarCollapsed }: TopBarProps) {
 
   return (
     <header
-      className={`fixed top-0 right-0 h-14 bg-white border-b border-gray-200 flex items-center justify-between px-6 z-30 transition-all duration-300 ${
+      className={`fixed top-0 right-0 h-14 bg-white/85 backdrop-blur border-b border-gray-100 shadow-sm flex items-center justify-between px-6 z-30 transition-all duration-300 ${
         sidebarCollapsed ? 'left-16' : 'left-60'
       }`}
     >
@@ -43,7 +43,7 @@ export default function TopBar({ name, role, sidebarCollapsed }: TopBarProps) {
         </Link>
         <button
           onClick={handleSignOut}
-          className="text-sm text-gray-500 hover:text-red-600 transition-colors"
+          className="text-sm text-gray-500 hover:text-rose-600 transition-colors"
         >
           Sign out
         </button>

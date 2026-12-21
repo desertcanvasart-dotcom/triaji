@@ -144,13 +144,13 @@ export default function FastAddForm({ doctorId, tenantId, onAdded }: FastAddForm
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+    <form onSubmit={handleSubmit} className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
       <h3 className="text-lg font-bold text-gray-900 mb-1">إضافة مريض جديد</h3>
 
       {/* Phone */}
       <div>
         <label htmlFor="fast-phone" className="block text-sm font-medium text-gray-700 mb-1">
-          رقم الهاتف <span className="text-red-500">*</span>
+          رقم الهاتف <span className="text-rose-500">*</span>
         </label>
         <div className="relative">
           <input
@@ -181,7 +181,7 @@ export default function FastAddForm({ doctorId, tenantId, onAdded }: FastAddForm
       {/* Patient Name */}
       <div>
         <label htmlFor="fast-name" className="block text-sm font-medium text-gray-700 mb-1">
-          اسم المريض <span className="text-red-500">*</span>
+          اسم المريض <span className="text-rose-500">*</span>
         </label>
         <input
           id="fast-name"

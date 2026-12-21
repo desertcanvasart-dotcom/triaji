@@ -73,11 +73,11 @@ export default function ChainPatientsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Chain Patients</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Chain Patients</h1>
       </div>
 
       {/* Search */}
-      <div className="bg-white rounded-xl shadow-sm p-4">
+      <div className="bg-white rounded-2xl p-4 shadow-card">
         <input
           type="text"
           placeholder="Search by name, phone, or national ID..."
@@ -93,18 +93,18 @@ export default function ChainPatientsPage() {
       {loading ? (
         <div className="space-y-2">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm animate-pulse h-16" />
+            <div key={i} className="bg-white rounded-2xl animate-pulse h-16 shadow-card" />
           ))}
         </div>
       ) : patients.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+        <div className="bg-white rounded-2xl p-12 text-center shadow-card">
           <p className="text-gray-500">
             {search ? 'No patients match your search.' : 'No patients found.'}
           </p>
         </div>
       ) : (
         <>
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-white rounded-2xl overflow-hidden shadow-card">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-100 bg-gray-50">

@@ -138,7 +138,7 @@ export default function LabOrders({ tenantId }: { tenantId: string }) {
       </div>
 
       {/* Orders Table */}
-      <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden shadow-card">
         {loading ? (
           <div className="animate-pulse p-6 space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (

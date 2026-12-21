@@ -15,10 +15,10 @@ export default async function BranchSettingsPage({
         >
           {'\u2190'}
         </Link>
-        <h1 className="text-2xl font-bold text-gray-900">Branch Settings</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Branch Settings</h1>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+      <div className="bg-white rounded-2xl p-12 text-center shadow-card">
         <div className="w-16 h-16 bg-violet-50 rounded-full flex items-center justify-center mx-auto mb-4">
           <span className="text-3xl">{'\u{2699}\u{FE0F}'}</span>
         </div>

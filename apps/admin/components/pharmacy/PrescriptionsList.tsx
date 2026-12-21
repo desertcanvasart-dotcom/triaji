@@ -20,7 +20,7 @@ interface PrescriptionItem {
 // ─── Status Config ───────────────────────────────────────────────────────────
 
 const STATUS_BADGES: Record<PrescriptionStatus, { label: string; className: string }> = {
-  routed: { label: 'جديدة', className: 'bg-red-100 text-red-700 border-red-200' },
+  routed: { label: 'جديدة', className: 'bg-rose-100 text-rose-700 border-rose-200' },
   received: { label: 'مستلمة', className: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
   checking_stock: { label: 'قيد الفحص', className: 'bg-amber-100 text-amber-700 border-amber-200' },
   ready: { label: 'جاهزة', className: 'bg-green-100 text-green-700 border-green-200' },
@@ -122,11 +122,11 @@ export default function PrescriptionsList({ tenantId }: { tenantId: string }) {
         {loading ? (
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-24" />
+              <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-24 shadow-card" />
             ))}
           </div>
         ) : prescriptions.length === 0 ? (
-          <div className="bg-white rounded-xl shadow-sm text-center py-16">
+          <div className="bg-white rounded-2xl text-center py-16 shadow-card">
             <span className="text-4xl mb-3 block">💊</span>
             <p className="text-gray-500 text-sm">لا توجد وصفات</p>
           </div>

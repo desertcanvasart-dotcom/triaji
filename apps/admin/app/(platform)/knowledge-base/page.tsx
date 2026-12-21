@@ -103,7 +103,7 @@ export default function KnowledgeBasePage() {
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Knowledge Base</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Knowledge Base</h1>
         <div className="flex gap-3">
           <button onClick={handleReembedAll} disabled={reembedding} className="btn-secondary">
             {reembedding ? 'Re-embedding...' : 'Re-embed All'}

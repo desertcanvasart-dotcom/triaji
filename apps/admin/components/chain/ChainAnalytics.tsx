@@ -158,11 +158,11 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
       <div className="space-y-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-28" />
+            <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-28 shadow-card" />
           ))}
         </div>
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-80" />
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-64" />
+        <div className="bg-white rounded-2xl animate-pulse h-80 shadow-card" />
+        <div className="bg-white rounded-2xl animate-pulse h-64 shadow-card" />
       </div>
     );
   }
@@ -187,7 +187,7 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold text-gray-900">Chain Analytics</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Chain Analytics</h1>
         <div className="flex items-center gap-2">
           {/* Period Selector */}
           <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
@@ -229,7 +229,7 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
           {analytics.branch_revenue.map((br, idx) => (
             <div
               key={br.branch_id}
-              className="bg-white rounded-xl shadow-sm p-5 border-t-4"
+              className="bg-white rounded-2xl p-5 border-t-4 shadow-card"
               style={{ borderTopColor: BRANCH_COLORS[idx % BRANCH_COLORS.length] }}
             >
               <p className="text-sm text-gray-500 truncate">{br.branch_name}</p>
@@ -242,7 +242,7 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
                     +{br.pct_change.toFixed(1)}%
                   </span>
                 ) : (
-                  <span className="text-xs font-medium text-red-600">
+                  <span className="text-xs font-medium text-rose-600">
                     {br.pct_change.toFixed(1)}%
                   </span>
                 )}
@@ -255,7 +255,7 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
 
       {/* Stacked Bar Chart: Patients per Branch per Week */}
       {analytics.patients_per_branch_week.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">
             Patients per Branch (Weekly)
           </h2>
@@ -278,7 +278,7 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
 
       {/* Doctor Performance Table */}
       {analytics.doctor_performance.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm overflow-x-auto">
+        <div className="bg-white rounded-2xl overflow-x-auto shadow-card">
           <div className="px-5 pt-5 pb-3">
             <h2 className="text-lg font-semibold text-gray-900">Doctor Performance</h2>
           </div>
@@ -322,7 +322,7 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
 
       {/* Peak Hours Heatmap */}
       {analytics.peak_hours.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Peak Hours</h2>
           <div className="overflow-x-auto">
             <table className="text-xs">
@@ -365,7 +365,7 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
 
       {/* Branch Comparison Table */}
       {analytics.branch_comparison.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm overflow-x-auto">
+        <div className="bg-white rounded-2xl overflow-x-auto shadow-card">
           <div className="px-5 pt-5 pb-3">
             <h2 className="text-lg font-semibold text-gray-900">Branch Comparison</h2>
           </div>
@@ -386,7 +386,7 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
                     <div className="flex items-center gap-2">
                       <div
                         className={`w-2 h-2 rounded-full ${
-                          br.is_active ? 'bg-green-500' : 'bg-red-500'
+                          br.is_active ? 'bg-green-500' : 'bg-rose-500'
                         }`}
                       />
                       <span className="font-medium text-gray-900">{br.branch_name}</span>
@@ -406,7 +406,7 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
                           ? 'bg-green-50 text-green-700'
                           : br.cancellations <= 5
                           ? 'bg-amber-50 text-amber-700'
-                          : 'bg-red-50 text-red-700'
+                          : 'bg-rose-50 text-rose-700'
                       }`}
                     >
                       {br.cancellations}
@@ -421,7 +421,7 @@ export default function ChainAnalytics({ chainId }: { chainId: string }) {
 
       {/* Empty State */}
       {analytics.branch_comparison.length === 0 && analytics.branch_revenue.length === 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+        <div className="bg-white rounded-2xl p-12 text-center shadow-card">
           <span className="text-4xl mb-3 block">&#128202;</span>
           <p className="text-gray-500">No analytics data available for this period.</p>
         </div>

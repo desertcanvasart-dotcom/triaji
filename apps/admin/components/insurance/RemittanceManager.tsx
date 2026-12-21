@@ -36,7 +36,7 @@ const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   draft: { label: 'مسودة', className: 'bg-gray-100 text-gray-600 border-gray-200' },
   issued: { label: 'صادرة', className: 'bg-blue-100 text-blue-700 border-blue-200' },
   paid: { label: 'تم الدفع', className: 'bg-green-100 text-green-700 border-green-200' },
-  cancelled: { label: 'ملغاة', className: 'bg-red-100 text-red-700 border-red-200' },
+  cancelled: { label: 'ملغاة', className: 'bg-rose-100 text-rose-700 border-rose-200' },
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -195,7 +195,7 @@ export default function RemittanceManager() {
 
       {/* Create Form */}
       {showCreateForm && (
-        <div className="bg-white rounded-xl shadow-sm border border-emerald-200 p-6">
+        <div className="bg-white rounded-2xl border border-emerald-200 p-6 shadow-card">
           <h3 className="font-semibold text-gray-900 mb-4">إنشاء تسوية مالية جديدة</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
             <div>
@@ -292,16 +292,16 @@ export default function RemittanceManager() {
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-20" />
+            <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-20 shadow-card" />
           ))}
         </div>
       ) : remittances.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm text-center py-16">
+        <div className="bg-white rounded-2xl text-center py-16 shadow-card">
           <span className="text-4xl mb-3 block">💳</span>
           <p className="text-gray-500 text-sm">لا توجد تسويات مالية بعد</p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl overflow-hidden shadow-card">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-gray-600">

@@ -219,7 +219,7 @@ export default function IcuSetupWizard() {
             {Array.from(configs.entries()).map(([type, config]) => (
               <div
                 key={type}
-                className="bg-white rounded-xl border border-gray-200 p-5"
+                className="bg-white rounded-2xl p-5 shadow-card"
               >
                 <h3 className="font-semibold text-gray-900 mb-4">{config.label}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -313,7 +313,7 @@ export default function IcuSetupWizard() {
             Review your ICU configuration before activating.
           </p>
 
-          <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
+          <div className="bg-white rounded-2xl divide-y divide-gray-100 shadow-card">
             {Array.from(configs.values()).map((config) => (
               <div key={config.unit_type} className="p-4 flex items-center justify-between">
                 <div>

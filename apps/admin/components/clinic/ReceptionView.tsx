@@ -135,7 +135,7 @@ export default function ReceptionView({
 
       {/* Error Banner */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-2.5">
+        <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg px-4 py-2.5">
           خطأ في تحميل الطابور: {error}
         </div>
       )}

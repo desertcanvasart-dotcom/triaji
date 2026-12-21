@@ -77,7 +77,7 @@ export default function PatientBalance({ name, phone, excludeInvoiceId, canColle
     <Modal open onClose={onClose} title={`حساب ${name}`} maxWidth="max-w-lg">
       <div dir="rtl" className="space-y-3 text-sm">
         <p className="text-xs text-gray-400" dir="ltr">{phone}</p>
-        {error && <p className="text-red-700">{error}</p>}
+        {error && <p className="text-rose-700">{error}</p>}
         {!invoices && !error && <div className="h-16 animate-pulse rounded-lg bg-gray-100" />}
         {invoices && invoices.length === 0 && <p className="py-4 text-center text-gray-500">مفيش متأخرات على المريض.</p>}
         {invoices && invoices.length > 0 && (

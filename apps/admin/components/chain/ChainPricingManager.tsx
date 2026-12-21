@@ -221,7 +221,7 @@ export default function ChainPricingManager({ chainId }: { chainId: string }) {
     return (
       <div className="space-y-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="bg-white rounded-xl shadow-sm animate-pulse h-16" />
+          <div key={i} className="bg-white rounded-2xl animate-pulse h-16 shadow-card" />
         ))}
       </div>
     );
@@ -233,7 +233,7 @@ export default function ChainPricingManager({ chainId }: { chainId: string }) {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold text-gray-900">Chain Pricing</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Chain Pricing</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={handleExportPdf}
@@ -270,7 +270,7 @@ export default function ChainPricingManager({ chainId }: { chainId: string }) {
 
       {/* Add Price Form */}
       {showAddForm && (
-        <div className="bg-white rounded-xl shadow-sm p-5 border border-violet-200">
+        <div className="bg-white rounded-2xl p-5 border border-violet-200 shadow-card">
           <h3 className="text-sm font-semibold text-gray-900 mb-4">Add New Price</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             <div>
@@ -360,13 +360,13 @@ export default function ChainPricingManager({ chainId }: { chainId: string }) {
 
       {/* Price Table */}
       {filteredPricing.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+        <div className="bg-white rounded-2xl p-12 text-center shadow-card">
           <p className="text-gray-500">
             No pricing configured for {SERVICE_TYPES.find((s) => s.value === activeTab)?.labelEn ?? activeTab}.
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl overflow-hidden shadow-card">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
@@ -440,7 +440,7 @@ export default function ChainPricingManager({ chainId }: { chainId: string }) {
                                 return (
                                   <div
                                     key={ex.branch_id}
-                                    className="flex items-center justify-between bg-white rounded-lg px-3 py-2 border border-gray-100"
+                                    className="flex items-center justify-between bg-white rounded-lg px-3 py-2 shadow-card"
                                   >
                                     <span className="text-sm text-gray-700">{branchName}</span>
                                     <div className="flex items-center gap-4 text-sm">

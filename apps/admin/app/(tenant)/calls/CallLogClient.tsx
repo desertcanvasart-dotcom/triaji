@@ -209,19 +209,19 @@ export default function CallLogClient({
 
       {/* Analytics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border p-6 shadow-sm">
+        <div className="bg-white rounded-2xl border p-6 shadow-card">
           <p className="text-xs text-gray-500 uppercase tracking-wide">Today&apos;s Calls</p>
           <p className="text-2xl font-bold text-gray-900 mt-1">{analytics.todaysCalls}</p>
         </div>
-        <div className="bg-white rounded-xl border p-6 shadow-sm">
+        <div className="bg-white rounded-2xl border p-6 shadow-card">
           <p className="text-xs text-gray-500 uppercase tracking-wide">Avg Duration</p>
           <p className="text-2xl font-bold text-gray-900 mt-1">{analytics.avgDuration}</p>
         </div>
-        <div className="bg-white rounded-xl border p-6 shadow-sm">
+        <div className="bg-white rounded-2xl border p-6 shadow-card">
           <p className="text-xs text-gray-500 uppercase tracking-wide">Booking Rate</p>
           <p className="text-2xl font-bold text-teal-600 mt-1">{analytics.bookingRate}%</p>
         </div>
-        <div className="bg-white rounded-xl border p-6 shadow-sm">
+        <div className="bg-white rounded-2xl border p-6 shadow-card">
           <p className="text-xs text-gray-500 uppercase tracking-wide">Handoff Rate</p>
           <p className="text-2xl font-bold text-amber-600 mt-1">{analytics.handoffRate}%</p>
         </div>

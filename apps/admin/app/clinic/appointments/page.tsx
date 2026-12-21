@@ -122,7 +122,7 @@ export default async function AppointmentsPage() {
   return (
     <div dir="rtl">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">المواعيد</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-indigo-400 before:to-indigo-700 before:content-['']">المواعيد</h1>
         <div className="flex items-center gap-4">
           <p className="text-sm text-gray-500">اليوم: {today}</p>
           {canTakeBookings(admin.role) && <NewAppointmentButton />}
@@ -130,7 +130,7 @@ export default async function AppointmentsPage() {
       </div>
 
       {!doctors || doctors.length === 0 ? (
-        <div className="text-center py-20 bg-white rounded-xl shadow-sm">
+        <div className="text-center py-20 bg-white rounded-2xl shadow-card">
           <span className="text-4xl mb-3 block">⚕️</span>
           <p className="text-gray-500">لا يوجد أطباء مسجلين</p>
         </div>
@@ -139,7 +139,7 @@ export default async function AppointmentsPage() {
           {doctors.map((doctor) => {
             const bookings = bookingsByDoctor.get(doctor.id as string) ?? [];
             return (
-              <div key={doctor.id} className="bg-white rounded-xl shadow-sm p-5">
+              <div key={doctor.id} className="bg-white rounded-2xl p-5 shadow-card">
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h2 className="text-lg font-semibold text-gray-900">
@@ -170,7 +170,7 @@ export default async function AppointmentsPage() {
                         pending: { label: 'قادم', className: 'bg-yellow-100 text-yellow-700' },
                         confirmed: { label: 'مؤكد', className: 'bg-blue-100 text-blue-700' },
                         completed: { label: 'مكتمل', className: 'bg-green-100 text-green-700' },
-                        cancelled: { label: 'ملغي', className: 'bg-red-100 text-red-600' },
+                        cancelled: { label: 'ملغي', className: 'bg-rose-100 text-rose-600' },
                         no_show: { label: 'لم يحضر', className: 'bg-gray-100 text-gray-600' },
                       };
                       const badge = statusMap[booking.status as string] ?? { label: 'قادم', className: 'bg-yellow-100 text-yellow-700' };
@@ -191,7 +191,7 @@ export default async function AppointmentsPage() {
                                 </p>
                               )}
                               {(noShowCounts.get(booking.patient_id) ?? 0) > 0 && (
-                                <p className="text-xs text-red-600">
+                                <p className="text-xs text-rose-600">
                                   ⚠ مرات عدم الحضور قبل كده: {noShowCounts.get(booking.patient_id)}
                                 </p>
                               )}
@@ -227,7 +227,7 @@ export default async function AppointmentsPage() {
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm p-5 mt-6">
+      <div className="bg-white rounded-2xl p-5 mt-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-1">المواعيد القادمة</h2>
         <p className="text-xs text-gray-400 mb-4">الحجوزات المؤكدة بعد النهارده</p>
         {upcoming.length === 0 ? (

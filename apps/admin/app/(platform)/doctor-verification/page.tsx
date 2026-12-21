@@ -174,7 +174,7 @@ export default function DoctorVerificationPage() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Doctor Verification</h1>
+          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Doctor Verification</h1>
           <p className="text-sm text-gray-500 mt-1">
             Review and verify doctor registrations ({total} total)
           </p>
@@ -204,7 +204,7 @@ export default function DoctorVerificationPage() {
         <TableSkeleton rows={5} cols={7} />
       ) : loadError ? (
         <div className="card p-6 text-center">
-          <p className="text-sm text-red-700 mb-3">{loadError}</p>
+          <p className="text-sm text-rose-700 mb-3">{loadError}</p>
           <button className="btn-primary" onClick={fetchRegistrations}>
             Try again
           </button>
@@ -279,7 +279,7 @@ export default function DoctorVerificationPage() {
                               </button>
                               <button
                                 onClick={() => setRejectingId(reg.id)}
-                                className="text-red-600 hover:text-red-800 text-sm font-medium"
+                                className="text-rose-600 hover:text-rose-800 text-sm font-medium"
                               >
                                 Reject
                               </button>
@@ -311,7 +311,7 @@ export default function DoctorVerificationPage() {
                           )}
                         </button>
                         {reg.verification_status === 'rejected' && reg.rejection_reason && (
-                          <p className="text-xs text-red-600">{reg.rejection_reason}</p>
+                          <p className="text-xs text-rose-600">{reg.rejection_reason}</p>
                         )}
                       </div>
                     </td>

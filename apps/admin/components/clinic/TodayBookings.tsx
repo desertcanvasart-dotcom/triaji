@@ -99,7 +99,7 @@ export default function TodayBookings({ doctorId, tenantId, onCheckIn }: TodayBo
 
   if (loading) {
     return (
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <div className="bg-white rounded-2xl p-5 shadow-card">
         <h3 className="text-base font-bold text-gray-900 mb-3">حجوزات اليوم</h3>
         <div className="animate-pulse space-y-3">
           {[1, 2, 3].map((i) => (
@@ -111,7 +111,7 @@ export default function TodayBookings({ doctorId, tenantId, onCheckIn }: TodayBo
   }
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-5">
+    <div className="bg-white rounded-2xl p-5 shadow-card">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-base font-bold text-gray-900">حجوزات اليوم</h3>
         <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">

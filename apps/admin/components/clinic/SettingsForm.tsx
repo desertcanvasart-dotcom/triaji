@@ -126,7 +126,7 @@ export default function SettingsForm({
   return (
     <div className="max-w-2xl space-y-8" dir="rtl">
       {/* Working Hours */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">مواعيد العمل</h2>
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -214,7 +214,7 @@ export default function SettingsForm({
       </section>
 
       {/* Booking Mode */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">نوع الحجز</h2>
         <p className="text-xs text-gray-400">كيف بيحجز المرضى؟</p>
         <div className="space-y-3">
@@ -225,7 +225,7 @@ export default function SettingsForm({
               onClick={() => updateField('clinic_booking_mode', mode.value)}
               className={`w-full text-right p-4 rounded-xl border-2 transition-colors ${
                 config.clinic_booking_mode === mode.value
-                  ? 'border-teal-500 bg-teal-50'
+                  ? 'border-teal-600 bg-teal-50'
                   : 'border-gray-200 hover:border-gray-300 bg-white'
               }`}
             >
@@ -246,7 +246,7 @@ export default function SettingsForm({
       </section>
 
       {/* Notifications */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">الإشعارات</h2>
 
         {/* WhatsApp Toggle */}
@@ -293,7 +293,7 @@ export default function SettingsForm({
       </section>
 
       {/* Clinic Info */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">معلومات العيادة</h2>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -360,7 +360,7 @@ export default function SettingsForm({
         {saved && (
           <span className="text-sm text-green-600 font-medium">تم الحفظ بنجاح</span>
         )}
-        {error && <span className="text-sm text-red-600 font-medium">{error}</span>}
+        {error && <span className="text-sm text-rose-600 font-medium">{error}</span>}
       </div>
     </div>
   );

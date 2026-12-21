@@ -69,9 +69,9 @@ export default function ChainDoctorsPage() {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-12" />
+        <div className="bg-white rounded-2xl animate-pulse h-12 shadow-card" />
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="bg-white rounded-xl shadow-sm animate-pulse h-16" />
+          <div key={i} className="bg-white rounded-2xl animate-pulse h-16 shadow-card" />
         ))}
       </div>
     );
@@ -80,16 +80,16 @@ export default function ChainDoctorsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Chain Doctors</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Chain Doctors</h1>
         <span className="text-sm text-gray-500">{doctors.length} doctors</span>
       </div>
 
       {doctors.length === 0 ? (
-        <div className="bg-white rounded-xl shadow-sm p-12 text-center">
+        <div className="bg-white rounded-2xl p-12 text-center shadow-card">
           <p className="text-gray-500">No doctors found in any branch.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-white rounded-2xl overflow-hidden shadow-card">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-gray-100 bg-gray-50">
@@ -126,7 +126,7 @@ export default function ChainDoctorsPage() {
                       className={`text-xs font-medium px-2 py-0.5 rounded-full ${
                         doc.is_active
                           ? 'bg-green-100 text-green-700'
-                          : 'bg-red-100 text-red-700'
+                          : 'bg-rose-100 text-rose-700'
                       }`}
                     >
                       {doc.is_active ? 'Active' : 'Inactive'}

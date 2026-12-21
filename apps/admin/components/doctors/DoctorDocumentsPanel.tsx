@@ -105,7 +105,7 @@ export default function DoctorDocumentsPanel({ registrationId, clinicMode, forei
   if (loadError) {
     return (
       <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 flex items-center gap-3">
-        <p className="text-sm text-red-700">{loadError}</p>
+        <p className="text-sm text-rose-700">{loadError}</p>
         <button className="text-teal-700 hover:underline text-sm font-medium" onClick={load}>
           Try again
         </button>
@@ -132,7 +132,7 @@ export default function DoctorDocumentsPanel({ registrationId, clinicMode, forei
           {documents.map((doc) => (
             <div
               key={doc.id}
-              className="bg-white border border-gray-200 rounded-lg px-4 py-3 flex items-start gap-4"
+              className="bg-white rounded-lg px-4 py-3 flex items-start gap-4 shadow-card"
             >
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-gray-900">
@@ -148,7 +148,7 @@ export default function DoctorDocumentsPanel({ registrationId, clinicMode, forei
                   })}
                 </p>
                 {doc.status === 'rejected' && doc.review_note && (
-                  <p className="text-xs text-red-600 mt-1">Reason: {doc.review_note}</p>
+                  <p className="text-xs text-rose-600 mt-1">Reason: {doc.review_note}</p>
                 )}
 
                 {rejectingId === doc.id && (
@@ -161,7 +161,7 @@ export default function DoctorDocumentsPanel({ registrationId, clinicMode, forei
                       autoFocus
                     />
                     <button
-                      className="text-red-600 hover:underline text-sm font-medium disabled:opacity-50"
+                      className="text-rose-600 hover:underline text-sm font-medium disabled:opacity-50"
                       disabled={busyId === doc.id || !rejectNote.trim()}
                       onClick={() => review(doc.id, 'rejected', rejectNote)}
                     >
@@ -202,7 +202,7 @@ export default function DoctorDocumentsPanel({ registrationId, clinicMode, forei
                 )}
                 {doc.status !== 'rejected' && rejectingId !== doc.id && (
                   <button
-                    className="text-red-600 hover:underline text-sm font-medium disabled:opacity-50"
+                    className="text-rose-600 hover:underline text-sm font-medium disabled:opacity-50"
                     disabled={busyId === doc.id}
                     onClick={() => setRejectingId(doc.id)}
                   >

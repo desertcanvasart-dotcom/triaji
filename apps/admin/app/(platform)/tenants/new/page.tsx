@@ -47,7 +47,7 @@ export default function NewTenantPage() {
 
   return (
     <div className="max-w-lg">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Add Tenant</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Add Tenant</h1>
       <form onSubmit={handleSubmit} className="card space-y-5">
         <div>
           <label className="label">Name (Arabic)</label>

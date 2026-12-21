@@ -52,7 +52,7 @@ const STATUS_BADGES: Record<ClaimStatus, { label: string; className: string }> =
   approved: { label: 'موافق عليها', className: 'bg-green-100 text-green-700' },
   approved_partial: { label: 'موافق جزئياً', className: 'bg-lime-100 text-lime-700' },
   paid: { label: 'تم الدفع', className: 'bg-emerald-100 text-emerald-700' },
-  rejected: { label: 'مرفوضة', className: 'bg-red-100 text-red-700' },
+  rejected: { label: 'مرفوضة', className: 'bg-rose-100 text-rose-700' },
   appealed: { label: 'طعن', className: 'bg-purple-100 text-purple-700' },
   closed: { label: 'مغلقة', className: 'bg-gray-100 text-gray-500' },
 };
@@ -154,15 +154,15 @@ export default function ClaimDetail({ claimId }: { claimId: string }) {
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="bg-white rounded-xl shadow-sm p-6 animate-pulse h-48" />
-        <div className="bg-white rounded-xl shadow-sm p-6 animate-pulse h-64" />
+        <div className="bg-white rounded-2xl p-6 animate-pulse h-48 shadow-card" />
+        <div className="bg-white rounded-2xl p-6 animate-pulse h-64 shadow-card" />
       </div>
     );
   }
 
   if (!detail) {
     return (
-      <div className="bg-white rounded-xl shadow-sm text-center py-16">
+      <div className="bg-white rounded-2xl text-center py-16 shadow-card">
         <span className="text-4xl mb-3 block">❌</span>
         <p className="text-gray-500 text-sm">لم يتم العثور على المطالبة</p>
       </div>
@@ -193,7 +193,7 @@ export default function ClaimDetail({ claimId }: { claimId: string }) {
       </div>
 
       {/* Claim Summary */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">ملخص المطالبة</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
@@ -226,7 +226,7 @@ export default function ClaimDetail({ claimId }: { claimId: string }) {
       </div>
 
       {/* Financial Summary */}
-      <div className="bg-white rounded-xl shadow-sm p-6">
+      <div className="bg-white rounded-2xl p-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">البيانات المالية</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="bg-gray-50 rounded-lg p-4">
@@ -262,7 +262,7 @@ export default function ClaimDetail({ claimId }: { claimId: string }) {
 
       {/* Line Items */}
       {detail.line_items && detail.line_items.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-6">
+        <div className="bg-white rounded-2xl p-6 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">بنود المطالبة</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -303,11 +303,11 @@ export default function ClaimDetail({ claimId }: { claimId: string }) {
 
       {/* Previous Decision */}
       {detail.reviewed_at && detail.rejection_reason_ar && (
-        <div className="bg-red-50 rounded-xl border border-red-200 p-5">
-          <h3 className="font-semibold text-red-800 mb-2">سبب الرفض</h3>
-          <p className="text-red-700">{detail.rejection_reason_ar}</p>
+        <div className="bg-rose-50 rounded-xl border border-rose-200 p-5">
+          <h3 className="font-semibold text-rose-800 mb-2">سبب الرفض</h3>
+          <p className="text-rose-700">{detail.rejection_reason_ar}</p>
           {detail.rejection_code && (
-            <p className="text-xs text-red-500 mt-1">كود: {detail.rejection_code}</p>
+            <p className="text-xs text-rose-500 mt-1">كود: {detail.rejection_code}</p>
           )}
         </div>
       )}
@@ -338,7 +338,7 @@ export default function ClaimDetail({ claimId }: { claimId: string }) {
               setForm({ ...form, decision: 'reject' });
               setShowDecisionForm(true);
             }}
-            className="px-5 py-2.5 bg-red-600 text-white rounded-lg text-sm font-medium hover:bg-red-700 transition-colors"
+            className="px-5 py-2.5 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 transition-colors"
           >
             رفض
           </button>
@@ -346,7 +346,7 @@ export default function ClaimDetail({ claimId }: { claimId: string }) {
       )}
 
       {showDecisionForm && (
-        <div className="bg-white rounded-xl shadow-sm border border-emerald-200 p-6">
+        <div className="bg-white rounded-2xl border border-emerald-200 p-6 shadow-card">
           <h3 className="font-semibold text-gray-900 mb-4">
             {form.decision === 'reject' ? 'نموذج الرفض' : 'نموذج الموافقة'}
           </h3>
@@ -360,7 +360,7 @@ export default function ClaimDetail({ claimId }: { claimId: string }) {
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                   form.decision === d
                     ? d === 'reject'
-                      ? 'bg-red-600 text-white'
+                      ? 'bg-rose-600 text-white'
                       : 'bg-green-600 text-white'
                     : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}
@@ -426,7 +426,7 @@ export default function ClaimDetail({ claimId }: { claimId: string }) {
               disabled={saving}
               className={`px-5 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50 transition-colors ${
                 form.decision === 'reject'
-                  ? 'bg-red-600 hover:bg-red-700'
+                  ? 'bg-rose-600 hover:bg-rose-700'
                   : 'bg-green-600 hover:bg-green-700'
               }`}
             >

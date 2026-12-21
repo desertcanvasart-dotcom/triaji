@@ -103,10 +103,10 @@ export default function ClinicDashboard({ tenantId }: { tenantId: string }) {
       <div className="space-y-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-xl shadow-sm p-5 animate-pulse h-28" />
+            <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-28 shadow-card" />
           ))}
         </div>
-        <div className="bg-white rounded-xl shadow-sm animate-pulse h-80" />
+        <div className="bg-white rounded-2xl animate-pulse h-80 shadow-card" />
       </div>
     );
   }
@@ -153,8 +153,8 @@ export default function ClinicDashboard({ tenantId }: { tenantId: string }) {
       label: 'لم يحضر',
       value: today.no_show,
       icon: '🚫',
-      color: 'text-red-600',
-      bg: 'bg-red-50',
+      color: 'text-rose-600',
+      bg: 'bg-rose-50',
     },
     {
       label: 'متوسط انتظار',
@@ -172,7 +172,7 @@ export default function ClinicDashboard({ tenantId }: { tenantId: string }) {
         {statCards.map((card) => (
           <div
             key={card.label}
-            className="bg-white rounded-xl shadow-sm p-5 flex items-start gap-3"
+            className="bg-white rounded-2xl p-5 flex items-start gap-3 shadow-card"
           >
             <div className={`w-10 h-10 rounded-lg ${card.bg} flex items-center justify-center text-lg`}>
               {card.icon}
@@ -187,7 +187,7 @@ export default function ClinicDashboard({ tenantId }: { tenantId: string }) {
 
       {/* Weekly Bar Chart */}
       {chartData.length > 0 && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">نشاط الأسبوع</h2>
           <WeeklyBarChart
             data={chartData}
@@ -201,7 +201,7 @@ export default function ClinicDashboard({ tenantId }: { tenantId: string }) {
 
       {/* Revenue Summary */}
       {(today.revenue > 0 || week.revenue > 0) && (
-        <div className="bg-white rounded-xl shadow-sm p-5">
+        <div className="bg-white rounded-2xl p-5 shadow-card">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">الإيرادات</h2>
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-emerald-50 rounded-lg p-4">

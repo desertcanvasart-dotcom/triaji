@@ -20,7 +20,7 @@ const STATUS: Record<DayRowStatus, { label: string; className: string }> = {
   called: { label: 'عند الدكتور', className: 'bg-teal-100 text-teal-800' },
   completed: { label: 'خلص الكشف', className: 'bg-green-100 text-green-700' },
   no_show: { label: 'لم يحضر', className: 'bg-gray-100 text-gray-600' },
-  cancelled: { label: 'ملغي', className: 'bg-red-100 text-red-600' },
+  cancelled: { label: 'ملغي', className: 'bg-rose-100 text-rose-600' },
   left: { label: 'مشي', className: 'bg-gray-100 text-gray-600' },
   skipped: { label: 'اتخطّى', className: 'bg-gray-100 text-gray-600' },
 };
@@ -178,7 +178,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">يوم العيادة</h1>
+          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-indigo-400 before:to-indigo-700 before:content-['']">يوم العيادة</h1>
           {data && <p className="text-sm text-gray-500" dir="ltr">{data.date}</p>}
         </div>
         {showFastAdd && (
@@ -208,7 +208,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
       )}
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-2.5">{error}</div>
+        <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg px-4 py-2.5">{error}</div>
       )}
 
       {showAdd && showFastAdd && (
@@ -246,7 +246,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
           {[0, 1].map((i) => {
             const r = waiting[i];
             return (
-              <div key={i} className="rounded-xl border border-gray-200 bg-white p-4">
+              <div key={i} className="rounded-2xl bg-white p-4 shadow-card">
                 <p className="text-xs font-semibold text-gray-500 mb-1">{i === 0 ? 'المريض التالي' : 'اللي بعده'}</p>
                 {r ? (
                   <>
@@ -269,10 +269,10 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
           { label: 'حجوزات لسه موصلتش', value: summary?.booked, className: 'text-blue-700' },
           { label: 'في الانتظار', value: summary?.waiting, className: 'text-amber-700' },
           { label: 'خلصوا', value: summary?.completed, className: 'text-green-700' },
-          { label: 'ملغي / لم يحضر', value: summary?.cancelled, className: 'text-red-600' },
+          { label: 'ملغي / لم يحضر', value: summary?.cancelled, className: 'text-rose-600' },
           { label: 'المحصّل النهارده (ج.م)', value: summary ? money(summary.collected_egp) : undefined, className: 'text-teal-700' },
         ].map((c) => (
-          <div key={c.label} className="rounded-xl border border-gray-200 bg-white p-3">
+          <div key={c.label} className="rounded-2xl bg-white p-3 shadow-card">
             <p className="text-xs text-gray-500">{c.label}</p>
             <p className={`text-2xl font-bold ${c.className}`}>{c.value ?? '—'}</p>
           </div>
@@ -288,7 +288,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
       )}
 
       {/* The day */}
-      <div className="rounded-xl border border-gray-200 bg-white overflow-x-auto">
+      <div className="rounded-2xl bg-white overflow-x-auto shadow-card">
         {!data ? (
           <div className="animate-pulse space-y-2 p-4">
             {[1, 2, 3, 4].map((i) => <div key={i} className="h-12 rounded-lg bg-gray-100" />)}
@@ -331,7 +331,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                         </button>
                       )}
                       {row.prior_no_shows > 0 && (
-                        <p className="text-xs text-red-600">⚠ مرات عدم الحضور قبل كده: {row.prior_no_shows}</p>
+                        <p className="text-xs text-rose-600">⚠ مرات عدم الحضور قبل كده: {row.prior_no_shows}</p>
                       )}
                     </td>
                     <td className="px-3 py-3 text-gray-600">

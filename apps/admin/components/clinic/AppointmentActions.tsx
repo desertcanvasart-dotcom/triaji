@@ -56,9 +56,9 @@ export default function AppointmentActions({ bookingId, status, appointmentDatet
 
   if (mode === 'cancel') {
     return (
-      <div className="w-64 rounded-lg border border-red-200 bg-red-50 p-3 space-y-2">
-        <label htmlFor={`reason-${bookingId}`} className="block text-xs font-semibold text-red-900">
-          سبب الإلغاء <span className="text-red-500">*</span>
+      <div className="w-64 rounded-lg border border-rose-200 bg-rose-50 p-3 space-y-2">
+        <label htmlFor={`reason-${bookingId}`} className="block text-xs font-semibold text-rose-900">
+          سبب الإلغاء <span className="text-rose-500">*</span>
         </label>
         <select
           id={`reason-${bookingId}`}
@@ -78,13 +78,13 @@ export default function AppointmentActions({ bookingId, status, appointmentDatet
           maxLength={300}
           className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm"
         />
-        {error && <p className="text-xs text-red-700">{error}</p>}
+        {error && <p className="text-xs text-rose-700">{error}</p>}
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => void submit('cancelled')}
             disabled={busy || !reason}
-            className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-50"
+            className="rounded-md bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
           >
             {busy ? 'جاري الإلغاء…' : 'تأكيد الإلغاء'}
           </button>
@@ -105,7 +105,7 @@ export default function AppointmentActions({ bookingId, status, appointmentDatet
     return (
       <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-2">
         <p className="text-xs text-gray-800">تسجّل إن المريض محضرش؟</p>
-        {error && <p className="text-xs text-red-700">{error}</p>}
+        {error && <p className="text-xs text-rose-700">{error}</p>}
         <div className="flex gap-2">
           <button
             type="button"
@@ -132,7 +132,7 @@ export default function AppointmentActions({ bookingId, status, appointmentDatet
     <button
       type="button"
       onClick={() => { setReason(''); setNote(''); setError(''); setMode('cancel'); }}
-      className="rounded-md border border-red-200 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50"
+      className="rounded-md border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
     >
       إلغاء
     </button>

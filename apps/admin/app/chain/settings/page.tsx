@@ -122,7 +122,7 @@ export default function ChainSettingsPage() {
     return (
       <div className="max-w-2xl mx-auto space-y-4">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="bg-white rounded-xl shadow-sm animate-pulse h-16" />
+          <div key={i} className="bg-white rounded-2xl animate-pulse h-16 shadow-card" />
         ))}
       </div>
     );
@@ -138,21 +138,21 @@ export default function ChainSettingsPage() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Chain Settings</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Chain Settings</h1>
 
       {message && (
         <div
           className={`px-4 py-2.5 rounded-lg text-sm ${
             message.includes('success')
               ? 'bg-green-50 text-green-700'
-              : 'bg-red-50 text-red-700'
+              : 'bg-rose-50 text-rose-700'
           }`}
         >
           {message}
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
+      <div className="bg-white rounded-2xl p-6 space-y-4 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900">General</h2>
 
         <div className="grid grid-cols-2 gap-4">
@@ -234,7 +234,7 @@ export default function ChainSettingsPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
+      <div className="bg-white rounded-2xl p-6 space-y-4 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900">Shared Settings</h2>
 
         <label className="flex items-center gap-3 cursor-pointer">

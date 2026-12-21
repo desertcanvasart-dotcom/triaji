@@ -83,7 +83,7 @@ const VENDOR_INFO: Record<HisVendor, { name: string; nameAr: string; desc: strin
 const STATUS_BADGE: Record<string, string> = {
   success: 'bg-green-100 text-green-800',
   partial: 'bg-amber-100 text-amber-800',
-  failed: 'bg-red-100 text-red-800',
+  failed: 'bg-rose-100 text-rose-800',
   running: 'bg-blue-100 text-blue-800',
 };
 
@@ -454,7 +454,7 @@ export default function HISPage() {
   if (loading) {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">HIS Integration</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">HIS Integration</h1>
         <TableSkeleton rows={4} />
       </div>
     );
@@ -464,7 +464,7 @@ export default function HISPage() {
   if (tenantTier !== 'premium' && tenantTier !== 'enterprise') {
     return (
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">HIS Integration</h1>
+        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">HIS Integration</h1>
         <div className="card">
           <div className="text-center py-12">
             <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
@@ -489,7 +489,7 @@ export default function HISPage() {
     return (
       <div>
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">HIS Integration</h1>
+          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">HIS Integration</h1>
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
               <span className="w-2 h-2 rounded-full bg-green-500" />
@@ -498,7 +498,7 @@ export default function HISPage() {
             <button
               onClick={handleDisconnect}
               disabled={disconnecting}
-              className="btn-outline text-sm text-red-600 border-red-200 hover:bg-red-50"
+              className="btn-outline text-sm text-rose-600 border-rose-200 hover:bg-rose-50"
             >
               {disconnecting ? 'Disconnecting...' : 'Disconnect'}
             </button>
@@ -629,7 +629,7 @@ export default function HISPage() {
                       <td className="py-2 px-3 text-gray-600 capitalize">{log.triggered_by}</td>
                       <td className="py-2 px-3 text-right text-gray-900">{log.doctors_synced}</td>
                       <td className="py-2 px-3 text-right text-green-600">+{log.slots_added}</td>
-                      <td className="py-2 px-3 text-right text-red-600">-{log.slots_removed}</td>
+                      <td className="py-2 px-3 text-right text-rose-600">-{log.slots_removed}</td>
                       <td className="py-2 px-3 text-right text-gray-600">{log.errors?.length ?? 0}</td>
                     </tr>
                   ))}
@@ -645,7 +645,7 @@ export default function HISPage() {
   // Setup flow
   return (
     <div>
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">HIS Integration</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">HIS Integration</h1>
 
       {/* Step indicator */}
       <div className="flex items-center gap-2 mb-8">
@@ -688,7 +688,7 @@ export default function HISPage() {
                     !info.available
                       ? 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-50'
                       : vendor === key
-                      ? 'border-teal-500 bg-teal-50'
+                      ? 'border-teal-600 bg-teal-50'
                       : 'border-gray-200 hover:border-teal-300'
                   }`}
                 >
@@ -902,14 +902,14 @@ export default function HISPage() {
             </button>
 
             {testResult && (
-              <div className={`p-4 rounded-lg ${testResult.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+              <div className={`p-4 rounded-lg ${testResult.success ? 'bg-green-50 border border-green-200' : 'bg-rose-50 border border-rose-200'}`}>
                 <div className="flex items-start gap-2">
                   <span className="text-lg">{testResult.success ? '✅' : '❌'}</span>
                   <div>
-                    <p className={`text-sm font-medium ${testResult.success ? 'text-green-800' : 'text-red-800'}`}>
+                    <p className={`text-sm font-medium ${testResult.success ? 'text-green-800' : 'text-rose-800'}`}>
                       {testResult.success ? 'Connection successful' : 'Connection failed'}
                     </p>
-                    <p className={`text-xs mt-1 ${testResult.success ? 'text-green-600' : 'text-red-600'}`}>
+                    <p className={`text-xs mt-1 ${testResult.success ? 'text-green-600' : 'text-rose-600'}`}>
                       {testResult.message}
                       {testResult.version && ` — v${testResult.version}`}
                     </p>

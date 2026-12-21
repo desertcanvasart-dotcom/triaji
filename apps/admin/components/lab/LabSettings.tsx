@@ -97,7 +97,7 @@ export default function LabSettings({
   return (
     <div className="max-w-2xl space-y-8" dir="rtl">
       {/* Lab Type */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">نوع المعمل</h2>
 
         <div>
@@ -117,7 +117,7 @@ export default function LabSettings({
       </section>
 
       {/* Accreditation & Director */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">بيانات المعمل</h2>
 
         <div>
@@ -145,7 +145,7 @@ export default function LabSettings({
       </section>
 
       {/* Turnaround Times */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">أوقات التسليم</h2>
 
         {/* Standard Turnaround */}
@@ -208,7 +208,7 @@ export default function LabSettings({
       </section>
 
       {/* Walk-ins & Home Collection */}
-      <section className="bg-white rounded-xl shadow-sm p-5 space-y-4">
+      <section className="bg-white rounded-2xl p-5 space-y-4 shadow-card">
         <h2 className="text-base font-semibold text-gray-900">خدمات إضافية</h2>
 
         {/* Walk-ins Toggle */}

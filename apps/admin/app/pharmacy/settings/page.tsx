@@ -38,7 +38,7 @@ export default async function PharmacySettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">الإعدادات</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-purple-400 before:to-purple-700 before:content-['']">الإعدادات</h1>
       <PharmacySettings tenantId={tenantId} initialConfig={config ?? {}} />
 
       {/* Online Payment Settings */}

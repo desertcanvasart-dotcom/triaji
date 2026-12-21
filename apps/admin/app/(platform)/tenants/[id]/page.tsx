@@ -98,7 +98,7 @@ export default function TenantDetailPage({ params }: { params: Promise<{ id: str
     setSaving(false);
   }
 
-  if (loading) return <div className="max-w-4xl"><h1 className="text-2xl font-bold text-gray-900 mb-6">Tenant Details</h1><div className="card"><FormSkeleton /></div></div>;
+  if (loading) return <div className="max-w-4xl"><h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Tenant Details</h1><div className="card"><FormSkeleton /></div></div>;
   if (!data) return <p className="text-gray-500">Tenant not found.</p>;
 
   const tabs: Array<{ key: TabKey; label: string }> = [
@@ -110,7 +110,7 @@ export default function TenantDetailPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="max-w-4xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-2">{data.tenant.name_en}</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-2 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">{data.tenant.name_en}</h1>
       <p className="text-sm text-gray-500 mb-6" dir="rtl">{data.tenant.name_ar}</p>
 
       {/* Tabs */}
@@ -121,7 +121,7 @@ export default function TenantDetailPage({ params }: { params: Promise<{ id: str
             onClick={() => setActiveTab(tab.key)}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               activeTab === tab.key
-                ? 'border-teal-500 text-teal-600'
+                ? 'border-teal-600 text-teal-600'
                 : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >

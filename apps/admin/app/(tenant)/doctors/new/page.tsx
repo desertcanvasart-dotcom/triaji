@@ -108,7 +108,7 @@ export default function NewDoctorPage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Add Doctor</h1>
+      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Add Doctor</h1>
       <form onSubmit={handleSubmit} className="card space-y-5">
         {/* Arabic Name */}
         <div>
@@ -121,7 +121,7 @@ export default function NewDoctorPage() {
             className="input-field"
             placeholder="د. أحمد محمد عبدالرحمن"
           />
-          {errors['name_ar'] && <p className="text-red-500 text-xs mt-1">{errors['name_ar']}</p>}
+          {errors['name_ar'] && <p className="text-rose-500 text-xs mt-1">{errors['name_ar']}</p>}
         </div>
 
         {/* English Name */}
@@ -172,7 +172,7 @@ export default function NewDoctorPage() {
               <option key={s.id} value={s.id}>{s.name_en}</option>
             ))}
           </select>
-          {errors['specialty_id'] && <p className="text-red-500 text-xs mt-1">{errors['specialty_id']}</p>}
+          {errors['specialty_id'] && <p className="text-rose-500 text-xs mt-1">{errors['specialty_id']}</p>}
         </div>
 
         {/* Governorate */}
@@ -188,7 +188,7 @@ export default function NewDoctorPage() {
               <option key={g.id} value={g.id}>{g.name_en}</option>
             ))}
           </select>
-          {errors['governorate_id'] && <p className="text-red-500 text-xs mt-1">{errors['governorate_id']}</p>}
+          {errors['governorate_id'] && <p className="text-rose-500 text-xs mt-1">{errors['governorate_id']}</p>}
         </div>
 
         {/* Location */}
@@ -215,7 +215,7 @@ export default function NewDoctorPage() {
               placeholder="31.2357"
             />
           </div>
-          {errors['location'] && <p className="text-red-500 text-xs mt-1 col-span-2">{errors['location']}</p>}
+          {errors['location'] && <p className="text-rose-500 text-xs mt-1 col-span-2">{errors['location']}</p>}
         </div>
 
         {/* Fee */}
@@ -229,7 +229,7 @@ export default function NewDoctorPage() {
             className="input-field"
             placeholder="300"
           />
-          {errors['consultation_fee_egp'] && <p className="text-red-500 text-xs mt-1">{errors['consultation_fee_egp']}</p>}
+          {errors['consultation_fee_egp'] && <p className="text-rose-500 text-xs mt-1">{errors['consultation_fee_egp']}</p>}
         </div>
 
         {/* Phone */}
