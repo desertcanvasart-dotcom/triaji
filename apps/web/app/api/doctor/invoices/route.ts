@@ -7,11 +7,14 @@ export const dynamic = 'force-dynamic';
  * POST /api/doctor/invoices — bill a patient from the doctor's work-day screen.
  *
  * Body: { queue_id? | booking_id?, line_items: [{ description, qty, unit_price_egp }],
- *         visit_type_id?, discount_egp?, insurance_covered?, payment_method?, paid?, locale? }
+ *         visit_type_id?, discount_egp?, insurance_covered?, insurer_id?, insurance_claim_ref?,
+ *         payment_method?, paid?, locale? }
  *
  * Writes the same clinic_invoices rows the clinic panel does (migration 034),
  * numbered per clinic by next_invoice_number, dated on the Cairo calendar day
  * so the Today screen picks them up. Open to the doctor and their assistants.
+ * With an insurance share, insurer_id (one of the doctor's insurers, migration
+ * 088) and a claim / approval number make it a claim the insurer page tracks.
  */
 
 const METHODS = ['cash', 'card', 'insurance', 'bank_transfer', 'partial_insurance'] as const;
@@ -28,6 +31,7 @@ const T = {
     ar: 'الخصم والتأمين مع بعض مينفعش يزيدوا عن الإجمالي',
     en: 'Discount plus insurance can’t exceed the total',
   },
+  insurer: { ar: 'شركة التأمين دي مش في قايمتك', en: 'That insurer is not on your list' },
   failed: { ar: 'حدث خطأ غير متوقع', en: 'Something went wrong, please try again' },
 } as const;
 
@@ -149,6 +153,23 @@ export async function POST(request: NextRequest) {
       visitTypeId = (vt?.id as string | undefined) ?? null;
     }
 
+    // The insurer that owes the insurance share (migration 088). Ignored with no share.
+    let insurerId: string | null = null;
+    if (insurance > 0 && typeof body.insurer_id === 'string' && body.insurer_id) {
+      const { data: ins, error: insError } = await supabase
+        .from('doctor_insurers')
+        .select('id')
+        .eq('id', body.insurer_id)
+        .eq('doctor_id', doctorId)
+        .maybeSingle();
+      if (!insError) insurerId = (ins?.id as string | undefined) ?? null;
+      if (!insurerId) return NextResponse.json({ error: T.insurer[locale] }, { status: 400 });
+    }
+    const claimRef =
+      insurance > 0 && typeof body.insurance_claim_ref === 'string' && body.insurance_claim_ref.trim()
+        ? body.insurance_claim_ref.trim().slice(0, 60)
+        : null;
+
     const now = new Date().toISOString();
     // Numbers are unique per clinic; retry once if another invoice took ours.
     let invoice: { id: string; invoice_number: string; patient_pays_egp: number; status: string } | null = null;
@@ -179,6 +200,8 @@ export async function POST(request: NextRequest) {
           payment_method: method ?? (paid ? 'cash' : null),
           paid_at: paid ? now : null,
           ...(visitTypeId ? { visit_type_id: visitTypeId } : {}),
+          ...(insurerId ? { insurer_id: insurerId } : {}),
+          ...(claimRef ? { insurance_claim_ref: claimRef } : {}),
           notes_ar:
             account.actor.role === 'assistant'
               ? `${locale === 'en' ? 'Issued by assistant' : 'أصدرها المساعد'}: ${account.actor.name}`

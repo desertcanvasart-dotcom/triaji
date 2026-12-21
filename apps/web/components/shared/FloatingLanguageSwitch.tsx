@@ -36,6 +36,7 @@ const HAS_OWN_SWITCH = [
   'doctor/visit-types',
   'doctor/reports',
   'doctor/expenses',
+  'doctor/insurance',
   'doctor/assistants',
   'doctor/settings',
   'doctor/consultation',

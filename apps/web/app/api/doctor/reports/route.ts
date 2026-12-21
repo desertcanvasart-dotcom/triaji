@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { expensesTableMissing, generateDueExpenses } from '@/lib/doctor/expenses';
+import { insurersTableMissing } from '@/lib/doctor/insurers';
 
 export const dynamic = 'force-dynamic';
 
@@ -98,6 +99,8 @@ export async function GET(request: NextRequest) {
       // null when expenses are not switched on (migration 086 missing): no profit figure then.
       expenses: null as { total_egp: number; unpaid_egp: number; by_category: { category: string; total_egp: number }[] } | null,
       net_profit_egp: null as number | null,
+      // Money from insurers (migration 088); null when that is not switched on.
+      insurers: null as { received_egp: number; by_insurer: { name: string; received_egp: number }[] } | null,
     };
     if (!account.doctor_id) return NextResponse.json(empty);
 
@@ -263,12 +266,40 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // What insurers paid in the period (migration 088). It is cash in, like
+    // what patients paid, so it counts toward profit.
+    let insurers: { received_egp: number; by_insurer: { name: string; received_egp: number }[] } | null = null;
+    {
+      const { data: received, error: receivedError } = await supabase
+        .from('doctor_insurer_payments')
+        .select('amount_egp, doctor_insurers(name)')
+        .eq('doctor_id', doctorId)
+        .gte('payment_date', from)
+        .lte('payment_date', to)
+        .limit(MAX_ROWS);
+      if (receivedError && !insurersTableMissing(receivedError)) throw new Error(receivedError.message);
+      if (!receivedError) {
+        const sums = new Map<string, number>();
+        for (const p of received ?? []) {
+          const ins = (Array.isArray(p.doctor_insurers) ? p.doctor_insurers[0] : p.doctor_insurers) as { name?: string } | null;
+          const name = ins?.name ?? '—';
+          sums.set(name, (sums.get(name) ?? 0) + num(p.amount_egp));
+        }
+        insurers = {
+          received_egp: round([...sums.values()].reduce((a, b) => a + b, 0)),
+          by_insurer: [...sums.entries()].map(([name, v]) => ({ name, received_egp: round(v) })).sort((a, b) => b.received_egp - a.received_egp),
+        };
+      }
+    }
+    const cashIn = income.collected_egp + (insurers?.received_egp ?? 0);
+
     return NextResponse.json({
       from,
       to,
       has_profile: true,
       expenses,
-      net_profit_egp: expenses ? round(income.collected_egp - expenses.total_egp) : null,
+      insurers,
+      net_profit_egp: expenses ? round(cashIn - expenses.total_egp) : null,
       visits,
       appointments,
       income,

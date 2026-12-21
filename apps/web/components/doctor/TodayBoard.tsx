@@ -889,6 +889,10 @@ const INV = {
   cancel:     { ar: 'إلغاء', en: 'Cancel' },
   egp:        { ar: 'ج.م', en: 'EGP' },
   tooMuch:    { ar: 'الخصم والتأمين أكبر من الإجمالي', en: 'Discount plus insurance exceeds the subtotal' },
+  insurer:    { ar: 'شركة التأمين', en: 'Insurer' },
+  noInsurer:  { ar: '— اختار الشركة —', en: '— Pick the insurer —' },
+  claimRef:   { ar: 'رقم الموافقة (اختياري)', en: 'Approval no. (optional)' },
+  noInsurers: { ar: 'ضيف شركات التأمين من صفحة التأمين عشان تتابع التحصيل منها.', en: 'Add your insurers on the Insurance page to track what they pay.' },
   failed:     { ar: 'حصل خطأ، حاول تاني', en: 'Something went wrong, please try again' },
 };
 
@@ -935,6 +939,34 @@ function InvoiceDialog({
   }
   const [discount, setDiscount] = useState('');
   const [insurance, setInsurance] = useState('');
+  const [insurerId, setInsurerId] = useState('');
+  const [claimRef, setClaimRef] = useState('');
+  const [insurers, setInsurers] = useState<{ id: string; name: string; coverage_pct: number | null }[] | null>(null);
+
+  // The doctor's insurers (migration 088), so the insurance share has someone to chase.
+  useEffect(() => {
+    if (mode !== 'new') return;
+    let live = true;
+    fetch(`/api/doctor/insurers?active=1&locale=${lang}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { available?: boolean; insurers?: { id: string; name: string; coverage_pct: number | null }[] } | null) => {
+        if (live) setInsurers(j?.available ? (j.insurers ?? []) : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [mode, lang]);
+
+  function pickInsurer(id: string) {
+    setInsurerId(id);
+    const pct = insurers?.find((i) => i.id === id)?.coverage_pct;
+    // The insurer's usual coverage fills an empty share; a typed share is kept.
+    if (pct && !insurance.trim()) {
+      const net = Math.max(0, items.reduce((sum, i) => sum + n(i.qty) * n(i.price), 0) - n(discount));
+      setInsurance(String(Math.round(net * pct) / 100));
+    }
+  }
   const [method, setMethod] = useState('cash');
   const [paidNow, setPaidNow] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -973,6 +1005,8 @@ function InvoiceDialog({
                 })),
                 discount_egp: n(discount),
                 insurance_covered: n(insurance),
+                insurer_id: n(insurance) > 0 && insurerId ? insurerId : undefined,
+                insurance_claim_ref: n(insurance) > 0 && claimRef.trim() ? claimRef.trim() : undefined,
                 payment_method: method,
                 paid: paidNow,
                 locale: lang,
@@ -1093,6 +1127,31 @@ function InvoiceDialog({
                 <input value={insurance} onChange={(e) => setInsurance(e.target.value)} inputMode="decimal" dir="ltr" className={field} />
               </label>
             </div>
+
+            {insurers && (n(insurance) > 0 || insurerId || method === 'insurance' || method === 'partial_insurance') && (
+              insurers.length > 0 ? (
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="text-xs text-gray-600 space-y-1">
+                    <span>{t('insurer')}</span>
+                    <select value={insurerId} onChange={(e) => pickInsurer(e.target.value)} className={`${field} bg-white`}>
+                      <option value="">{t('noInsurer')}</option>
+                      {insurers.map((i) => (
+                        <option key={i.id} value={i.id}>
+                          {i.name}
+                          {i.coverage_pct ? ` — ${i.coverage_pct}%` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-xs text-gray-600 space-y-1">
+                    <span>{t('claimRef')}</span>
+                    <input value={claimRef} onChange={(e) => setClaimRef(e.target.value)} maxLength={60} dir="ltr" className={field} />
+                  </label>
+                </div>
+              ) : (
+                <p className="text-xs text-gray-500">{t('noInsurers')}</p>
+              )
+            )}
 
             <div className="rounded-lg bg-gray-50 p-3 text-sm space-y-1">
               <div className="flex justify-between text-gray-600">

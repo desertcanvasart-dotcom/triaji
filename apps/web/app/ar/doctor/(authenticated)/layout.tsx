@@ -41,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'أنواع الكشف والأسعار', icon: '🏷️', href: '/ar/doctor/visit-types' },
   { label: 'التقارير', icon: '📊', href: '/ar/doctor/reports' },
   { label: 'المصروفات', icon: '💸', href: '/ar/doctor/expenses' },
+  { label: 'التأمين', icon: '🛡️', href: '/ar/doctor/insurance' },
   { label: 'المساعدون', icon: '🧑‍💼', href: '/ar/doctor/assistants' },
   { label: 'إعداداتي', icon: '⚙️', href: '/ar/doctor/settings' },
 ];
