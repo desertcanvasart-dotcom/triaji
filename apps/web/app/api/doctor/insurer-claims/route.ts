@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import {
   INS_T,
   OPEN_STATUSES,
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const locale = params.get('locale') === 'en' ? 'en' : 'ar';
   try {
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account) return NextResponse.json({ error: INS_T.unauthorized[locale] }, { status: 401 });
 
     const scope = params.get('scope') === 'period' ? 'period' : 'open';
@@ -122,7 +122,7 @@ export async function PATCH(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
     locale = body.locale === 'en' ? 'en' : 'ar';
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account) return NextResponse.json({ error: INS_T.unauthorized[locale] }, { status: 401 });
     if (!account.doctor_id) return NextResponse.json({ error: INS_T.noProfile[locale] }, { status: 400 });
 

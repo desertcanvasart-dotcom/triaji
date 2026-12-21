@@ -65,9 +65,10 @@ interface TodayData {
     waiting: number;
     completed: number;
     no_show: number;
-    collected: number;
-    outstanding: number;
-    insurance: number;
+    /** null for an assistant: day totals are the doctor's to see */
+    collected: number | null;
+    outstanding: number | null;
+    insurance: number | null;
   };
 }
 
@@ -385,6 +386,8 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
   const hasClinic = data.has_clinic;
   // Assistants run the front desk; the exam itself is the doctor's.
   const canExam = (view?.role ?? data.viewer_role) !== 'assistant';
+  // Day totals stay with the doctor (also when the doctor previews the assistant view).
+  const showTotals = canExam;
   const consultHref = (bookingId: string) => `/${lang}/doctor/consultation/${bookingId}`;
 
   function renderActions(row: Row) {
@@ -777,14 +780,18 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div className={`grid grid-cols-2 sm:grid-cols-4 gap-3 ${showTotals ? 'lg:grid-cols-7' : 'lg:grid-cols-5'}`}>
         <Stat bar="bg-navy" label={t('statTotal')} value={String(data.stats.total)} accent="text-navy" />
         <Stat bar="bg-slate-400" label={t('statExpected')} value={String(data.stats.expected)} accent="text-slate-600" />
         <Stat bar="bg-amber-400" label={t('statWaiting')} value={String(data.stats.waiting)} accent="text-amber-600" />
         <Stat bar="bg-emerald-400" label={t('statDone')} value={String(data.stats.completed)} accent="text-emerald-600" />
         <Stat bar="bg-rose-400" label={t('statNoShow')} value={String(data.stats.no_show)} accent="text-rose-600" />
-        <Stat label={`${t('collected')} (${t('egp')})`} value={money(data.stats.collected, lang)} accent="text-teal-700" bar="bg-teal-400" />
-        <Stat label={`${t('outstanding')} (${t('egp')})`} value={money(data.stats.outstanding, lang)} accent="text-coral-600" bar="bg-coral-400" />
+        {showTotals && data.stats.collected !== null && data.stats.outstanding !== null && (
+          <>
+            <Stat label={`${t('collected')} (${t('egp')})`} value={money(data.stats.collected, lang)} accent="text-teal-700" bar="bg-teal-400" />
+            <Stat label={`${t('outstanding')} (${t('egp')})`} value={money(data.stats.outstanding, lang)} accent="text-coral-600" bar="bg-coral-400" />
+          </>
+        )}
       </div>
 
       {/* Day list */}

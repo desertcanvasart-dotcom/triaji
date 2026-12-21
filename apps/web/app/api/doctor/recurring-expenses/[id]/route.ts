@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { isUuid } from '@/lib/doctor/expenses';
 import { RECURRING_T as T, parseRecurring } from '@/lib/doctor/recurring-expenses';
 
@@ -17,7 +17,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { id } = await params;
     const body = (await request.json()) as Record<string, unknown>;
     locale = body.locale === 'en' ? 'en' : 'ar';
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account || !account.doctor_id) return NextResponse.json({ error: T.unauthorized[locale] }, { status: 401 });
     if (!isUuid(id)) return NextResponse.json({ error: T.notFound[locale] }, { status: 404 });
 
@@ -58,7 +58,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   const locale = request.nextUrl.searchParams.get('locale') === 'en' ? 'en' : 'ar';
   try {
     const { id } = await params;
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account || !account.doctor_id) return NextResponse.json({ error: T.unauthorized[locale] }, { status: 401 });
     if (!isUuid(id)) return NextResponse.json({ error: T.notFound[locale] }, { status: 404 });
 

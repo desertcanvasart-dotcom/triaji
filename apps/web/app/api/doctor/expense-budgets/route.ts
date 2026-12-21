@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { EXPENSE_CATEGORIES, cairoToday, generateDueExpenses, isExpenseCategory } from '@/lib/doctor/expenses';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const locale = params.get('locale') === 'en' ? 'en' : 'ar';
   try {
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account) return NextResponse.json({ error: T.unauthorized[locale] }, { status: 401 });
 
     const today = cairoToday();
@@ -79,7 +79,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
     locale = body.locale === 'en' ? 'en' : 'ar';
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account) return NextResponse.json({ error: T.unauthorized[locale] }, { status: 401 });
     if (!account.doctor_id) return NextResponse.json({ error: T.noProfile[locale] }, { status: 400 });
 

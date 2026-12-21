@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { Lang } from '@triaji/shared/i18n';
 import { EXPENSE_CATEGORIES, EXPENSE_STATUSES, expenseCategoryLabel, type ExpenseStatus } from '@/lib/doctor/expenses';
 import { ExpenseBudgets, ExpenseRecurring, ExpenseVendors, type VendorOption } from './ExpenseExtras';
+import { useDoctorView } from './DoctorViewContext';
 
 /**
  * What the practice spends (migrations 086–087), in four tabs:
@@ -191,6 +192,8 @@ type PayMode = 'paid' | 'unpaid' | 'partial';
 const blank = () => ({ id: '', title: '', amount: '', date: cairoToday(), category: 'other', vendor_id: '', pay: 'paid' as PayMode, paid: '', paid_to: '', notes: '' });
 
 function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] }) {
+  // Assistants may record expenses but not see income or profit (Reports).
+  const isAssistant = useDoctorView()?.role === 'assistant';
   const t = (k: keyof typeof T) => T[k][lang];
   const numLocale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const money = (v: number) => `${v.toLocaleString(numLocale, { maximumFractionDigits: 2 })} ${t('egp')}`;
@@ -441,9 +444,11 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
             <a href={`/api/doctor/expenses?${query}&format=csv`} className="font-medium text-teal-700 hover:text-teal-800">
               ⬇ {t('download')}
             </a>
-            <Link href={`/${lang}/doctor/reports`} className="font-medium text-teal-700 hover:text-teal-800">
-              📊 {t('profit')}
-            </Link>
+            {!isAssistant && (
+              <Link href={`/${lang}/doctor/reports`} className="font-medium text-teal-700 hover:text-teal-800">
+                📊 {t('profit')}
+              </Link>
+            )}
           </div>
 
           {data.items.length === 0 ? (

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import Anthropic from '@anthropic-ai/sdk';
 import { CLAUDE_MODEL } from '@triaji/shared/constants';
+import { authenticateDoctorWorkspace } from '@/lib/auth/doctor-account';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,41 +37,6 @@ const QUICK_INTAKE_SYSTEM_PROMPT = `أنت نظام فرز طبي متخصص. س
   "red_flags": ["أي علامات خطيرة إن وجدت — اتركها فارغة لو مفيش"]
 }`;
 
-function getServiceClient() {
-  const url = process.env['NEXT_PUBLIC_SUPABASE_URL'];
-  const key = process.env['SUPABASE_SERVICE_ROLE_KEY'];
-  if (!url || !key) throw new Error('Missing Supabase env vars');
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
-function getAnonClient() {
-  const url = process.env['NEXT_PUBLIC_SUPABASE_URL'];
-  const key = process.env['NEXT_PUBLIC_SUPABASE_ANON_KEY'];
-  if (!url || !key) throw new Error('Missing Supabase env vars');
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
-async function authenticateDoctor(request: NextRequest) {
-  const accessToken =
-    request.cookies.get('sb-access-token')?.value ??
-    request.headers.get('Authorization')?.replace('Bearer ', '');
-  if (!accessToken) return null;
-
-  const anonClient = getAnonClient();
-  const { data: { user }, error } = await anonClient.auth.getUser(accessToken);
-  if (error || !user) return null;
-
-  const supabase = getServiceClient();
-  const { data: doctorAccount } = await supabase
-    .from('doctor_accounts')
-    .select('*')
-    .eq('id', user.id)
-    .single();
-
-  if (!doctorAccount || doctorAccount.verification_status !== 'verified') return null;
-  return doctorAccount;
-}
-
 function buildPatientDescription(body: QuickIntakeBody): string {
   const sexAr = body.sex === 'male' ? 'ذكر' : 'أنثى';
   const smokerAr = body.is_smoker ? 'مدخن' : 'غير مدخن';
@@ -98,8 +63,9 @@ ${body.symptoms_text}`;
 
 /** POST /api/doctor/quick-intake — single-pass triage analysis */
 export async function POST(request: NextRequest) {
-  const doctorAccount = await authenticateDoctor(request);
-  if (!doctorAccount) {
+  // The doctor or one of their assistants (a walk-in's intake is front-desk work).
+  const workspace = await authenticateDoctorWorkspace(request);
+  if (!workspace) {
     return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });
   }
 

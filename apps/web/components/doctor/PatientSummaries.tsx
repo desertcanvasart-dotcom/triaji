@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { avatarClass, initials } from '@/lib/ui/avatar';
 import { EmptyState, HeaderChip, PageHeader, Skeleton } from '@/components/ui/kit';
+import { useDoctorView } from './DoctorViewContext';
 
 type Lang = 'ar' | 'en';
 
@@ -34,6 +35,10 @@ const T = {
   subtitle: {
     ar: 'كل مريض كشف عندك في سطر واحد: زياراته، آخر تشخيص وخطة علاج، وميعاده الجاي.',
     en: 'Every patient you have seen at a glance: visits, the latest assessment and plan, and their next appointment.',
+  },
+  subtitleDesk: {
+    ar: 'كل مريض اتحجز عند الدكتور: عدد الزيارات وآخر زيارة والميعاد الجاي.',
+    en: 'Every patient booked with the doctor: visits, last visit and next appointment.',
   },
   search: { ar: 'دوّر بالاسم أو آخر أرقام الموبايل…', en: 'Search by name or phone digits…' },
   patients: { ar: 'مريض', en: 'patients' },
@@ -78,6 +83,9 @@ export default function PatientSummaries({ lang }: { lang: Lang }) {
   const [data, setData] = useState<{ patients: PatientSummary[]; total: number } | null>(null);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
+  // Assistants (and a doctor previewing their view) see no visit notes and
+  // can't open the exam page; the API also leaves the notes out for them.
+  const clinical = useDoctorView()?.role !== 'assistant';
 
   useEffect(() => {
     let alive = true;
@@ -109,7 +117,7 @@ export default function PatientSummaries({ lang }: { lang: Lang }) {
 
   const list = data?.patients ?? [];
   const withNext = list.filter((p) => p.next_visit).length;
-  const noNote = list.filter((p) => !p.note && p.visits > 0).length;
+  const noNote = clinical ? list.filter((p) => !p.note && p.visits > 0).length : 0;
 
   return (
     <div className="space-y-5">
@@ -117,7 +125,7 @@ export default function PatientSummaries({ lang }: { lang: Lang }) {
         area="patients"
         icon="📋"
         title={t('title')}
-        subtitle={t('subtitle')}
+        subtitle={t(clinical ? 'subtitle' : 'subtitleDesk')}
         chips={
           data && !q ? (
             <>
@@ -206,6 +214,7 @@ export default function PatientSummaries({ lang }: { lang: Lang }) {
               </div>
             </div>
 
+            {clinical && (
             <div className="mt-3 flex-1 space-y-1.5 rounded-2xl border-s-4 border-teal-400 bg-teal-50/40 px-3 py-2.5 text-sm">
               {p.note ? (
                 <>
@@ -227,9 +236,10 @@ export default function PatientSummaries({ lang }: { lang: Lang }) {
                 <p className="text-gray-500">{t('noNoteYet')}</p>
               )}
             </div>
+            )}
 
             <footer className="mt-4 flex flex-wrap gap-2">
-              {p.last_booking_id && (
+              {clinical && p.last_booking_id && (
                 <Link
                   href={`/${lang}/doctor/consultation/${p.last_booking_id}`}
                   className="rounded-xl bg-gradient-to-br from-teal-600 to-emerald-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-teal-700/20 hover:brightness-105"
@@ -237,7 +247,7 @@ export default function PatientSummaries({ lang }: { lang: Lang }) {
                   {t('openVisit')}
                 </Link>
               )}
-              {!p.last_booking_id && p.next_booking_id && (
+              {clinical && !p.last_booking_id && p.next_booking_id && (
                 <Link
                   href={`/${lang}/doctor/consultation/${p.next_booking_id}`}
                   className="rounded-xl bg-gradient-to-br from-teal-600 to-emerald-500 px-3.5 py-2 text-xs font-semibold text-white shadow-sm shadow-teal-700/20 hover:brightness-105"

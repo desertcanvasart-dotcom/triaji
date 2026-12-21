@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { MAX_VENDORS, VENDOR_T, parseVendor, round } from '@/lib/doctor/expense-vendors';
 
 export const dynamic = 'force-dynamic';
@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(request: NextRequest) {
   const locale = request.nextUrl.searchParams.get('locale') === 'en' ? 'en' : 'ar';
   try {
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account) return NextResponse.json({ error: VENDOR_T.unauthorized[locale] }, { status: 401 });
     if (!account.doctor_id) return NextResponse.json({ vendors: [], totals: { billed_egp: 0, paid_egp: 0, balance_egp: 0 } });
 
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
     locale = body.locale === 'en' ? 'en' : 'ar';
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account) return NextResponse.json({ error: VENDOR_T.unauthorized[locale] }, { status: 401 });
     if (!account.doctor_id) return NextResponse.json({ error: VENDOR_T.noProfile[locale] }, { status: 400 });
 

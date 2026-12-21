@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateDoctorAccount, authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { INS_T, MAX_INSURERS, insurersTableMissing, loadClaims, num, parseInsurer, round } from '@/lib/doctor/insurers';
 
 export const dynamic = 'force-dynamic';
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as Record<string, unknown>;
     locale = body.locale === 'en' ? 'en' : 'ar';
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account) return NextResponse.json({ error: INS_T.unauthorized[locale] }, { status: 401 });
     if (!account.doctor_id) return NextResponse.json({ error: INS_T.noProfile[locale] }, { status: 400 });
 

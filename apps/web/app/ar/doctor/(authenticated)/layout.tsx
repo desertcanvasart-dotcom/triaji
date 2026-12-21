@@ -49,8 +49,17 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'إعداداتي', icon: '⚙️', href: '/ar/doctor/settings', area: 'settings' },
 ];
 
-/** The only pages an assistant (migration 077) may open — the front desk. */
-const ASSISTANT_PATHS = ['/ar/doctor/today', '/ar/doctor/calendar', '/ar/doctor/messages'];
+/** The only pages an assistant (migration 077) may open: the front desk plus
+ *  intake, the patient list, expenses and insurance. Never notes, reports or settings. */
+const ASSISTANT_PATHS = [
+  '/ar/doctor/today',
+  '/ar/doctor/calendar',
+  '/ar/doctor/messages',
+  '/ar/doctor/patient-summaries', // without visit notes
+  '/ar/doctor/quick-intake',
+  '/ar/doctor/expenses',
+  '/ar/doctor/insurance',
+];
 
 // ─── Sidebar Skeleton ───────────────────────────────────────────────────────
 
