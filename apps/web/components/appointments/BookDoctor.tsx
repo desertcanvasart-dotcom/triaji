@@ -34,6 +34,21 @@ const T = {
   seeAll:     { ar: 'عرض مواعيدي', en: 'See my appointments' },
   another:    { ar: 'حجز موعد تاني', en: 'Book another' },
   clinics:    { ar: 'عيادات', en: 'clinics' },
+  nearMe:     { ar: '📍 الأقرب ليا', en: '📍 Nearest to me' },
+  locating:   { ar: 'بنحدد مكانك…', en: 'Finding you…' },
+  nearOn:     { ar: 'مرتّبين من الأقرب لمكانك', en: 'Sorted nearest to you' },
+  nearOff:    { ar: 'إلغاء', en: 'Clear' },
+  geoDenied:  {
+    ar: 'مقدرناش نعرف مكانك. اسمح للمتصفح بمعرفة الموقع، أو اختار محافظتك من تحت.',
+    en: 'We could not get your location. Allow location in your browser, or pick your governorate below.',
+  },
+  governorate:{ ar: 'المحافظة', en: 'Governorate' },
+  allGovs:    { ar: 'كل المحافظات', en: 'All governorates' },
+  within:     { ar: 'المسافة', en: 'Distance' },
+  anyKm:      { ar: 'أي مسافة', en: 'Any' },
+  km:         { ar: 'كم', en: 'km' },
+  away:       { ar: 'على بُعد', en: 'away' },
+  noNear:     { ar: 'مفيش دكاترة في المسافة دي — جرّب مسافة أكبر.', en: 'No doctors within that distance — try a wider one.' },
   from:       { ar: 'من', en: 'from' },
 };
 
@@ -52,7 +67,12 @@ interface Doctor {
   open_slots: number;
   /** The doctor's active clinics (migration 094). */
   places?: PublicPlace[];
+  /** With the patient's location: km to the nearest pinned clinic. */
+  distance_km?: number | null;
+  nearest_place_id?: string | null;
 }
+
+const RADII = [5, 10, 25, 50] as const;
 
 interface Slot {
   id: string;
@@ -78,6 +98,12 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [booked, setBooked] = useState<{ doctor: string; when: string } | null>(null);
+  // Nearest to me: the browser's location, used for the list order only (not stored).
+  const [here, setHere] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [geoDenied, setGeoDenied] = useState(false);
+  const [radius, setRadius] = useState<number | null>(null);
+  const [gov, setGov] = useState('');
 
   // Appointment times are a floating clinic wall clock: always format them in UTC.
   const day = useCallback(
@@ -99,7 +125,8 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
   const loadDoctors = useCallback(async () => {
     setError('');
     try {
-      const res = await fetch(`/api/patient/doctors?locale=${lang}`, { cache: 'no-store' });
+      const at = here ? `&lat=${here.lat.toFixed(5)}&lng=${here.lng.toFixed(5)}` : '';
+      const res = await fetch(`/api/patient/doctors?locale=${lang}${at}`, { cache: 'no-store' });
       if (res.status === 401) {
         router.push(`/${lang}/login`);
         return;
@@ -111,7 +138,46 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
       setError(T.loadFailed[lang]);
       setDoctors([]);
     }
-  }, [lang, router]);
+  }, [lang, router, here]);
+
+  function findMe() {
+    setGeoDenied(false);
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGeoDenied(true);
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setDoctors(null);
+        setHere({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      },
+      () => {
+        setLocating(false);
+        setGeoDenied(true);
+      },
+      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 }
+    );
+  }
+
+  function clearNear() {
+    setDoctors(null);
+    setHere(null);
+    setRadius(null);
+  }
+
+  // Governorates that have a bookable clinic, for the filter.
+  const govs = useMemo(() => {
+    const names = new Set<string>();
+    for (const d of doctors ?? []) {
+      for (const p of d.places ?? []) {
+        const n = lang === 'en' ? p.governorate_en || p.governorate_ar : p.governorate_ar;
+        if (n) names.add(n);
+      }
+    }
+    return [...names].sort((a, b) => a.localeCompare(b, lang));
+  }, [doctors, lang]);
 
   useEffect(() => {
     void loadDoctors();
@@ -119,15 +185,23 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q || !doctors) return doctors ?? [];
-    return doctors.filter((d) =>
-      [d.name_ar, d.name_en, d.specialty_ar, d.specialty_en, d.clinic_ar, d.clinic_en]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-        .includes(q)
-    );
-  }, [doctors, query]);
+    return (doctors ?? []).filter((d) => {
+      if (
+        q &&
+        ![d.name_ar, d.name_en, d.specialty_ar, d.specialty_en, d.clinic_ar, d.clinic_en,
+          ...(d.places ?? []).flatMap((p) => [p.name_ar, p.name_en, p.area_ar, p.governorate_ar, p.governorate_en])]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(q)
+      )
+        return false;
+      if (gov && !(d.places ?? []).some((p) => (lang === 'en' ? p.governorate_en || p.governorate_ar : p.governorate_ar) === gov))
+        return false;
+      if (here && radius !== null && (d.distance_km == null || d.distance_km > radius)) return false;
+      return true;
+    });
+  }, [doctors, query, gov, here, radius, lang]);
 
   async function pick(d: Doctor) {
     setDoctor(d);
@@ -140,7 +214,9 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
       setSlots(res.ok ? (data.slots ?? []) : []);
       const list = res.ok ? (data.places ?? []) : [];
       setPlaces(list);
-      setPlaceId((cur) => (cur && list.some((p) => p.id === cur) ? cur : (list[0]?.id ?? null)));
+      // Start on the clinic nearest to the patient when we know it.
+      const nearest = d.nearest_place_id && list.some((p) => p.id === d.nearest_place_id) ? d.nearest_place_id : null;
+      setPlaceId(nearest ?? list[0]?.id ?? null);
     } catch {
       setSlots([]);
       setPlaces([]);
@@ -322,12 +398,62 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
               aria-label={t('search')}
               className="w-full rounded-xl border border-gray-300 px-4 py-3 text-gray-900 bg-white"
             />
+            <div className="flex flex-wrap items-center gap-2">
+              {here ? (
+                <span className="inline-flex items-center gap-2 rounded-full bg-teal-50 border border-teal-200 px-3 py-1.5 text-sm text-teal-800">
+                  📍 {t('nearOn')}
+                  <button type="button" onClick={clearNear} className="text-xs font-medium underline">
+                    {t('nearOff')}
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={findMe}
+                  disabled={locating}
+                  className="rounded-full bg-teal-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-teal-700 disabled:opacity-60"
+                >
+                  {locating ? t('locating') : t('nearMe')}
+                </button>
+              )}
+              {govs.length > 1 && (
+                <select
+                  value={gov}
+                  onChange={(e) => setGov(e.target.value)}
+                  aria-label={t('governorate')}
+                  className={`rounded-full border bg-white px-3 py-1.5 text-sm text-gray-800 ${geoDenied ? 'border-amber-400 ring-2 ring-amber-200' : 'border-gray-300'}`}
+                >
+                  <option value="">{t('allGovs')}</option>
+                  {govs.map((g) => (
+                    <option key={g} value={g}>{g}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+            {here && (
+              <div role="radiogroup" aria-label={t('within')} className="flex flex-wrap items-center gap-1.5 text-sm">
+                <span className="text-gray-600">{t('within')}:</span>
+                {[null, ...RADII].map((r) => (
+                  <button
+                    key={r ?? 'any'}
+                    type="button"
+                    role="radio"
+                    aria-checked={radius === r}
+                    onClick={() => setRadius(r)}
+                    className={`rounded-full border px-3 py-1 ${radius === r ? 'border-teal-600 bg-teal-600 text-white' : 'border-gray-200 bg-white text-gray-700 hover:border-teal-700'}`}
+                  >
+                    {r === null ? t('anyKm') : `${r.toLocaleString(locale)} ${t('km')}`}
+                  </button>
+                ))}
+              </div>
+            )}
+            {geoDenied && <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">{t('geoDenied')}</div>}
             {error && <div className="bg-rose-50 text-rose-700 text-sm rounded-lg p-3">{error}</div>}
             {doctors === null ? (
               <p className="text-sm text-gray-500">{t('loading')}</p>
             ) : visible.length === 0 ? (
               <div className="bg-white rounded-2xl p-6 text-center text-sm text-gray-500 shadow-card">
-                {doctors.length === 0 ? t('empty') : t('noMatch')}
+                {doctors.length === 0 ? t('empty') : here && radius !== null ? t('noNear') : t('noMatch')}
               </div>
             ) : (
               <ul className="space-y-3">
@@ -363,6 +489,18 @@ export default function BookDoctor({ lang }: { lang: Lang }) {
                         <p className="mt-1 text-xs text-gray-500">
                           🏥 {(d.places ?? []).length.toLocaleString(locale)} {t('clinics')}:{' '}
                           {(d.places ?? []).map((p) => placeWhere(p, lang) || p.name_ar).join(' · ')}
+                        </p>
+                      )}
+                      {d.distance_km != null && (
+                        <p className="mt-1 text-xs font-medium text-gray-700">
+                          📍{' '}
+                          {lang === 'ar'
+                            ? `${t('away')} ${d.distance_km.toLocaleString(locale)} ${t('km')}`
+                            : `${d.distance_km.toLocaleString(locale)} ${t('km')} ${t('away')}`}
+                          {(() => {
+                            const p = (d.places ?? []).find((x) => x.id === d.nearest_place_id);
+                            return p && (d.places ?? []).length > 1 ? ` · ${lang === 'en' ? p.name_en || p.name_ar : p.name_ar}` : '';
+                          })()}
                         </p>
                       )}
                       <p className="mt-2 text-xs text-teal-700">

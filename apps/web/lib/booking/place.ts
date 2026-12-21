@@ -129,3 +129,21 @@ export async function placesAtFacility(
   const ids = (data ?? []).map((r) => r.id as string);
   return ids.length ? new Set(ids) : null;
 }
+
+/** Straight-line distance in km (haversine), to one decimal. */
+export function kmBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const a =
+    Math.sin(rad(lat2 - lat1) / 2) ** 2 +
+    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2;
+  return Math.round(6371 * 2 * Math.asin(Math.sqrt(a)) * 10) / 10;
+}
+
+/** Valid lat/lng query parameters (Egypt-wide sanity box), else null. */
+export function parsePoint(lat: string | null, lng: string | null): { lat: number; lng: number } | null {
+  if (lat === null || lng === null || lat === '' || lng === '') return null;
+  const la = Number(lat);
+  const ln = Number(lng);
+  if (!Number.isFinite(la) || !Number.isFinite(ln) || Math.abs(la) > 90 || Math.abs(ln) > 180) return null;
+  return { lat: la, lng: ln };
+}
