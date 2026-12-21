@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { INS_T, OPEN_STATUSES, buildInsurerReport, insurersTableMissing, loadClaims, num, parseRange } from '@/lib/doctor/insurers';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const locale = params.get('locale') === 'en' ? 'en' : 'ar';
   try {
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account) return NextResponse.json({ error: INS_T.unauthorized[locale] }, { status: 401 });
     const range = parseRange(params);
     if (!range) return NextResponse.json({ error: INS_T.range[locale] }, { status: 400 });

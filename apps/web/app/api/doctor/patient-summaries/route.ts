@@ -8,7 +8,6 @@ type Locale = 'ar' | 'en';
 
 const T = {
   unauthorized: { ar: 'سجّل دخولك الأول', en: 'Please sign in first' },
-  doctorOnly: { ar: 'ملخصات المرضى للدكتور بس', en: 'Patient summaries are for the doctor only' },
   noProfile: { ar: 'حسابك مش مربوط بملف دكتور', en: 'Your account is not linked to a doctor profile' },
   failed: { ar: 'تعذّر تحميل المرضى', en: 'Could not load your patients' },
 } as const;
@@ -56,13 +55,16 @@ interface Summary {
 /**
  * GET /api/doctor/patient-summaries?q=&locale= — every patient this doctor has
  * booked, one row per person: visits, last and next appointment, and the latest
- * visit note (complaint, assessment, plan). Doctor only: it carries clinical notes.
+ * visit note (complaint, assessment, plan). Assistants get the same list
+ * without the notes.
  */
 export async function GET(request: NextRequest) {
   const locale: Locale = request.nextUrl.searchParams.get('locale') === 'en' ? 'en' : 'ar';
   const account = await authenticateDoctorWorkspace(request);
   if (!account) return NextResponse.json({ error: T.unauthorized[locale] }, { status: 401 });
-  if (account.actor.role === 'assistant') return NextResponse.json({ error: T.doctorOnly[locale] }, { status: 403 });
+  // An assistant gets the front-desk view: who the patients are and when they
+  // come next, never the visit notes (complaint, assessment, plan).
+  const clinical = account.actor.role === 'doctor';
   if (!account.doctor_id) return NextResponse.json({ error: T.noProfile[locale] }, { status: 400 });
 
   const supabase = getDoctorServiceClient();
@@ -143,9 +145,9 @@ export async function GET(request: NextRequest) {
   const total = rows.length;
   rows = rows.slice(0, 300);
 
-  // Latest visit note per patient, written by this doctor.
+  // Latest visit note per patient, written by this doctor (doctor only).
   const ids = rows.map((r) => r.patient_id);
-  if (ids.length) {
+  if (clinical && ids.length) {
     const { data: notes } = await supabase
       .from('session_summaries')
       .select('patient_id, appointment_datetime, created_at, chief_complaint_ar, doctor_assessment_ar, doctor_assessment_en, doctor_plan_ar, doctor_plan_en, doctor_followup_ar, doctor_notes_ar')
@@ -174,6 +176,7 @@ export async function GET(request: NextRequest) {
   }
 
   return NextResponse.json({
+    clinical,
     total,
     patients: rows.map((r) => ({ ...r, phone: r.phone ? `${r.phone.slice(0, 3)}****${r.phone.slice(-4)}` : '' })),
   });

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { INS_T, cairoToday, insurersTableMissing, isDay, isUuid, parseMoney } from '@/lib/doctor/insurers';
 
 export const dynamic = 'force-dynamic';
@@ -19,7 +19,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { id } = await params;
     const body = (await request.json()) as Record<string, unknown>;
     locale = body.locale === 'en' ? 'en' : 'ar';
-    const account = await authenticateDoctorAccount(request, { requireVerified: true });
+    const account = await authenticateDoctorWorkspace(request);
     if (!account) return NextResponse.json({ error: INS_T.unauthorized[locale] }, { status: 401 });
     if (!account.doctor_id || !isUuid(id)) return NextResponse.json({ error: INS_T.claimNotFound[locale] }, { status: 404 });
     const doctorId = account.doctor_id;

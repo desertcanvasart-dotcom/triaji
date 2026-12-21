@@ -79,9 +79,12 @@ export interface WorkspaceActor {
  * verified doctor themselves, or one of their active assistants (migration
  * 077). Returns the *doctor's* account plus who is actually acting.
  *
- * Only the front-desk routes (today, calendar, display link) use this. Every
- * other doctor route keeps authenticateDoctorAccount, which an assistant can
- * never pass — they have no doctor_accounts row.
+ * Used by the routes an assistant may work in: the front desk (today,
+ * calendar, display link, messages), quick intake, the non-clinical patient
+ * list, expenses and insurance. Every other doctor route — clinical notes,
+ * reports, settings — keeps authenticateDoctorAccount, which an assistant can
+ * never pass: they have no doctor_accounts row. Routes that should still hold
+ * something back check `actor.role`.
  */
 export async function authenticateDoctorWorkspace(
   request: NextRequest

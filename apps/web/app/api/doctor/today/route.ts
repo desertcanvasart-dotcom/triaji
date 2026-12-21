@@ -372,17 +372,20 @@ export async function GET(request: NextRequest) {
       outstanding: billed.filter((b) => !b.paid).reduce((s, b) => s + b.patient_pays, 0),
       insurance: billed.reduce((s, b) => s + b.insurance, 0),
     };
+    // Day totals are the doctor's to see; an assistant still sees each row's bill.
+    const money = account.actor.role === 'doctor';
 
     return NextResponse.json({
       date: day,
       doctor_name_ar: account.name_ar,
       viewer_role: account.actor.role,
+      totals_hidden: !money,
       visit_types: visitTypes,
       has_clinic: !!doctorRes.data?.tenant_id,
       consultation_fee_egp:
         doctorRes.data?.consultation_fee_egp != null ? num(doctorRes.data.consultation_fee_egp) : null,
       rows,
-      stats,
+      stats: money ? stats : { ...stats, collected: null, outstanding: null, insurance: null },
     });
   } catch (err) {
     console.error('[doctor/today] GET failed:', err instanceof Error ? err.message : err);
