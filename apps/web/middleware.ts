@@ -34,6 +34,8 @@ const DOCTOR_PROTECTED_ROUTES = [
   '/en/doctor/dashboard',
   '/ar/doctor/today',
   '/en/doctor/today',
+  '/ar/doctor/screen',
+  '/en/doctor/screen',
   '/ar/doctor/calendar',
   '/en/doctor/calendar',
   '/ar/doctor/invoice',

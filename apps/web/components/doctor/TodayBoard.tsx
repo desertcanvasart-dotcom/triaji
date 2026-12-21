@@ -94,6 +94,7 @@ const T = {
   addWalkIn:     { ar: 'إضافة مريض بدون حجز', en: 'Add walk-in' },
   bookAppt:      { ar: '📅 حجز موعد', en: '📅 Book appointment' },
   screen:        { ar: 'شاشة الانتظار', en: 'Waiting-room screen' },
+  deskScreen:    { ar: 'شاشة المساعد', en: 'Assistant screen' },
   openExam:      { ar: 'فتح الكشف', en: 'Open exam' },
   markDone:      { ar: 'تم الكشف', en: 'Mark done' },
   checkIn:       { ar: 'تسجيل حضور', en: 'Check in' },
@@ -531,6 +532,12 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
               >
                 📺 {t('screen')}
               </button>
+              <Link
+                href={`/${lang}/doctor/screen`}
+                className="px-4 py-2 rounded-xl bg-white/15 ring-1 ring-inset ring-white/25 text-sm font-medium text-white hover:bg-white/25 transition-colors"
+              >
+                🖥️ {t('deskScreen')}
+              </Link>
               <button
                 type="button"
                 onClick={() => setCheckinOpen(true)}
