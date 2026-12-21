@@ -37,6 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'شاشة المساعد', icon: '🖥️', href: '/ar/doctor/screen', area: 'day' },
   { label: 'الرسائل', icon: '💬', href: '/ar/doctor/messages', area: 'messages' },
   { label: 'مواعيدي', icon: '📅', href: '/ar/doctor/dashboard', area: 'appointments' },
+  { label: 'كل المواعيد', icon: '📋', href: '/ar/doctor/appointments', area: 'appointments' },
   { label: 'التقويم', icon: '📆', href: '/ar/doctor/calendar', area: 'appointments' },
   { label: 'مواعيدي المتاحة', icon: '🗓️', href: '/ar/doctor/availability', area: 'appointments' },
   { label: 'المرضى المتابعين', icon: '👥', href: '/ar/doctor/patients', area: 'patients' },
@@ -58,6 +59,7 @@ const ASSISTANT_PATHS = [
   '/ar/doctor/today',
   '/ar/doctor/screen',
   '/ar/doctor/calendar',
+  '/ar/doctor/appointments',
   '/ar/doctor/messages',
   '/ar/doctor/patient-summaries', // without visit notes
   '/ar/doctor/quick-intake',
