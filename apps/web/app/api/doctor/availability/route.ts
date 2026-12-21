@@ -37,7 +37,29 @@ export async function GET(request: NextRequest) {
   const timeOff =
     from && to ? await fetchTimeOff(supabase, account.doctor_id, from, to) : [];
 
-  return NextResponse.json({ slots: data ?? [], time_off: timeOff });
+  // How many patients each slot already holds (migration 093: a slot can take
+  // up to the doctor's patients_per_slot), and that number itself.
+  const ids = (data ?? []).map((s) => s.id as string);
+  const booked = new Map<string, number>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data: rows } = await supabase
+      .from('bookings')
+      .select('slot_id')
+      .in('slot_id', ids.slice(i, i + 200))
+      .neq('status', 'cancelled');
+    for (const r of rows ?? []) booked.set(r.slot_id as string, (booked.get(r.slot_id as string) ?? 0) + 1);
+  }
+  const { data: doctor } = await supabase
+    .from('doctors')
+    .select('patients_per_slot')
+    .eq('id', account.doctor_id)
+    .maybeSingle();
+
+  return NextResponse.json({
+    slots: (data ?? []).map((s) => ({ ...s, booked: booked.get(s.id as string) ?? 0 })),
+    time_off: timeOff,
+    patients_per_slot: (doctor?.patients_per_slot as number | undefined) ?? 1,
+  });
 }
 
 /** POST /api/doctor/availability — add one open slot for the signed-in doctor. */

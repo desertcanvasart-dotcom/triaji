@@ -26,7 +26,13 @@ export async function DELETE(
     return NextResponse.json({ error: 'Slot not found.' }, { status: 404 });
   }
 
-  if (slot.is_booked) {
+  // A slot can hold several patients (migration 093): any live booking blocks it.
+  const { count: live } = await supabase
+    .from('bookings')
+    .select('id', { count: 'exact', head: true })
+    .eq('slot_id', slotId)
+    .neq('status', 'cancelled');
+  if (slot.is_booked || (live ?? 0) > 0) {
     return NextResponse.json(
       { error: 'This slot has a booking and cannot be deleted.' },
       { status: 409 }

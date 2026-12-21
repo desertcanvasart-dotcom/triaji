@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Slot not found for this doctor.' }, { status: 404 });
   }
   if (slot.is_booked) {
-    return NextResponse.json({ error: 'That slot is already booked.' }, { status: 409 });
+    return NextResponse.json({ error: 'That slot is full.' }, { status: 409 });
   }
 
   // Refuse a slot inside the doctor's day off / time off — online booking
@@ -176,43 +176,44 @@ export async function POST(request: NextRequest) {
     patientId = newPatient.id as string;
   }
 
-  // Atomically claim the slot (guards against a concurrent booking).
-  const { data: claimed, error: claimError } = await supabase
-    .from('doctor_availability')
-    .update({ is_booked: true })
-    .eq('id', slotId)
-    .eq('is_booked', false)
-    .select('id');
-  if (claimError) {
-    return NextResponse.json({ error: claimError.message }, { status: 500 });
+  // Take a place in the slot and create the booking under one row lock
+  // (migration 093): a slot never takes more patients than the doctor's
+  // "patients per slot", and never the same patient twice.
+  const { data: rpcResult, error: rpcError } = await supabase.rpc('book_slot_clinic', {
+    p_slot_id: slotId,
+    p_patient_id: patientId,
+    p_doctor_id: doctorId,
+    p_tenant_id: bookingTenant,
+    p_notes: notes,
+    p_booked_by_role: admin.role,
+    p_booked_by_user_id: admin.id,
+    p_booked_by_name: admin.name,
+  });
+  if (rpcError) {
+    return NextResponse.json({ error: rpcError.message }, { status: 500 });
   }
-  if (!claimed || claimed.length === 0) {
-    return NextResponse.json({ error: 'That slot was just booked.' }, { status: 409 });
+  const reservation = (Array.isArray(rpcResult) ? rpcResult[0] : rpcResult) as
+    | { success: boolean; booking_id: string | null; error_code: string | null }
+    | null;
+  if (!reservation?.success || !reservation.booking_id) {
+    return NextResponse.json(
+      {
+        error:
+          reservation?.error_code === 'SLOT_NOT_FOUND'
+            ? 'That slot no longer exists.'
+            : 'That slot is full, or this patient is already booked in it.',
+      },
+      { status: 409 }
+    );
   }
 
   const { data: booking, error: bookingError } = await supabase
     .from('bookings')
-    .insert({
-      tenant_id: bookingTenant,
-      patient_id: patientId,
-      doctor_id: doctorId,
-      slot_id: slotId,
-      appointment_datetime: slot.slot_datetime,
-      duration_minutes: slot.duration_minutes ?? 30,
-      status: 'confirmed',
-      booking_source: 'native',
-      notes_ar: notes,
-      booked_by_role: admin.role,
-      booked_by_user_id: admin.id,
-      booked_by_name: admin.name,
-    })
     .select()
+    .eq('id', reservation.booking_id)
     .single();
-
-  if (bookingError) {
-    // Roll back the slot claim so it stays bookable.
-    await supabase.from('doctor_availability').update({ is_booked: false }).eq('id', slotId);
-    return NextResponse.json({ error: bookingError.message }, { status: 500 });
+  if (bookingError || !booking) {
+    return NextResponse.json({ error: bookingError?.message ?? 'Booking not found.' }, { status: 500 });
   }
 
   // Tell the patient. Best-effort: the booking stands even if nothing sends.

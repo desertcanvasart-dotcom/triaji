@@ -18,6 +18,8 @@ interface Slot {
   slot_datetime: string;
   duration_minutes: number;
   is_booked: boolean;
+  /** Live bookings in this slot (a slot can take several patients). */
+  booked?: number;
 }
 
 const T = {
@@ -37,6 +39,12 @@ const T = {
   quickAdd:    { ar: 'إضافة سريعة:', en: 'Quick add:' },
   noSlots:     { ar: 'مفيش مواعيد', en: 'No slots' },
   booked:      { ar: 'محجوز', en: 'Booked' },
+  perSlot:     { ar: 'عدد المرضى في الموعد الواحد', en: 'Patients per slot' },
+  perSlotHint: {
+    ar: 'لو بتكشف على أكتر من مريض في نفس الوقت (مثلاً متابعات سريعة). الموعد يفضل متاح لحد ما يتملى.',
+    en: 'If you see more than one patient in the same time (e.g. quick follow-ups). A slot stays open until it is full.',
+  },
+  perSlotSaved: { ar: 'اتحفظ', en: 'Saved' },
   open:        { ar: 'متاح', en: 'Open' },
   loading:     { ar: 'جاري التحميل...', en: 'Loading...' },
   pickDate:    { ar: 'اختار تاريخ الأول', en: 'Select a date first' },
@@ -99,6 +107,8 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
   const isRtl = lang === 'ar';
   const [slots, setSlots] = useState<Slot[]>([]);
   const [timeOff, setTimeOff] = useState<TimeOffBlock[]>([]);
+  const [perSlot, setPerSlot] = useState(1);
+  const [perSlotSaving, setPerSlotSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
 
@@ -150,6 +160,29 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
     days.push(d.toISOString().split('T')[0]!);
   }
 
+  async function savePerSlot(n: number) {
+    if (n === perSlot) return;
+    const before = perSlot;
+    setPerSlot(n);
+    setPerSlotSaving(true);
+    try {
+      const res = await fetch('/api/doctor/availability/capacity', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ patients_per_slot: n, locale: lang }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || '');
+      flash(T.perSlotSaved[lang], true);
+      void fetchSlots();
+    } catch (e) {
+      setPerSlot(before);
+      flash((e instanceof Error && e.message) || T.failed[lang], false);
+    } finally {
+      setPerSlotSaving(false);
+    }
+  }
+
   const fetchSlots = useCallback(async () => {
     setLoading(true);
     try {
@@ -159,6 +192,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
       const data = await res.json().catch(() => null);
       setSlots(res.ok && data ? (data.slots ?? []) : []);
       setTimeOff(res.ok && data ? (data.time_off ?? []) : []);
+      if (res.ok && data && typeof data.patients_per_slot === 'number') setPerSlot(data.patients_per_slot);
     } catch {
       setSlots([]);
       setTimeOff([]);
@@ -391,6 +425,30 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
         </div>
       )}
 
+      <div className="bg-white rounded-2xl p-5 mb-6 shadow-card flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 max-w-xl">
+          <h3 className="text-sm font-semibold text-gray-900">{T.perSlot[lang]}</h3>
+          <p className="mt-1 text-xs text-gray-500">{T.perSlotHint[lang]}</p>
+        </div>
+        <div role="radiogroup" aria-label={T.perSlot[lang]} className="flex gap-1 rounded-xl bg-gray-50 p-1">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="radio"
+              aria-checked={perSlot === n}
+              disabled={perSlotSaving}
+              onClick={() => void savePerSlot(n)}
+              className={`h-9 w-9 rounded-lg text-sm font-semibold transition-colors ${
+                perSlot === n ? 'bg-teal-600 text-white' : 'text-gray-700 hover:bg-white'
+              }`}
+            >
+              {n.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US')}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="bg-white rounded-2xl p-5 mb-6 shadow-card">
         <h3 className="text-sm font-semibold text-gray-900 mb-3">{T.addSlots[lang]}</h3>
         <div className="flex flex-wrap items-end gap-3">
@@ -474,8 +532,13 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
                         <div className="flex items-center gap-1">
                           <span>
                             {s.is_booked ? T.booked[lang] : hidden ? T.hidden[lang] : T.open[lang]}
+                            {perSlot > 1 && (
+                              <span dir="ltr" className="ms-1 font-semibold">
+                                {Math.min(s.booked ?? 0, perSlot)}/{perSlot}
+                              </span>
+                            )}
                           </span>
-                          {!s.is_booked && (
+                          {!s.is_booked && !(s.booked ?? 0) && (
                             <button
                               onClick={(e) => { e.stopPropagation(); handleDelete(s.id); }}
                               className="text-rose-400 hover:text-rose-600 ms-1"
