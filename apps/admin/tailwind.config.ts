@@ -8,7 +8,7 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-inter)', 'Inter', 'var(--font-noto-arabic)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-noto-arabic)', 'var(--font-noto-latin)', 'system-ui', 'sans-serif'],
       },
       colors: {
         // Brand teal. #0D7A7A is the brand colour and sits at 600 (the step
