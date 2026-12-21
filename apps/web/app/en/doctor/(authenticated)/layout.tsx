@@ -34,6 +34,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { label: 'Today', icon: '🩺', href: '/en/doctor/today', area: 'day' },
+  { label: 'Assistant screen', icon: '🖥️', href: '/en/doctor/screen', area: 'day' },
   { label: 'Messages', icon: '💬', href: '/en/doctor/messages', area: 'messages' },
   { label: 'My Appointments', icon: '📅', href: '/en/doctor/dashboard', area: 'appointments' },
   { label: 'Calendar', icon: '📆', href: '/en/doctor/calendar', area: 'appointments' },
@@ -55,6 +56,7 @@ const NAV_ITEMS: NavItem[] = [
  *  intake, the patient list, expenses and insurance. Never notes, reports or settings. */
 const ASSISTANT_PATHS = [
   '/en/doctor/today',
+  '/en/doctor/screen',
   '/en/doctor/calendar',
   '/en/doctor/messages',
   '/en/doctor/patient-summaries', // without visit notes
