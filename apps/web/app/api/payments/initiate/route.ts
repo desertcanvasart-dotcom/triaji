@@ -1,35 +1,25 @@
 /**
  * POST /api/payments/initiate
- * Create a new payment transaction and get the payment URL/code.
+ * Pay from the pay page: start a new payment for whatever an earlier one was for.
  *
  * NO AUTH REQUIRED — reference-as-token pattern (accessible from WhatsApp links).
+ * So the body only names the earlier payment; what is paid for and the amount are
+ * read from it on the server (see restartPayment).
  *
- * Body: { payable_type, payable_id, provider, amount_egp?, return_url? }
- * Returns: { reference, paymentUrl?, fawryCode?, expiresAt }
- *
- * Thin HTTP wrapper — the core lives in @/lib/payments/initiate so the
- * booking engine can call it in-process instead of over HTTP.
+ * Body: { reference, provider, lang? }
+ * Returns: { reference, paymentUrl?, fawryCode?, expiresAt } — `reference` is the NEW
+ * payment's: that is the one the provider confirms, so follow it from here on.
+ * 409: { error, code: 'already_paid' | 'cancelled', paid? }
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import type { PaymentProvider } from '@triaji/payment-adapters';
-import {
-  initiatePayment,
-  VALID_PAYABLE_TYPES,
-  VALID_PROVIDERS,
-  type PayableType,
-} from '@/lib/payments/initiate';
+import { restartPayment, VALID_PROVIDERS } from '@/lib/payments/initiate';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
-  let body: {
-    payable_type?: string;
-    payable_id?: string;
-    provider?: string;
-    amount_egp?: number;
-    return_url?: string;
-  };
+  let body: { reference?: unknown; provider?: unknown; lang?: unknown } | null;
 
   try {
     body = await request.json();
@@ -37,19 +27,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  // Validate required fields
-  if (!body.payable_type || !body.payable_id || !body.provider) {
-    return NextResponse.json(
-      { error: 'payable_type, payable_id, and provider are required' },
-      { status: 400 },
-    );
-  }
-
-  if (!VALID_PAYABLE_TYPES.includes(body.payable_type as PayableType)) {
-    return NextResponse.json(
-      { error: `Invalid payable_type. Must be one of: ${VALID_PAYABLE_TYPES.join(', ')}` },
-      { status: 400 },
-    );
+  if (typeof body?.reference !== 'string' || !body.reference || !body.provider) {
+    return NextResponse.json({ error: 'reference and provider are required' }, { status: 400 });
   }
 
   if (!VALID_PROVIDERS.includes(body.provider as PaymentProvider)) {
@@ -59,16 +38,17 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = await initiatePayment({
-    payableType: body.payable_type as PayableType,
-    payableId: body.payable_id,
+  const result = await restartPayment({
+    reference: body.reference,
     provider: body.provider as PaymentProvider,
-    amountEgp: body.amount_egp,
-    returnUrl: body.return_url,
+    lang: body.lang === 'en' ? 'en' : 'ar',
   });
 
   if (!result.ok) {
-    return NextResponse.json({ error: result.error }, { status: result.status });
+    return NextResponse.json(
+      { error: result.error, code: result.code, paid: result.paid },
+      { status: result.status },
+    );
   }
 
   return NextResponse.json({

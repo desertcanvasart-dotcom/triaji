@@ -2,10 +2,9 @@
  * Shared payment-initiation core.
  *
  * Creates a payment transaction with the chosen provider adapter and records
- * it in payment_transactions. Called in-process by the booking engine
- * (payment-pending bookings) and by POST /api/payments/initiate — the engine
- * previously reached the route over HTTP against its own base URL, paying an
- * extra network hop on every paid booking.
+ * it in payment_transactions. `initiatePayment` is called in-process by the
+ * booking engine (payment-pending bookings); `restartPayment` is what the public
+ * POST /api/payments/initiate uses when a patient pays from the pay page.
  */
 
 import { createServerClient } from '@triaji/shared/supabase';
@@ -15,18 +14,11 @@ import {
   type PaymentProvider,
 } from '@triaji/payment-adapters';
 import type { CreatePaymentRequest } from '@triaji/payment-adapters';
+import type { Lang } from '@triaji/shared/i18n/strings';
 
 // ─── Payable type → table mapping ──────────────────────────────────────────────
 
 export type PayableType = 'booking' | 'clinic_invoice' | 'lab_invoice' | 'pharmacy_invoice' | 'insurance_copay';
-
-export const VALID_PAYABLE_TYPES: PayableType[] = [
-  'booking',
-  'clinic_invoice',
-  'lab_invoice',
-  'pharmacy_invoice',
-  'insurance_copay',
-];
 
 export const VALID_PROVIDERS: PaymentProvider[] = ['fawry', 'paymob', 'vodafone_cash'];
 
@@ -38,6 +30,8 @@ interface PayableInfo {
   patient_email?: string;
   description_ar: string;
   description_en: string;
+  /** The booking's or invoice's own status; 'paid' and 'cancelled' take no payment. */
+  status?: string;
 }
 
 async function lookupPayable(
@@ -52,7 +46,7 @@ async function lookupPayable(
       const { data } = await supabase
         .from('bookings')
         .select(`
-          patient_id,
+          patient_id, status,
           doctors:doctor_id ( name_ar, name_en, consultation_fee_egp ),
           patients:patient_id ( name_ar, phone_number ),
           ${PLACE_EMBED}
@@ -75,6 +69,7 @@ async function lookupPayable(
         patient_phone: patient?.phone_number ?? '',
         description_ar: `حجز موعد — ${doctor?.name_ar ?? ''}`,
         description_en: `Appointment — ${doctor?.name_en ?? ''}`,
+        status: data.status,
       };
     }
 
@@ -82,7 +77,7 @@ async function lookupPayable(
       const { data } = await supabase
         .from('clinic_invoices')
         .select(`
-          patient_pays_egp, patient_id, invoice_number,
+          patient_pays_egp, patient_id, invoice_number, status,
           patients:patient_id ( name_ar, phone_number ),
           tenants:tenant_id ( name_ar, name_en )
         `)
@@ -99,6 +94,7 @@ async function lookupPayable(
         patient_phone: patient?.phone_number ?? '',
         description_ar: `فاتورة عيادة — ${tenant?.name_ar ?? ''} #${data.invoice_number}`,
         description_en: `Clinic invoice — ${tenant?.name_en ?? ''} #${data.invoice_number}`,
+        status: data.status,
       };
     }
 
@@ -106,7 +102,7 @@ async function lookupPayable(
       const { data } = await supabase
         .from('pharmacy_invoices')
         .select(`
-          patient_pays_egp, patient_id, invoice_number,
+          patient_pays_egp, patient_id, invoice_number, status,
           patients:patient_id ( name_ar, phone_number )
         `)
         .eq('id', payableId)
@@ -121,6 +117,7 @@ async function lookupPayable(
         patient_phone: patient?.phone_number ?? '',
         description_ar: `فاتورة صيدلية #${data.invoice_number}`,
         description_en: `Pharmacy invoice #${data.invoice_number}`,
+        status: data.status,
       };
     }
 
@@ -182,9 +179,10 @@ export interface InitiatePaymentParams {
   payableType: PayableType;
   payableId: string;
   provider: PaymentProvider;
-  /** Overrides the payable's own amount (required for lab_invoice). */
+  /** Overrides the payable's own amount (required for lab_invoice). Never from a browser. */
   amountEgp?: number;
-  returnUrl?: string;
+  /** Language of the page the patient comes back to. */
+  lang?: Lang;
 }
 
 export type InitiatePaymentResult =
@@ -195,7 +193,14 @@ export type InitiatePaymentResult =
       fawryCode: string | null;
       expiresAt: string | null;
     }
-  | { ok: false; status: number; error: string };
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      code?: 'already_paid' | 'cancelled';
+      /** With already_paid: the payment that went through, when it was online. */
+      paid?: { reference: string; amountEgp: number; provider: string };
+    };
 
 export async function initiatePayment(
   params: InitiatePaymentParams,
@@ -204,6 +209,64 @@ export async function initiatePayment(
   // revert-on-failure path) both branch on `ok`.
   try {
     return await initiatePaymentInner(params);
+  } catch (err) {
+    console.error('[payments/initiate] Unexpected error:', err);
+    return { ok: false, status: 500, error: 'Payment initiation failed' };
+  }
+}
+
+/**
+ * Pay again for what an earlier payment was for, with any method.
+ *
+ * The caller only names the earlier payment. What is paid for and how much come
+ * from that stored payment: this is reachable without a login, so neither may be
+ * chosen by the browser. The amount is therefore always the one the page shows.
+ */
+export async function restartPayment(params: {
+  reference: string;
+  provider: PaymentProvider;
+  lang: Lang;
+}): Promise<InitiatePaymentResult> {
+  try {
+    const supabase = createServerClient();
+
+    const { data: earlier } = await supabase
+      .from('payment_transactions')
+      .select('payable_type, payable_id, amount_egp')
+      .eq('triaji_reference', params.reference)
+      .maybeSingle();
+    if (!earlier) return { ok: false, status: 404, error: 'Payment not found' };
+
+    // An old link stays usable after the patient paid under a newer reference.
+    const { data: paid, error: paidError } = await supabase
+      .from('payment_transactions')
+      .select('triaji_reference, amount_egp, provider')
+      .eq('payable_type', earlier.payable_type)
+      .eq('payable_id', earlier.payable_id)
+      .eq('status', 'completed')
+      .limit(1);
+    if (paidError) throw new Error(paidError.message);
+    if (paid?.[0]) {
+      return {
+        ok: false,
+        status: 409,
+        code: 'already_paid',
+        error: 'Already paid',
+        paid: {
+          reference: paid[0].triaji_reference,
+          amountEgp: Number(paid[0].amount_egp),
+          provider: paid[0].provider,
+        },
+      };
+    }
+
+    return await initiatePaymentInner({
+      payableType: earlier.payable_type as PayableType,
+      payableId: earlier.payable_id,
+      provider: params.provider,
+      amountEgp: Number(earlier.amount_egp),
+      lang: params.lang,
+    });
   } catch (err) {
     console.error('[payments/initiate] Unexpected error:', err);
     return { ok: false, status: 500, error: 'Payment initiation failed' };
@@ -219,6 +282,12 @@ async function initiatePaymentInner(
   const payable = await lookupPayable(supabase, params.payableType, params.payableId);
   if (!payable) {
     return { ok: false, status: 404, error: 'Payable not found' };
+  }
+  if (payable.status === 'paid') {
+    return { ok: false, status: 409, code: 'already_paid', error: 'Already paid' };
+  }
+  if (payable.status === 'cancelled') {
+    return { ok: false, status: 409, code: 'cancelled', error: 'No longer payable' };
   }
 
   const amount = params.amountEgp ?? payable.amount_egp;
@@ -237,7 +306,7 @@ async function initiatePaymentInner(
 
   // Determine return and webhook URLs
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://doctortrio.online';
-  const returnUrl = params.returnUrl ?? `${baseUrl}/ar/pay/success?reference=${triajiReference}`;
+  const returnUrl = `${baseUrl}/${params.lang ?? 'ar'}/pay/success?reference=${triajiReference}`;
   const webhookUrl = `${baseUrl}/api/webhooks/${params.provider === 'vodafone_cash' ? 'vodafone' : params.provider}`;
 
   // Call the payment adapter

@@ -14,6 +14,10 @@
  *   2. If payable_type='booking': releases the slot, cancels the booking,
  *      and sends WhatsApp to patient explaining the release + offering a new booking link
  *   3. For invoices: leaves as unpaid (patient can retry)
+ *
+ * Every method the patient tries is its own transaction. While another one for the
+ * same booking or invoice is paid or still open, only step 1 applies: an abandoned
+ * first try must not cancel a booking that was paid with the second.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -86,6 +90,17 @@ export async function POST(request: NextRequest) {
 
     for (const txn of expiredTxns) {
       try {
+        // Checked first, so a failed check leaves the transaction for the next run.
+        const { data: others, error: othersError } = await supabase
+          .from('payment_transactions')
+          .select('id')
+          .eq('payable_type', txn.payable_type)
+          .eq('payable_id', txn.payable_id)
+          .neq('id', txn.id)
+          .in('status', ['completed', 'partial_refund', 'pending', 'processing'])
+          .limit(1);
+        if (othersError) throw new Error(othersError.message);
+
         // 1. Mark transaction as expired
         await supabase
           .from('payment_transactions')
@@ -96,6 +111,8 @@ export async function POST(request: NextRequest) {
           .eq('id', txn.id);
 
         totalExpired++;
+
+        if (others && others.length > 0) continue;
 
         // 2. Look up patient for phone + language preference
         const { data: patient } = await supabase
