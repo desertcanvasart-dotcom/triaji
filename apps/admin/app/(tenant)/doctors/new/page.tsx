@@ -28,7 +28,7 @@ export default function NewDoctorPage() {
     bio_ar: '',
     bio_en: '',
     years_of_experience: '',
-    accepts_new_patients: true,
+    accepting_new_patients: true,
     available_for_booking: true,
   });
 
@@ -299,8 +299,8 @@ export default function NewDoctorPage() {
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
-              checked={form.accepts_new_patients}
-              onChange={(e) => updateField('accepts_new_patients', e.target.checked)}
+              checked={form.accepting_new_patients}
+              onChange={(e) => updateField('accepting_new_patients', e.target.checked)}
               className="rounded border-gray-300"
             />
             Accepting new patients

@@ -1,8 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateAdmin, tenantScope } from '@/lib/auth/api-auth';
+import { authenticateAdmin } from '@/lib/auth/api-auth';
+import type { AdminUser } from '@/lib/auth/types';
 import { createAdminClient } from '@/lib/supabase/server';
+import { readableDbError } from '@/lib/db-error';
 
 export const dynamic = 'force-dynamic';
+
+/**
+ * May this admin open the doctor (`view`), or change them (`change`)?
+ * Platform admins: always. Everyone else: only a doctor of their own facility;
+ * a doctor who also works there from another facility can be viewed, not changed.
+ */
+async function mayUse(admin: AdminUser, doctorId: string, action: 'view' | 'change'): Promise<boolean> {
+  if (admin.role === 'platform_admin') return true;
+  if (!admin.tenant_id) return false;
+  const supabase = createAdminClient();
+  const { data: own } = await supabase
+    .from('doctors')
+    .select('id')
+    .eq('id', doctorId)
+    .eq('tenant_id', admin.tenant_id)
+    .maybeSingle();
+  if (own) return true;
+  if (action === 'change') return false;
+  const { data: shared } = await supabase
+    .from('doctor_tenants')
+    .select('doctor_id')
+    .eq('doctor_id', doctorId)
+    .eq('tenant_id', admin.tenant_id)
+    .maybeSingle();
+  return !!shared;
+}
+
+const notFound = () => NextResponse.json({ error: 'Doctor not found.' }, { status: 404 });
 
 /** GET /api/admin/doctors/[id] — single doctor */
 export async function GET(
@@ -13,6 +43,7 @@ export async function GET(
   if (authResult instanceof NextResponse) return authResult;
 
   const { id } = await params;
+  if (!(await mayUse(authResult.admin, id, 'view'))) return notFound();
   const supabase = createAdminClient();
 
   const { data, error } = await supabase
@@ -25,9 +56,7 @@ export async function GET(
     .eq('id', id)
     .single();
 
-  if (error || !data) {
-    return NextResponse.json({ error: 'Doctor not found.' }, { status: 404 });
-  }
+  if (error || !data) return notFound();
 
   return NextResponse.json({ doctor: data });
 }
@@ -42,19 +71,8 @@ export async function PUT(
 
   const { admin } = authResult;
   const { id } = await params;
+  if (!(await mayUse(admin, id, 'change'))) return notFound();
   const supabase = createAdminClient();
-  const tenant = tenantScope(admin);
-
-  // Verify ownership
-  let checkQuery = supabase.from('doctors').select('id, tenant_id').eq('id', id);
-  if (tenant) {
-    checkQuery = checkQuery.eq('tenant_id', tenant);
-  }
-  const { data: existing } = await checkQuery.single();
-
-  if (!existing) {
-    return NextResponse.json({ error: 'Doctor not found.' }, { status: 404 });
-  }
 
   const body = await request.json();
 
@@ -65,7 +83,7 @@ export async function PUT(
     );
   }
 
-  if (body['consultation_fee_egp'] !== undefined && body['consultation_fee_egp'] <= 0) {
+  if (body['consultation_fee_egp'] != null && !(Number(body['consultation_fee_egp']) > 0)) {
     return NextResponse.json(
       { error: 'Consultation fee must be a positive number.' },
       { status: 400 }
@@ -78,7 +96,7 @@ export async function PUT(
     'name_ar', 'name_en', 'title_ar', 'title_en', 'specialty_id',
     'sub_specialty_ids', 'governorate_id', 'consultation_fee_egp',
     'phone', 'languages', 'bio_ar', 'bio_en', 'photo_url',
-    'years_of_experience', 'accepts_new_patients', 'available_for_booking',
+    'years_of_experience', 'accepting_new_patients', 'available_for_booking',
     'insurance_providers', 'is_active',
   ];
 
@@ -100,7 +118,8 @@ export async function PUT(
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error.code === 'PGRST116') return notFound();
+    return NextResponse.json({ error: readableDbError(error, 'save this doctor') }, { status: 500 });
   }
 
   return NextResponse.json({ doctor: data });
@@ -115,6 +134,7 @@ export async function DELETE(
   if (authResult instanceof NextResponse) return authResult;
 
   const { id } = await params;
+  if (!(await mayUse(authResult.admin, id, 'change'))) return notFound();
   const supabase = createAdminClient();
 
   const { error } = await supabase
@@ -123,7 +143,7 @@ export async function DELETE(
     .eq('id', id);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: readableDbError(error, 'remove this doctor') }, { status: 500 });
   }
 
   return NextResponse.json({ success: true });
