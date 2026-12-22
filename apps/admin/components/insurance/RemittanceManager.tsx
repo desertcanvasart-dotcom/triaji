@@ -1,11 +1,14 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import { useMemo, useState } from 'react';
+import Modal from '@/components/ui/Modal';
+import PageHeader from '@/components/ui/PageHeader';
+import { showToast } from '@/components/ui/Toast';
+import { ErrorNote, egp, inputClass, primaryButton } from '@/components/billing/provider-ui';
+import { clinicDaysAgo, clinicToday } from '@/lib/clinic/today';
+import { Field, ListState, More, StatusBadge, Table, day, insurerRequest, useInsurerData } from './insurer-ui';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface RemittanceRow {
+interface Payment {
   id: string;
   remittance_number: string;
   provider_name: string;
@@ -17,330 +20,179 @@ interface RemittanceRow {
   paid_at: string | null;
   payment_reference: string | null;
 }
-
-interface ProviderOption {
+interface Provider {
   tenant_id: string;
   name: string;
+  claims: number;
+  amount: number;
 }
-
-interface UnpaidClaim {
+interface Unpaid {
   id: string;
   claim_number: string;
   patient_name: string;
-  claimed_amount_egp: number;
-  approved_amount_egp: number;
+  amount_egp: number;
   submitted_at: string;
 }
 
-const STATUS_BADGES: Record<string, { label: string; className: string }> = {
-  draft: { label: 'مسودة', className: 'bg-gray-100 text-gray-600 border-gray-200' },
-  issued: { label: 'صادرة', className: 'bg-blue-100 text-blue-700 border-blue-200' },
-  paid: { label: 'تم الدفع', className: 'bg-green-100 text-green-700 border-green-200' },
-  cancelled: { label: 'ملغاة', className: 'bg-rose-100 text-rose-700 border-rose-200' },
-};
-
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-
-function formatDate(dateStr: string | null): string {
-  if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('ar-EG', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
-
-// ─── Component ───────────────────────────────────────────────────────────────
-
 export default function RemittanceManager() {
-  const [remittances, setRemittances] = useState<RemittanceRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showCreateForm, setShowCreateForm] = useState(false);
-
-  // Create form state
-  const [providers, setProviders] = useState<ProviderOption[]>([]);
-  const [selectedProvider, setSelectedProvider] = useState('');
-  const [periodStart, setPeriodStart] = useState('');
-  const [periodEnd, setPeriodEnd] = useState('');
-  const [unpaidClaims, setUnpaidClaims] = useState<UnpaidClaim[]>([]);
-  const [loadingClaims, setLoadingClaims] = useState(false);
-  const [saving, setSaving] = useState(false);
-
-  const getAuthHeaders = useCallback(async (): Promise<Record<string, string>> => {
-    const supabase = getSupabaseBrowser();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const token = session?.access_token;
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  }, []);
-
-  const fetchRemittances = useCallback(async () => {
-    setLoading(true);
-    try {
-      const headers = await getAuthHeaders();
-      const res = await fetch('/api/admin/insurance/remittance', { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setRemittances(data.remittances ?? []);
-      }
-    } catch {
-      // Silently fail
-    } finally {
-      setLoading(false);
-    }
-  }, [getAuthHeaders]);
-
-  const fetchProviders = useCallback(async () => {
-    try {
-      const headers = await getAuthHeaders();
-      const res = await fetch('/api/admin/insurance/remittance/providers', { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setProviders(data.providers ?? []);
-      }
-    } catch {
-      // Silently fail
-    }
-  }, [getAuthHeaders]);
-
-  const fetchUnpaidClaims = useCallback(async () => {
-    if (!selectedProvider || !periodStart || !periodEnd) {
-      setUnpaidClaims([]);
-      return;
-    }
-    setLoadingClaims(true);
-    try {
-      const headers = await getAuthHeaders();
-      const params = new URLSearchParams({
-        provider_tenant_id: selectedProvider,
-        period_start: periodStart,
-        period_end: periodEnd,
-      });
-      const res = await fetch(`/api/admin/insurance/remittance/unpaid-claims?${params}`, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setUnpaidClaims(data.claims ?? []);
-      }
-    } catch {
-      // Silently fail
-    } finally {
-      setLoadingClaims(false);
-    }
-  }, [selectedProvider, periodStart, periodEnd, getAuthHeaders]);
-
-  useEffect(() => {
-    fetchRemittances();
-    fetchProviders();
-  }, [fetchRemittances, fetchProviders]);
-
-  useEffect(() => {
-    if (showCreateForm) {
-      fetchUnpaidClaims();
-    }
-  }, [showCreateForm, fetchUnpaidClaims]);
-
-  const totalAmount = unpaidClaims.reduce((sum, c) => sum + (c.approved_amount_egp ?? 0), 0);
-
-  const handleCreateRemittance = async () => {
-    if (!selectedProvider || unpaidClaims.length === 0) return;
-    setSaving(true);
-    try {
-      const headers = {
-        'Content-Type': 'application/json',
-        ...(await getAuthHeaders()),
-      };
-
-      const res = await fetch('/api/admin/insurance/remittance', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          provider_tenant_id: selectedProvider,
-          period_start: periodStart,
-          period_end: periodEnd,
-          claim_ids: unpaidClaims.map((c) => c.id),
-          total_amount_egp: totalAmount,
-        }),
-      });
-
-      if (res.ok) {
-        setShowCreateForm(false);
-        setSelectedProvider('');
-        setPeriodStart('');
-        setPeriodEnd('');
-        setUnpaidClaims([]);
-        fetchRemittances();
-      }
-    } catch {
-      // Silently fail
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  // ─── Render ──────────────────────────────────────────────────────────────
-
+  const { data, error, reload } = useInsurerData<{ remittances: Payment[]; total: number; can_pay: boolean }>('/remittance');
+  const owed = useInsurerData<{ providers: Provider[] }>('/remittance/providers');
+  const [paying, setPaying] = useState<Provider | null>(null);
+  const providers = owed.data?.providers ?? [];
   return (
-    <div className="space-y-6" dir="rtl">
-      {/* Header + Create Button */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">التسويات المالية</h2>
-        <button
-          onClick={() => setShowCreateForm(!showCreateForm)}
-          className="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors"
-        >
-          {showCreateForm ? 'إلغاء' : 'إنشاء دفعة جديدة'}
-        </button>
-      </div>
-
-      {/* Create Form */}
-      {showCreateForm && (
-        <div className="bg-white rounded-2xl border border-emerald-200 p-6 shadow-card">
-          <h3 className="font-semibold text-gray-900 mb-4">إنشاء تسوية مالية جديدة</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">مقدم الخدمة</label>
-              <select
-                value={selectedProvider}
-                onChange={(e) => setSelectedProvider(e.target.value)}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-              >
-                <option value="">اختر مقدم الخدمة</option>
-                {providers.map((p) => (
-                  <option key={p.tenant_id} value={p.tenant_id}>{p.name}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">من تاريخ</label>
-              <input
-                type="date"
-                value={periodStart}
-                onChange={(e) => setPeriodStart(e.target.value)}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">إلى تاريخ</label>
-              <input
-                type="date"
-                value={periodEnd}
-                onChange={(e) => setPeriodEnd(e.target.value)}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Unpaid Claims Table */}
-          {loadingClaims ? (
-            <div className="bg-gray-50 rounded-lg p-5 animate-pulse h-32" />
-          ) : unpaidClaims.length > 0 ? (
-            <div className="border border-gray-200 rounded-lg overflow-hidden mb-4">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50 text-gray-600">
-                  <tr>
-                    <th className="text-right px-4 py-2 font-medium">رقم المطالبة</th>
-                    <th className="text-right px-4 py-2 font-medium">المريض</th>
-                    <th className="text-right px-4 py-2 font-medium">المبلغ الموافق</th>
-                    <th className="text-right px-4 py-2 font-medium">تاريخ التقديم</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {unpaidClaims.map((claim) => (
-                    <tr key={claim.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-2 font-mono text-xs">{claim.claim_number}</td>
-                      <td className="px-4 py-2 text-gray-900">{claim.patient_name}</td>
-                      <td className="px-4 py-2 font-mono text-xs text-green-700">
-                        {claim.approved_amount_egp.toLocaleString('ar-EG')} ج.م
-                      </td>
-                      <td className="px-4 py-2 text-gray-500">{formatDate(claim.submitted_at)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : selectedProvider && periodStart && periodEnd ? (
-            <div className="bg-gray-50 rounded-lg p-5 text-center text-gray-400 text-sm mb-4">
-              لا توجد مطالبات غير مدفوعة في هذه الفترة
-            </div>
-          ) : null}
-
-          {/* Total & Submit */}
-          {unpaidClaims.length > 0 && (
-            <div className="flex items-center justify-between bg-emerald-50 rounded-lg p-4">
-              <div>
-                <p className="text-sm text-gray-600">
-                  {unpaidClaims.length} مطالبة
-                </p>
-                <p className="text-xl font-bold text-emerald-700">
-                  {totalAmount.toLocaleString('ar-EG')} ج.م
-                </p>
-              </div>
-              <button
-                onClick={handleCreateRemittance}
-                disabled={saving}
-                className="px-5 py-2.5 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 disabled:opacity-50 transition-colors"
-              >
-                {saving ? 'جاري الإنشاء...' : 'إصدار التسوية'}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Existing Remittances Table */}
-      {loading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-2xl p-5 animate-pulse h-20 shadow-card" />
+    <div dir="rtl">
+      <PageHeader icon="💰" title="التسويات" subtitle="المطالبات الموافق عليها ولسه ما اتسددتش، واللي سددته لكل مقدم خدمة." />
+      <h2 className="mb-3 text-base font-bold text-gray-900">مستني السداد</h2>
+      <ListState loading={!owed.data} error={owed.error} onRetry={owed.reload} empty={providers.length ? null : 'مفيش مطالبات مستنية سداد.'}>
+        <Table head={['مقدم الخدمة', 'المطالبات', 'المبلغ', '']}>
+          {providers.map((p) => (
+            <tr key={p.tenant_id}>
+              <td className="font-medium text-gray-900">{p.name}</td>
+              <td>{p.claims}</td>
+              <td className="whitespace-nowrap font-medium">{egp(p.amount)}</td>
+              <td>
+                {data?.can_pay && (
+                  <button type="button" onClick={() => setPaying(p)} className="font-bold text-teal-700 hover:underline">
+                    تسجيل سداد
+                  </button>
+                )}
+              </td>
+            </tr>
           ))}
-        </div>
-      ) : remittances.length === 0 ? (
-        <div className="bg-white rounded-2xl text-center py-16 shadow-card">
-          <span className="text-4xl mb-3 block">💳</span>
-          <p className="text-gray-500 text-sm">لا توجد تسويات مالية بعد</p>
-        </div>
-      ) : (
-        <div className="bg-white rounded-2xl overflow-hidden shadow-card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-gray-50 text-gray-600">
-                <tr>
-                  <th className="text-right px-4 py-3 font-medium">رقم التسوية</th>
-                  <th className="text-right px-4 py-3 font-medium">مقدم الخدمة</th>
-                  <th className="text-right px-4 py-3 font-medium">الفترة</th>
-                  <th className="text-right px-4 py-3 font-medium">عدد المطالبات</th>
-                  <th className="text-right px-4 py-3 font-medium">المبلغ</th>
-                  <th className="text-right px-4 py-3 font-medium">الحالة</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {remittances.map((r) => {
-                  const badge = STATUS_BADGES[r.status] ?? { label: 'مسودة', className: 'bg-gray-100 text-gray-600' };
-                  return (
-                    <tr key={r.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 font-mono text-xs text-gray-700">{r.remittance_number}</td>
-                      <td className="px-4 py-3 text-gray-900">{r.provider_name}</td>
-                      <td className="px-4 py-3 text-gray-500 text-xs">
-                        {formatDate(r.period_start)} — {formatDate(r.period_end)}
-                      </td>
-                      <td className="px-4 py-3 text-gray-700">{r.total_claims}</td>
-                      <td className="px-4 py-3 font-mono text-xs text-gray-700">
-                        {r.total_amount_egp.toLocaleString('ar-EG')} ج.م
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${badge.className}`}>
-                          {badge.label}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        </Table>
+      </ListState>
+      {data && !data.can_pay && providers.length > 0 && <p className="mt-2 text-xs text-gray-500">تسجيل السداد من حساب المالية بس.</p>}
+
+      <h2 className="mb-3 mt-8 text-base font-bold text-gray-900">اللي اتسدد</h2>
+      <ListState loading={!data} error={error} onRetry={reload} empty={data?.remittances.length ? null : 'لسه مفيش سداد متسجّل.'}>
+        <Table head={['رقم التسوية', 'مقدم الخدمة', 'الفترة', 'المطالبات', 'المبلغ', 'اتسددت يوم', 'رقم التحويل', 'الحالة']}>
+          {data?.remittances.map((r) => (
+            <tr key={r.id}>
+              <td className="whitespace-nowrap font-mono text-xs" dir="ltr">
+                {r.remittance_number}
+              </td>
+              <td className="font-medium text-gray-900">{r.provider_name}</td>
+              <td className="whitespace-nowrap text-gray-600">
+                {day(r.period_start)} – {day(r.period_end)}
+              </td>
+              <td>{r.total_claims}</td>
+              <td className="whitespace-nowrap font-medium">{egp(r.total_amount_egp)}</td>
+              <td className="whitespace-nowrap text-gray-600">{day(r.paid_at)}</td>
+              <td className="font-mono text-xs">{r.payment_reference ?? '—'}</td>
+              <td>
+                <StatusBadge status={r.status} />
+              </td>
+            </tr>
+          ))}
+        </Table>
+        <More shown={data?.remittances.length ?? 0} total={data?.total ?? 0} />
+      </ListState>
+      {paying && (
+        <Pay
+          provider={paying}
+          onClose={() => setPaying(null)}
+          onDone={() => {
+            setPaying(null);
+            void reload();
+            void owed.reload();
+          }}
+        />
       )}
     </div>
+  );
+}
+
+function Pay({ provider, onClose, onDone }: { provider: Provider; onClose: () => void; onDone: () => void }) {
+  const [start, setStart] = useState(clinicDaysAgo(90));
+  const [end, setEnd] = useState(clinicToday());
+  const [paidOn, setPaidOn] = useState(clinicToday());
+  const [reference, setReference] = useState('');
+  // Every claim of the period is paid unless it is unticked.
+  const [skipped, setSkipped] = useState<Set<string>>(new Set());
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const { data, error: loadError, reload } = useInsurerData<{ claims: Unpaid[]; more: boolean }>(
+    `/remittance/unpaid-claims?${new URLSearchParams({ provider_tenant_id: provider.tenant_id, period_start: start, period_end: end })}`,
+  );
+  const chosen = useMemo(() => (data?.claims ?? []).filter((c) => !skipped.has(c.id)), [data, skipped]);
+  const total = chosen.reduce((sum, c) => sum + c.amount_egp, 0);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError('');
+    try {
+      await insurerRequest('/remittance', 'POST', {
+        provider_tenant_id: provider.tenant_id,
+        period_start: start,
+        period_end: end,
+        paid_on: paidOn,
+        reference,
+        claim_ids: chosen.map((c) => c.id),
+      });
+      showToast('السداد اتسجّل', 'success');
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'حصل خطأ، حاول تاني.');
+      setSaving(false);
+      void reload();
+    }
+  }
+  return (
+    <Modal open onClose={onClose} title={`سداد لـ ${provider.name}`} maxWidth="max-w-2xl">
+      <form onSubmit={save} className="space-y-4" dir="rtl">
+        <p className="text-sm text-gray-600">ده تسجيل بس. حوّل الفلوس لمقدم الخدمة بالطريقة المتفق عليها.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="مطالبات اتقدمت من">
+            <input type="date" required max={end} value={start} onChange={(e) => setStart(e.target.value)} className={inputClass} />
+          </Field>
+          <Field label="لحد">
+            <input type="date" required min={start} value={end} onChange={(e) => setEnd(e.target.value)} className={inputClass} />
+          </Field>
+        </div>
+        <ListState loading={!data} error={loadError} onRetry={reload} empty={data?.claims.length ? null : 'مفيش مطالبات مستنية سداد في الفترة دي.'}>
+          <ul className="max-h-64 divide-y divide-gray-100 overflow-y-auto rounded-lg border border-gray-200">
+            {data?.claims.map((c) => (
+              <li key={c.id}>
+                <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-teal-700"
+                    checked={!skipped.has(c.id)}
+                    onChange={() =>
+                      setSkipped((s) => {
+                        const next = new Set(s);
+                        if (!next.delete(c.id)) next.add(c.id);
+                        return next;
+                      })
+                    }
+                  />
+                  <span className="min-w-0 flex-1">
+                    <b className="block text-sm text-gray-900">{c.patient_name}</b>
+                    <span className="block text-xs text-gray-500">
+                      <span dir="ltr">{c.claim_number}</span> · {day(c.submitted_at)}
+                    </span>
+                  </span>
+                  <span className="whitespace-nowrap text-sm font-medium">{egp(c.amount_egp)}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          {data?.more && <p className="mt-2 text-xs text-amber-800">فيه مطالبات أكتر من كده. سدد دول الأول أو قلل الفترة.</p>}
+        </ListState>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="تاريخ السداد">
+            <input type="date" required max={clinicToday()} value={paidOn} onChange={(e) => setPaidOn(e.target.value)} className={inputClass} />
+          </Field>
+          <Field label="رقم الشيك أو التحويل (اختياري)">
+            <input maxLength={100} value={reference} onChange={(e) => setReference(e.target.value)} className={inputClass} />
+          </Field>
+        </div>
+        <ErrorNote error={error} />
+        <button type="submit" disabled={saving || chosen.length === 0} className={primaryButton}>
+          {saving ? 'جاري الحفظ…' : `تسجيل سداد ${egp(total)}`}
+        </button>
+      </form>
+    </Modal>
   );
 }

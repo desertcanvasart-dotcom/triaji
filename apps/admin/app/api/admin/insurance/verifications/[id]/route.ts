@@ -1,76 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateAdmin, requireInsuranceAccess } from '@/lib/auth/api-auth';
-import { createAdminClient } from '@/lib/supabase/server';
+import { isUuid } from '@/lib/clinic/claims';
+import { bad, insurerAccess, insurerFailure, isDate } from '@/lib/insurance/insurer';
 
 export const dynamic = 'force-dynamic';
 
-// ─── PUT /api/admin/insurance/verifications/[id] ────────────────────────────
-// Insurer verifies a patient's insurance policy.
-// Auth: insurance_reviewer or platform_admin.
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const authResult = await authenticateAdmin(request);
-  if (authResult instanceof NextResponse) return authResult;
-  const { admin } = authResult;
+const amount = (v: unknown, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;
 
-  const insuranceCheck = requireInsuranceAccess(admin);
-  if (insuranceCheck) return insuranceCheck;
-
+/** PUT { status: active | expired | suspended, annual_limit_egp?, copay_pct?, coverage_end? } — what is left out stays as it is. */
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const a = await insurerAccess(request, 'review');
+  if (a instanceof NextResponse) return a;
+  const { admin, tenant, db: supabase } = a;
   const { id } = await params;
-  const supabase = createAdminClient();
+  if (!isUuid(id)) return bad('البوليصة مش موجودة.', 404);
+  const body = await request.json().catch(() => null);
+  if (!['active', 'expired', 'suspended'].includes(body?.status)) return bad('اختار الحالة.');
+  if (body.annual_limit_egp != null && !(amount(body.annual_limit_egp, 100_000_000) && body.annual_limit_egp > 0)) return bad('الحد السنوي غير صحيح.');
+  if (body.copay_pct != null && !amount(body.copay_pct, 100)) return bad('نسبة التحمل من 0 لـ 100.');
+  if (body.coverage_end != null && !isDate(body.coverage_end)) return bad('التاريخ غير صحيح.');
 
-  const body = await request.json();
-
-  // Validate required fields
-  if (!body.status || !['active', 'expired', 'suspended'].includes(body.status)) {
-    return NextResponse.json(
-      { error: "status is required and must be one of: 'active', 'expired', 'suspended'" },
-      { status: 400 }
-    );
-  }
-
-  // Fetch existing policy
-  const { data: existing, error: fetchError } = await supabase
+  const now = new Date().toISOString();
+  let query = supabase
     .from('patient_insurance_policies')
-    .select('id, status, patient_id, insurer_code, policy_number')
+    .update({
+      status: body.status,
+      last_verified_at: now,
+      verified_by: admin.id,
+      updated_at: now,
+      ...(body.annual_limit_egp != null && { annual_limit_egp: body.annual_limit_egp }),
+      ...(body.copay_pct != null && { copay_pct: body.copay_pct }),
+      ...(body.coverage_end != null && { coverage_end: body.coverage_end }),
+    })
     .eq('id', id)
-    .single();
-
-  if (fetchError || !existing) {
-    return NextResponse.json({ error: 'Policy not found' }, { status: 404 });
-  }
-
-  if (existing.status !== 'pending_verification') {
-    return NextResponse.json(
-      { error: `Cannot verify policy with status '${existing.status}'. Must be 'pending_verification'.` },
-      { status: 400 }
-    );
-  }
-
-  // Build update object
-  const updateData: Record<string, unknown> = {
-    status: body.status,
-    last_verified_at: new Date().toISOString(),
-    verified_by: admin.id,
-    updated_at: new Date().toISOString(),
-  };
-
-  if (body.annual_limit_egp !== undefined) updateData.annual_limit_egp = body.annual_limit_egp;
-  if (body.copay_pct !== undefined) updateData.copay_pct = body.copay_pct;
-  if (body.coverage_end !== undefined) updateData.coverage_end = body.coverage_end;
-
-  const { data: policy, error } = await supabase
-    .from('patient_insurance_policies')
-    .update(updateData)
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+    .eq('status', 'pending_verification');
+  if (tenant) query = query.eq('insurer_tenant_id', tenant);
+  const { data: existing, error } = await query.select('id, status, patient_id, insurer_code, policy_number').maybeSingle();
+  if (error) return insurerFailure('verification', error);
+  if (!existing) return bad('البوليصة دي مش موجودة أو اتراجعت قبل كده. حدّث الصفحة.', 409);
 
   // Send WhatsApp notification to patient (fire-and-forget)
   try {
@@ -119,5 +85,5 @@ export async function PUT(
     console.error('[Verification] Notification error:', notifErr);
   }
 
-  return NextResponse.json({ policy });
+  return NextResponse.json({ policy: { id, status: existing.status } });
 }

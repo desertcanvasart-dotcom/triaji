@@ -1,29 +1,28 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { getSupabaseBrowser } from '@/lib/supabase/browser';
-import type { PreauthStatus } from '@triaji/shared/types';
+import Modal from '@/components/ui/Modal';
+import PageHeader from '@/components/ui/PageHeader';
+import { showToast } from '@/components/ui/Toast';
+import { ErrorNote, dangerButton, egp, inputClass, primaryButton } from '@/components/billing/provider-ui';
+import { clinicToday } from '@/lib/clinic/today';
+import { DecisionButtons, Facts, Field, ListState, Panel, StatusBadge, URGENCY, day, insurerRequest, useInsurerData } from './insurer-ui';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
-
-interface PreAuthFull {
+interface PreAuth {
   id: string;
   patient_name: string;
-  patient_phone: string | null;
-  policy_number: string;
-  insurer_name: string;
+  policy_number: string | null;
+  requesting_provider: string | null;
+  doctor_name: string | null;
   procedure_type: string;
   procedure_description_ar: string;
-  procedure_description_en: string | null;
   icd10_code: string | null;
   estimated_cost_egp: number | null;
   clinical_justification_ar: string;
   clinical_justification_en: string | null;
   urgency: string;
-  doctor_name: string | null;
-  requesting_provider: string | null;
-  status: PreauthStatus;
+  status: string;
   submitted_at: string;
   reviewed_at: string | null;
   approved_amount_egp: number | null;
@@ -34,429 +33,156 @@ interface PreAuthFull {
   valid_from: string | null;
   valid_until: string | null;
 }
-
-type DecisionType = 'approve' | 'approve_partial' | 'deny';
-
-interface DecisionForm {
-  decision: DecisionType;
-  approved_amount_egp: string;
-  approval_conditions_ar: string;
-  preauth_reference: string;
-  valid_from: string;
-  valid_until: string;
-  denial_reason_ar: string;
-  denial_code: string;
-}
-
-// ─── Status Config ───────────────────────────────────────────────────────────
-
-const STATUS_BADGES: Record<PreauthStatus, { label: string; className: string }> = {
-  submitted: { label: 'مقدم', className: 'bg-blue-100 text-blue-700' },
-  under_review: { label: 'قيد المراجعة', className: 'bg-yellow-100 text-yellow-700' },
-  approved: { label: 'موافق', className: 'bg-green-100 text-green-700' },
-  approved_partial: { label: 'موافق جزئياً', className: 'bg-lime-100 text-lime-700' },
-  denied: { label: 'مرفوض', className: 'bg-rose-100 text-rose-700' },
-  expired: { label: 'منتهي', className: 'bg-gray-100 text-gray-500' },
-  cancelled: { label: 'ملغي', className: 'bg-gray-100 text-gray-500' },
-};
-
-const URGENCY_LABELS: Record<string, string> = {
-  routine: 'عادي',
-  urgent: 'عاجل',
-  emergency: 'طوارئ',
-};
-
-// ─── Component ───────────────────────────────────────────────────────────────
+type Pick = 'approved' | 'approved_partial' | 'refused';
 
 export default function PreAuthDetail({ requestId }: { requestId: string }) {
-  const [detail, setDetail] = useState<PreAuthFull | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [showDecisionForm, setShowDecisionForm] = useState(false);
+  const { data, error, reload } = useInsurerData<{ request: PreAuth }>(`/preauth/${requestId}`);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const r = data?.request;
+  return (
+    <div dir="rtl">
+      <PageHeader
+        icon="📋"
+        title="طلب موافقة مسبقة"
+        subtitle={r?.patient_name}
+        action={
+          <Link href="/insurance/pre-auth" className="rounded-xl bg-white px-4 py-2 text-sm font-bold text-teal-800">
+            كل الطلبات
+          </Link>
+        }
+      />
+      <ListState loading={!r} error={error} onRetry={reload} empty={null}>
+        {r && (
+          <div className="space-y-5">
+            <Panel title="الطلب">
+              <Facts
+                items={[
+                  ['الحالة', <StatusBadge key="s" status={r.status} />],
+                  ['رقم البوليصة', r.policy_number],
+                  ['الأولوية', (URGENCY[r.urgency] ?? URGENCY.routine!)[0]],
+                  ['مقدم الخدمة', r.requesting_provider],
+                  ['الطبيب', r.doctor_name],
+                  ['اتقدم يوم', day(r.submitted_at)],
+                  ['الإجراء', r.procedure_description_ar],
+                  ['رمز ICD-10', r.icd10_code],
+                  ['التكلفة المتوقعة', r.estimated_cost_egp === null ? null : egp(r.estimated_cost_egp)],
+                ]}
+              />
+            </Panel>
+            <Panel title="المبرر الطبي">
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-gray-800">{r.clinical_justification_ar}</p>
+              {r.clinical_justification_en && (
+                <p dir="ltr" className="mt-3 whitespace-pre-wrap text-sm text-gray-500">
+                  {r.clinical_justification_en}
+                </p>
+              )}
+            </Panel>
+            {r.reviewed_at && (
+              <Panel title={`القرار، ${day(r.reviewed_at)}`}>
+                {r.denial_reason_ar ? (
+                  <Facts items={[['سبب الرفض', r.denial_reason_ar], ['كود الرفض', r.denial_code]]} />
+                ) : (
+                  <Facts
+                    items={[
+                      ['المبلغ الموافق عليه', r.approved_amount_egp === null ? null : egp(r.approved_amount_egp)],
+                      ['رقم الموافقة', r.preauth_reference],
+                      ['سارية', r.valid_until ? `من ${day(r.valid_from)} لحد ${day(r.valid_until)}` : `من ${day(r.valid_from)}`],
+                      ['الشروط', r.approval_conditions_ar],
+                    ]}
+                  />
+                )}
+              </Panel>
+            )}
+            {['submitted', 'under_review'].includes(r.status) && <DecisionButtons onPick={setPick} />}
+            {pick && (
+              <Decide
+                request={r}
+                pick={pick}
+                onClose={() => setPick(null)}
+                onDone={() => {
+                  setPick(null);
+                  void reload();
+                }}
+              />
+            )}
+          </div>
+        )}
+      </ListState>
+    </div>
+  );
+}
+
+function Decide({ request, pick, onClose, onDone }: { request: PreAuth; pick: Pick; onClose: () => void; onDone: () => void }) {
+  const refused = pick === 'refused';
+  const partial = pick === 'approved_partial';
+  const [amount, setAmount] = useState(partial || request.estimated_cost_egp === null ? '' : String(request.estimated_cost_egp));
+  const [reference, setReference] = useState('');
+  const [from, setFrom] = useState(clinicToday());
+  const [until, setUntil] = useState('');
+  const [note, setNote] = useState('');
+  const [code, setCode] = useState('');
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState<DecisionForm>({
-    decision: 'approve',
-    approved_amount_egp: '',
-    approval_conditions_ar: '',
-    preauth_reference: '',
-    valid_from: '',
-    valid_until: '',
-    denial_reason_ar: '',
-    denial_code: '',
-  });
+  const [error, setError] = useState('');
+  const ready = refused ? note.trim() !== '' : from !== '' && (!partial || Number(amount) > 0);
 
-  const fetchDetail = useCallback(async () => {
-    setLoading(true);
-    try {
-      const supabase = getSupabaseBrowser();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      const headers: Record<string, string> = token
-        ? { Authorization: `Bearer ${token}` }
-        : {};
-
-      const res = await fetch(`/api/admin/insurance/preauth/${requestId}`, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setDetail(data.request ?? data);
-      }
-    } catch {
-      // Silently fail
-    } finally {
-      setLoading(false);
-    }
-  }, [requestId]);
-
-  useEffect(() => {
-    fetchDetail();
-  }, [fetchDetail]);
-
-  const handleDecision = async () => {
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
     setSaving(true);
+    setError('');
     try {
-      const supabase = getSupabaseBrowser();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      };
-
-      const body: Record<string, unknown> = { decision: form.decision };
-
-      if (form.decision === 'approve' || form.decision === 'approve_partial') {
-        body.approved_amount_egp = form.approved_amount_egp ? Number(form.approved_amount_egp) : null;
-        body.approval_conditions_ar = form.approval_conditions_ar || null;
-        body.preauth_reference = form.preauth_reference || null;
-        body.valid_from = form.valid_from || null;
-        body.valid_until = form.valid_until || null;
-      } else {
-        body.denial_reason_ar = form.denial_reason_ar || null;
-        body.denial_code = form.denial_code || null;
-      }
-
-      const res = await fetch(`/api/admin/insurance/preauth/${requestId}/decide`, {
-        method: 'PUT',
-        headers,
-        body: JSON.stringify(body),
-      });
-
-      if (res.ok) {
-        setShowDecisionForm(false);
-        fetchDetail();
-      }
-    } catch {
-      // Silently fail
-    } finally {
+      await insurerRequest(
+        `/preauth/${request.id}/decide`,
+        'PUT',
+        refused
+          ? { decision: 'denied', denial_reason_ar: note, denial_code: code }
+          : {
+              decision: pick,
+              approved_amount_egp: amount === '' ? null : Number(amount),
+              preauth_reference: reference,
+              valid_from: from,
+              valid_until: until || null,
+              approval_conditions_ar: note,
+            },
+      );
+      showToast('القرار اتسجّل', 'success');
+      onDone();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'حصل خطأ، حاول تاني.');
       setSaving(false);
     }
-  };
-
-  // ─── Loading ─────────────────────────────────────────────────────────────
-
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <div className="bg-white rounded-2xl p-6 animate-pulse h-48 shadow-card" />
-        <div className="bg-white rounded-2xl p-6 animate-pulse h-32 shadow-card" />
-      </div>
-    );
   }
-
-  if (!detail) {
-    return (
-      <div className="bg-white rounded-2xl text-center py-16 shadow-card">
-        <span className="text-4xl mb-3 block">❌</span>
-        <p className="text-gray-500 text-sm">لم يتم العثور على الطلب</p>
-      </div>
-    );
-  }
-
-  const badge = STATUS_BADGES[detail.status] ?? { label: 'مقدمة', className: 'bg-blue-100 text-blue-700' };
-  const canDecide = detail.status === 'submitted' || detail.status === 'under_review';
-
-  // ─── Render ──────────────────────────────────────────────────────────────
-
   return (
-    <div className="space-y-6" dir="rtl">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <Link
-          href="/insurance/pre-auth"
-          className="text-sm text-gray-500 hover:text-gray-700"
-        >
-          ← العودة للقائمة
-        </Link>
-        <span className={`px-3 py-1 rounded-full text-sm font-medium ${badge.className}`}>
-          {badge.label}
-        </span>
-      </div>
-
-      {/* Patient & Policy Info */}
-      <div className="bg-white rounded-2xl p-6 shadow-card">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">بيانات المريض</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <p className="text-xs text-gray-500">اسم المريض</p>
-            <p className="font-medium text-gray-900">{detail.patient_name}</p>
+    <Modal open onClose={onClose} title={refused ? 'رفض الطلب' : partial ? 'موافقة جزئية' : 'موافقة على الطلب'}>
+      <form onSubmit={save} className="space-y-4" dir="rtl">
+        {!refused && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={partial ? 'المبلغ الموافق عليه (ج.م)' : 'المبلغ الموافق عليه (اختياري)'}>
+              <input type="number" min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputClass} />
+            </Field>
+            <Field label="رقم الموافقة (اختياري)">
+              <input maxLength={60} value={reference} onChange={(e) => setReference(e.target.value)} className={inputClass} />
+            </Field>
+            <Field label="سارية من">
+              <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={inputClass} />
+            </Field>
+            <Field label="لحد (اختياري)">
+              <input type="date" min={from} value={until} onChange={(e) => setUntil(e.target.value)} className={inputClass} />
+            </Field>
           </div>
-          <div>
-            <p className="text-xs text-gray-500">رقم البوليصة</p>
-            <p className="font-mono text-sm text-gray-700">{detail.policy_number}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">شركة التأمين</p>
-            <p className="text-gray-700">{detail.insurer_name}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Procedure Details */}
-      <div className="bg-white rounded-2xl p-6 shadow-card">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">تفاصيل الإجراء</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <p className="text-xs text-gray-500">نوع الإجراء</p>
-            <p className="font-medium text-gray-900">{detail.procedure_type}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">الوصف</p>
-            <p className="text-gray-700">{detail.procedure_description_ar}</p>
-          </div>
-          {detail.icd10_code && (
-            <div>
-              <p className="text-xs text-gray-500">رمز ICD-10</p>
-              <p className="font-mono text-sm text-gray-700">{detail.icd10_code}</p>
-            </div>
-          )}
-          <div>
-            <p className="text-xs text-gray-500">التكلفة المتوقعة</p>
-            <p className="font-bold text-gray-900">
-              {detail.estimated_cost_egp
-                ? `${detail.estimated_cost_egp.toLocaleString('ar-EG')} ج.م`
-                : '—'}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">الأولوية</p>
-            <p className="text-gray-700">{URGENCY_LABELS[detail.urgency] ?? detail.urgency}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">الطبيب المعالج</p>
-            <p className="text-gray-700">{detail.doctor_name ?? '—'}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Clinical Justification */}
-      <div className="bg-white rounded-2xl p-6 shadow-card">
-        <h2 className="text-lg font-semibold text-gray-900 mb-3">المبرر الطبي</h2>
-        <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">
-          {detail.clinical_justification_ar}
-        </p>
-        {detail.clinical_justification_en && (
-          <p className="text-gray-500 text-sm mt-3 whitespace-pre-wrap leading-relaxed" dir="ltr">
-            {detail.clinical_justification_en}
-          </p>
         )}
-      </div>
-
-      {/* Previous Decision (if already decided) */}
-      {detail.reviewed_at && (
-        <div className="bg-white rounded-2xl p-6 shadow-card">
-          <h2 className="text-lg font-semibold text-gray-900 mb-3">القرار السابق</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {detail.approved_amount_egp != null && (
-              <div>
-                <p className="text-xs text-gray-500">المبلغ الموافق عليه</p>
-                <p className="font-bold text-green-700">{detail.approved_amount_egp.toLocaleString('ar-EG')} ج.م</p>
-              </div>
-            )}
-            {detail.preauth_reference && (
-              <div>
-                <p className="text-xs text-gray-500">رقم الموافقة</p>
-                <p className="font-mono text-sm">{detail.preauth_reference}</p>
-              </div>
-            )}
-            {detail.approval_conditions_ar && (
-              <div className="md:col-span-2">
-                <p className="text-xs text-gray-500">الشروط</p>
-                <p className="text-gray-700">{detail.approval_conditions_ar}</p>
-              </div>
-            )}
-            {detail.denial_reason_ar && (
-              <div className="md:col-span-2">
-                <p className="text-xs text-gray-500">سبب الرفض</p>
-                <p className="text-rose-700">{detail.denial_reason_ar}</p>
-                {detail.denial_code && (
-                  <p className="text-xs text-gray-500 mt-1">كود: {detail.denial_code}</p>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Decision Form */}
-      {canDecide && !showDecisionForm && (
-        <div className="flex gap-3">
-          <button
-            onClick={() => {
-              setForm({ ...form, decision: 'approve' });
-              setShowDecisionForm(true);
-            }}
-            className="px-5 py-2.5 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors"
-          >
-            موافقة
-          </button>
-          <button
-            onClick={() => {
-              setForm({ ...form, decision: 'approve_partial' });
-              setShowDecisionForm(true);
-            }}
-            className="px-5 py-2.5 bg-yellow-500 text-white rounded-lg text-sm font-medium hover:bg-yellow-600 transition-colors"
-          >
-            موافقة جزئية
-          </button>
-          <button
-            onClick={() => {
-              setForm({ ...form, decision: 'deny' });
-              setShowDecisionForm(true);
-            }}
-            className="px-5 py-2.5 bg-rose-600 text-white rounded-lg text-sm font-medium hover:bg-rose-700 transition-colors"
-          >
-            رفض
-          </button>
-        </div>
-      )}
-
-      {showDecisionForm && (
-        <div className="bg-white rounded-2xl border border-emerald-200 p-6 shadow-card">
-          <h3 className="font-semibold text-gray-900 mb-4">
-            {form.decision === 'deny' ? 'نموذج الرفض' : 'نموذج الموافقة'}
-          </h3>
-
-          {/* Decision Type Selector */}
-          <div className="flex gap-2 mb-5">
-            {(['approve', 'approve_partial', 'deny'] as const).map((d) => (
-              <button
-                key={d}
-                onClick={() => setForm({ ...form, decision: d })}
-                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                  form.decision === d
-                    ? d === 'deny'
-                      ? 'bg-rose-600 text-white'
-                      : 'bg-green-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-              >
-                {d === 'approve' ? 'موافقة' : d === 'approve_partial' ? 'موافقة جزئية' : 'رفض'}
-              </button>
-            ))}
-          </div>
-
-          {(form.decision === 'approve' || form.decision === 'approve_partial') && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">المبلغ الموافق عليه (ج.م)</label>
-                <input
-                  type="number"
-                  value={form.approved_amount_egp}
-                  onChange={(e) => setForm({ ...form, approved_amount_egp: e.target.value })}
-                  placeholder={detail.estimated_cost_egp?.toString() ?? ''}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">رقم الموافقة المرجعي</label>
-                <input
-                  type="text"
-                  value={form.preauth_reference}
-                  onChange={(e) => setForm({ ...form, preauth_reference: e.target.value })}
-                  placeholder="PA-2024-XXXX"
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">صالحة من</label>
-                <input
-                  type="date"
-                  value={form.valid_from}
-                  onChange={(e) => setForm({ ...form, valid_from: e.target.value })}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">صالحة حتى</label>
-                <input
-                  type="date"
-                  value={form.valid_until}
-                  onChange={(e) => setForm({ ...form, valid_until: e.target.value })}
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-                />
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs text-gray-600 mb-1">الشروط (اختياري)</label>
-                <textarea
-                  value={form.approval_conditions_ar}
-                  onChange={(e) => setForm({ ...form, approval_conditions_ar: e.target.value })}
-                  rows={3}
-                  placeholder="أي شروط للموافقة..."
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none resize-none"
-                />
-              </div>
-            </div>
-          )}
-
-          {form.decision === 'deny' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2">
-                <label className="block text-xs text-gray-600 mb-1">سبب الرفض</label>
-                <textarea
-                  value={form.denial_reason_ar}
-                  onChange={(e) => setForm({ ...form, denial_reason_ar: e.target.value })}
-                  rows={3}
-                  placeholder="سبب رفض الموافقة المسبقة..."
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none resize-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">كود الرفض</label>
-                <input
-                  type="text"
-                  value={form.denial_code}
-                  onChange={(e) => setForm({ ...form, denial_code: e.target.value })}
-                  placeholder="D001"
-                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="flex gap-3 mt-5">
-            <button
-              onClick={handleDecision}
-              disabled={saving}
-              className={`px-5 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50 transition-colors ${
-                form.decision === 'deny'
-                  ? 'bg-rose-600 hover:bg-rose-700'
-                  : 'bg-green-600 hover:bg-green-700'
-              }`}
-            >
-              {saving ? 'جاري الحفظ...' : form.decision === 'deny' ? 'تأكيد الرفض' : 'تأكيد الموافقة'}
-            </button>
-            <button
-              onClick={() => setShowDecisionForm(false)}
-              className="px-5 py-2 bg-gray-100 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors"
-            >
-              إلغاء
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+        <Field label={refused ? 'سبب الرفض' : 'الشروط (اختياري)'}>
+          <textarea rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className={inputClass} />
+        </Field>
+        {refused && (
+          <Field label="كود الرفض (اختياري)">
+            <input maxLength={40} value={code} onChange={(e) => setCode(e.target.value)} className={inputClass} />
+          </Field>
+        )}
+        <ErrorNote error={error} />
+        <button type="submit" disabled={saving || !ready} className={refused ? dangerButton : primaryButton}>
+          {saving ? 'جاري الحفظ…' : refused ? 'تأكيد الرفض' : 'تأكيد الموافقة'}
+        </button>
+      </form>
+    </Modal>
   );
 }
