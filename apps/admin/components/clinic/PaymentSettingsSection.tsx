@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { OFFERED_PAYMENT_PROVIDERS } from '@triaji/shared/constants/payment';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -165,7 +166,7 @@ export default function PaymentSettingsSection() {
         <div>
           <p className="text-sm font-medium text-gray-700">قبول الدفع الأونلاين</p>
           <p className="text-xs text-gray-400">
-            المرضى يقدروا يدفعوا عبر فوري، بطاقة بنكية، أو فودافون كاش
+            المرضى يقدروا يدفعوا عبر فوري أو بطاقة بنكية
           </p>
         </div>
         <button
@@ -188,7 +189,7 @@ export default function PaymentSettingsSection() {
         <div className="space-y-4 border-t border-gray-100 pt-4">
           <p className="text-sm font-medium text-gray-700">طرق الدفع المتاحة</p>
 
-          {PROVIDER_OPTIONS.map((provider) => {
+          {PROVIDER_OPTIONS.filter((p) => OFFERED_PAYMENT_PROVIDERS.includes(p.key)).map((provider) => {
             const isEnabled = config.payment_providers.includes(provider.key);
             return (
               <div

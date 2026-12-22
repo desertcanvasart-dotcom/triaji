@@ -20,8 +20,6 @@ import type { Lang } from '@triaji/shared/i18n/strings';
 
 export type PayableType = 'booking' | 'clinic_invoice' | 'lab_invoice' | 'pharmacy_invoice' | 'insurance_copay';
 
-export const VALID_PROVIDERS: PaymentProvider[] = ['fawry', 'paymob', 'vodafone_cash'];
-
 interface PayableInfo {
   amount_egp: number;
   patient_id: string;
