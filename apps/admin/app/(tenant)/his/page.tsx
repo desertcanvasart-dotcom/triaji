@@ -461,6 +461,30 @@ export default function HISPage() {
     );
   }
 
+  // New setup is hidden: the Shifa and Neuron adapters still use placeholder
+  // addresses (packages/his-adapters), so no hospital can really connect yet.
+  // A connection saved earlier still gets its status page, to disconnect it.
+  // Remove this block to open setup again.
+  if (!integration) {
+    return (
+      <div>
+        <PageHeader icon="🔗" title="HIS Integration" />
+        <div className="card">
+          <div className="text-center py-12">
+            <h2 className="text-lg font-semibold text-gray-900 mb-2">Not available yet</h2>
+            <p className="text-sm text-gray-500 max-w-md mx-auto">
+              There is no ready-made link to hospital systems yet. If yours has an API, write to{' '}
+              <a href="mailto:support@doctortrio.online?subject=Hospital%20system" className="break-all text-teal-700 underline">
+                support@doctortrio.online
+              </a>
+              . Until then, add doctors and their availability from the Doctors page.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Premium-only gate
   if (tenantTier !== 'premium' && tenantTier !== 'enterprise') {
     return (

@@ -217,8 +217,8 @@ export default function TenantDetailPage({ params }: { params: Promise<{ id: str
             <label className="label">Booking Mode</label>
             <select value={configForm.booking_mode} onChange={(e) => setConfigForm((p) => ({ ...p, booking_mode: e.target.value }))} className="input-field w-48">
               <option value="native">Native</option>
-              <option value="his_integration" disabled>HIS Integration (Premium)</option>
-              <option value="hybrid" disabled>Hybrid (Premium)</option>
+              <option value="his_integration" disabled>HIS Integration (not available yet)</option>
+              <option value="hybrid" disabled>Hybrid (not available yet)</option>
             </select>
           </div>
           <div>
