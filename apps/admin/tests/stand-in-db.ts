@@ -51,6 +51,23 @@ const COLUMNS: Record<string, string[]> = {
   pharmacy_invoices: ['id', 'tenant_id'],
   lab_order_routing: ['id', 'lab_tenant_id'],
   insurance_claims: ['id', 'provider_tenant_id'],
+  doctor_availability: [
+    'id', 'doctor_id', 'tenant_id', 'source', 'slot_datetime', 'duration_minutes', 'is_booked', 'his_slot_id',
+    'visit_type_id', 'location_id', 'created_at',
+  ],
+  doctor_locations: ['id', 'doctor_id', 'tenant_id', 'name_ar', 'name_en', 'is_main'],
+  doctor_time_off: ['id', 'doctor_id', 'tenant_id', 'starts_at', 'ends_at', 'reason', 'created_at'],
+  doctor_visit_types: [
+    'id', 'doctor_id', 'tenant_id', 'name', 'duration_minutes', 'is_default', 'price_egp', 'created_at',
+  ],
+  doctor_schedule_templates: [
+    'id', 'doctor_id', 'tenant_id', 'name', 'days_of_week', 'times', 'duration_minutes', 'created_at',
+  ],
+  doctor_booking_policy: [
+    'doctor_id', 'tenant_id', 'min_notice_minutes', 'max_advance_days', 'default_duration_min', 'buffer_minutes',
+    'updated_at',
+  ],
+  callback_queue: ['id', 'tenant_id', 'patient_phone', 'trigger_reason', 'status', 'notes', 'scheduled_for', 'created_at'],
 };
 
 export interface StandInDb {
@@ -120,6 +137,8 @@ export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Pro
           if (op === 'in') return list.includes(v);
           if (op === 'gte') return v >= arg;
           if (op === 'lte') return v <= arg;
+          if (op === 'gt') return v > arg;
+          if (op === 'lt') return v < arg;
           return true;
         });
       }
