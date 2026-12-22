@@ -40,6 +40,15 @@ const COLUMNS: Record<string, string[]> = {
     'consultation_fee_egp', 'accepts_insurance', 'insurance_providers', 'accepting_new_patients',
     'available_for_booking', 'years_of_experience', 'rating_avg', 'rating_count', 'is_active', 'created_at',
   ],
+  icu_units: [
+    'id', 'tenant_id', 'unit_type', 'unit_name_ar', 'unit_name_en', 'total_beds', 'available_beds', 'occupied_beds',
+    'floor_ar', 'floor_en', 'phone_direct', 'accepts_transfers', 'his_unit_id', 'last_his_sync_at', 'update_source',
+    'is_active', 'closure_reason_ar', 'created_at', 'updated_at',
+  ],
+  icu_unit_changes: [
+    'id', 'icu_unit_id', 'tenant_id', 'action', 'before', 'after', 'changed_by', 'changed_by_name', 'created_at',
+  ],
+  icu_transfer_requests: ['id', 'receiving_tenant_id', 'icu_unit_id', 'status'],
   doctor_tenants: ['doctor_id', 'tenant_id', 'is_primary', 'created_at'],
   specialties: ['id', 'name_ar', 'name_en', 'is_active'],
   governorates: ['id', 'name_ar', 'name_en', 'code'],
@@ -147,12 +156,18 @@ export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Pro
           rows = sent.map((values) => {
             const existing = conflict && tables[name]!.find((r) => conflict.every((c) => r[c] === values[c]));
             const row: Row = existing ?? (unknown('id') ? {} : { id: randomUUID() });
+            if (!existing && !unknown('created_at')) row['created_at'] = new Date().toISOString();
             if (!existing) tables[name]!.push(row);
             return Object.assign(row, values);
           });
         } else {
           rows.forEach((r) => Object.assign(r, body));
         }
+      }
+
+      if (req.method === 'DELETE' && isService) {
+        const gone = new Set(rows);
+        tables[name] = tables[name]!.filter((r) => !gone.has(r));
       }
 
       const order = url.searchParams.get('order')?.split(',')[0]?.split('.');
@@ -203,6 +218,11 @@ export function sampleData(): Record<string, Row[]> {
     booking_mode: 'native', accepts_online_payment: false, payment_providers: [], fawry_merchant_code: null,
     paymob_integration_id: null, vf_merchant_code: null, bank_account_iban: 'KEEP', clinic_booking_mode: 'both', ...extra,
   });
+  const icuUnit = (id: string, tenant_id: string, extra: Row = {}) => ({
+    id, tenant_id, unit_type: 'general_icu', unit_name_ar: 'رعاية مركزة', unit_name_en: 'General ICU', total_beds: 10,
+    available_beds: 0, floor_ar: null, floor_en: '3rd floor', phone_direct: null, accepts_transfers: true,
+    is_active: true, updated_at: '2026-12-01T00:00:00Z', ...extra,
+  });
   const now = Date.now();
   const payment = (id: string, payable_type: string, payable_id: string, amount: number, status = 'pending', n = 0) => ({
     id, payable_type, payable_id, amount_egp: amount, status, provider: 'fawry', patient_id: 'patient-1',
@@ -237,6 +257,10 @@ export function sampleData(): Record<string, Row[]> {
     doctors: [
       { id: 'doctor-1', tenant_id: 'clinic-a', name_ar: 'د. سارة', is_active: true },
       { id: 'doctor-b', tenant_id: 'hospital-b', name_ar: 'د. كريم محمود حسن', phone: '01099999999', is_active: true },
+    ],
+    icu_units: [
+      icuUnit('icu-a', 'hospital-a', { available_beds: 4 }),
+      icuUnit('icu-b', 'hospital-b'),
     ],
     specialties: [{ id: 'cardiology', name_ar: 'أمراض القلب', name_en: 'Cardiology', is_active: true }],
     governorates: [{ id: 'cairo', name_ar: 'القاهرة', name_en: 'Cairo', code: 'CAI' }],
