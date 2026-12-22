@@ -332,7 +332,8 @@ async function generateResultSummary(
 
     const response = await anthropic.messages.create({
       model: MODEL,
-      max_tokens: 500,
+      // The model thinks before it answers, and that counts here too.
+      max_tokens: 4000,
       messages: [
         {
           role: 'user',
@@ -348,12 +349,14 @@ ${JSON.stringify(labSummaryInput, null, 2)}`,
       ],
     });
 
-    const text = response.content[0]?.type === 'text' ? response.content[0].text : '';
-    const parsed = JSON.parse(text);
-    return {
-      summaryAr: parsed.summaryAr ?? '',
-      summaryEn: parsed.summaryEn ?? '',
-    };
+    // The answer is not always the first block: a thinking block can precede it.
+    const block = response.content.find((b) => b.type === 'text');
+    const text = block?.type === 'text' ? block.text : '';
+    const parsed = JSON.parse(text.match(/\{[\s\S]*\}/)?.[0] ?? '');
+    if (!parsed.summaryAr || !parsed.summaryEn) {
+      throw new Error(`Incomplete AI summary, stop_reason: ${response.stop_reason}`);
+    }
+    return { summaryAr: parsed.summaryAr, summaryEn: parsed.summaryEn };
   } catch (err) {
     console.error('[process-chain-results] Failed to generate AI summary:', err);
     const abnormalCount = labValues.filter((v) => v.abnormal).length;
