@@ -21,6 +21,8 @@ interface BookingRow {
   patient_id?: string;
   cancelled_by?: string | null;
   cancellation_reason?: string | null;
+  /** Reference of the online payment, when the booking was paid but is cancelled. */
+  paid_but_cancelled?: string | null;
   cancellation_note?: string | null;
   created_at: string;
   confirmation_channel: string | null;
@@ -229,6 +231,11 @@ export default function BookingsPage() {
                               {b.cancelled_by ? `by ${b.cancelled_by}` : ''}
                               {b.cancelled_by && b.cancellation_reason ? ' — ' : ''}
                               {cancelReasonLabel(b.cancellation_reason, 'en')}
+                            </span>
+                          )}
+                          {b.paid_but_cancelled && (
+                            <span className="block mt-1 text-xs font-medium text-rose-600">
+                              ⚠ Paid online, no appointment: {b.paid_but_cancelled}
                             </span>
                           )}
                         </td>

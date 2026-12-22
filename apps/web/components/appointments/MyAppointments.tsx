@@ -317,8 +317,8 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
 
         {b.status === 'cancelled' && (b.cancelled_by || b.cancellation_reason) && (
           <p className="mt-3 text-xs text-gray-500">
-            {b.cancelled_by === 'patient' ? c.cancelledByYou : b.cancelled_by ? c.cancelledByClinic : ''}
-            {b.cancelled_by && b.cancellation_reason ? ' — ' : ''}
+            {b.cancelled_by === 'patient' ? c.cancelledByYou : b.cancelled_by && b.cancelled_by !== 'system' ? c.cancelledByClinic : ''}
+            {b.cancelled_by && b.cancelled_by !== 'system' && b.cancellation_reason ? ' — ' : ''}
             {cancelReasonLabel(b.cancellation_reason, lang)}
           </p>
         )}
