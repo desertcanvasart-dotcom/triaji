@@ -256,8 +256,8 @@ export default function WidgetPage() {
       {/* QR Code */}
       <div className="card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Patient Direct Link</h2>
-        <div className="flex items-start gap-6">
-          <div>
+        <div className="flex flex-col sm:flex-row items-start gap-6">
+          <div className="shrink-0">
             <p className="text-sm text-gray-500 mb-2">Scan to open triage:</p>
             {qrDataUrl ? (
               <img src={qrDataUrl} alt="QR Code" className="w-48 h-48" />
@@ -265,9 +265,9 @@ export default function WidgetPage() {
               <canvas ref={canvasRef} className="w-48 h-48 bg-gray-100 rounded" />
             )}
           </div>
-          <div>
+          <div className="min-w-0 max-w-full">
             <p className="text-sm text-gray-500 mb-1">Direct URL:</p>
-            <code className="text-sm bg-gray-100 px-3 py-1.5 rounded block mb-3">
+            <code className="text-sm bg-gray-100 px-3 py-1.5 rounded block mb-3 break-all">
               https://app.doctortrio.online/ar/chat?tenant={tenant.slug}
             </code>
             <button
