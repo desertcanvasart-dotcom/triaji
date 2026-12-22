@@ -548,6 +548,19 @@ const COMPLAINTS = parse(`
 أرق|Trouble sleeping
 قلق وتوتر|Anxiety
 إصابة أو جرح|Injury or wound
+تشنجات|Convulsions
+تشوش أو لخبطة|Confusion
+ضعف في ناحية من الجسم|Weakness on one side
+صعوبة في الكلام|Difficulty speaking
+اعوجاج بالوجه|Facial droop
+تيبس بالرقبة|Stiff neck
+حساسية من الضوء|Sensitivity to light
+تورم بالشفايف أو اللسان|Swelling of the lips or tongue
+صفير بالصدر|Wheezing
+نزيف|Bleeding
+قيء دموي|Vomiting blood
+كحة بدم|Coughing blood
+براز أسود أو به دم|Black or bloody stool
 متابعة ضغط|Blood pressure follow-up
 متابعة سكر|Diabetes follow-up
 متابعة حمل|Pregnancy follow-up
