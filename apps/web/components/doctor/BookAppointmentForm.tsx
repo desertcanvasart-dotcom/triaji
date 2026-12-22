@@ -17,6 +17,8 @@ interface Slot {
   id: string;
   slot_datetime: string;
   duration_minutes: number | null;
+  /** Set only for a doctor with several clinics. */
+  clinic?: { name_ar: string; name_en: string | null } | null;
 }
 
 const T = {
@@ -234,6 +236,7 @@ export default function BookAppointmentForm({
             {daySlots.map((s) => (
               <option key={s.id} value={s.id}>
                 {formatTime(s.slot_datetime, lang)}
+                {s.clinic ? ` — ${lang === 'en' ? s.clinic.name_en || s.clinic.name_ar : s.clinic.name_ar}` : ''}
               </option>
             ))}
           </select>

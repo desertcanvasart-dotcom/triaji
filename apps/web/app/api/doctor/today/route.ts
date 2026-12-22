@@ -55,6 +55,8 @@ interface QueueRow {
   called_at: string | null;
   /** migration 079 — absent before it is applied */
   visit_type_id?: string | null;
+  /** the doctor's clinic (migration 097) */
+  location_id?: string | null;
 }
 
 interface PatientEmbed { name_ar: string | null; phone_number: string | null }
@@ -493,12 +495,19 @@ export async function POST(request: NextRequest) {
             .maybeSingle();
           await sendCalledNotification(entry.patient_phone, (room?.name_ar as string | undefined) ?? '');
         }
-        const { data: upNext } = await supabase
-          .from('clinic_queue')
-          .select('patient_phone')
-          .eq('doctor_id', doctorId)
-          .eq('queue_date', day)
-          .eq('status', 'waiting')
+        // Next in line at the called patient's own clinic, not at another one.
+        const calledAt =
+          wd.places.find((p) => (entry.location_id ? p.id === entry.location_id : p.is_main)) ??
+          (entry.location_id ? { id: entry.location_id, is_main: false } : wd.place);
+        const { data: upNext } = await onlyAt(
+          supabase
+            .from('clinic_queue')
+            .select('patient_phone')
+            .eq('doctor_id', doctorId)
+            .eq('queue_date', day)
+            .eq('status', 'waiting'),
+          { several: wd.several, place: calledAt }
+        )
           .order('queue_number', { ascending: true })
           .limit(1)
           .maybeSingle();
