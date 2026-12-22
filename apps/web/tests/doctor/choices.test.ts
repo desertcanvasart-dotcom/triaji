@@ -47,6 +47,8 @@ vi.mock('@/lib/auth/doctor-account', () => ({
   } }),
 }));
 import { NextRequest } from 'next/server';
+import { onlyDigits } from '@triaji/shared/constants/phone';
+import { addSymptom, symptomsText } from '@/components/doctor/SymptomList';
 import { GET, POST, DELETE } from '@/app/api/doctor/choices/route';
 const url = 'http://x/api/doctor/choices';
 const post = (b: any) => POST(new NextRequest(url, { method: 'POST', body: JSON.stringify(b) }));
@@ -77,5 +79,20 @@ describe('route', () => {
     expect((await post({ kind: 'drug', ar: 'x'.repeat(301) })).status).toBe(400);
     h.missing = true; expect((await list()).available).toBe(false); expect((await (await post({ kind: 'drug', ar: 'xx' })).json()).saved).toBe(false);
     h.role = 'none'; expect((await post({ kind: 'drug', ar: 'x' })).status).toBe(401);
+  });
+});
+
+describe('quick assessment', () => {
+  it('keeps Arabic digits', () => {
+    expect(onlyDigits('٤٥')).toBe('45');
+    expect(onlyDigits('۴۵ سنة')).toBe('45');
+    expect(onlyDigits('4a5')).toBe('45');
+  });
+  it('lists symptoms once each, one per line', () => {
+    let l = addSymptom([], ' ألم  بالصدر ');
+    l = addSymptom(addSymptom(l, 'ألم بالصدر'), '  ');
+    expect(l).toHaveLength(1);
+    l = addSymptom(l, 'كحة');
+    expect(symptomsText([{ ...l[0]!, since: 'من يومين', severity: 'severe' }, l[1]!], 'ar')).toBe('- ألم بالصدر، من يومين، شديد\n- كحة');
   });
 });

@@ -1,5 +1,6 @@
 'use client';
 
+import { onlyDigits } from '@triaji/shared/constants/phone';
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
 import type { DoctorRecommendation, MatchedDoctor } from '@triaji/shared/types';
 import { s, type Lang } from '@triaji/shared/i18n';
@@ -559,7 +560,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
 
                     {/* Submit button */}
                     <button
-                      disabled={!gateConsent || gatePhone.replace(/\D/g, '').length < 11 || gateLoading}
+                      disabled={!gateConsent || onlyDigits(gatePhone).length < 11 || gateLoading}
                       onClick={async () => {
                         setGateLoading(true);
                         setGateError(null);
@@ -567,7 +568,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
                           const res = await fetch('/api/patient/auth/request-otp', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ phone: gatePhone.replace(/\D/g, '') }),
+                            body: JSON.stringify({ phone: onlyDigits(gatePhone) }),
                           });
                           const data = await res.json();
                           if (!res.ok) throw new Error(data.error ?? 'Failed');
@@ -635,7 +636,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
                       maxLength={6}
                       placeholder={s.signUpGate.otpPlaceholder[lang]}
                       value={gateOtp}
-                      onChange={(e) => { setGateOtp(e.target.value.replace(/\D/g, '')); setGateError(null); }}
+                      onChange={(e) => { setGateOtp(onlyDigits(e.target.value)); setGateError(null); }}
                       className="w-full border border-gray-200 rounded-xl px-4 py-3 text-gray-900 text-sm text-center tracking-widest font-mono focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent mb-3"
                     />
                     {gateError && (
@@ -650,7 +651,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
                           const res = await fetch('/api/patient/auth/verify-otp', {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ phone: gatePhone.replace(/\D/g, ''), otp: gateOtp }),
+                            body: JSON.stringify({ phone: onlyDigits(gatePhone), otp: gateOtp }),
                           });
                           const data = await res.json();
                           if (!res.ok) throw new Error(data.error ?? 'Failed');

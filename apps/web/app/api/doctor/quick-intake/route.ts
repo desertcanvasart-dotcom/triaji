@@ -35,7 +35,7 @@ interface IntakeResult {
 const T = {
   unauthorized: { ar: 'غير مصرح', en: 'Not signed in' },
   sex: { ar: 'اختار نوع المريض', en: "Choose the patient's sex" },
-  symptoms: { ar: 'يرجى كتابة وصف الأعراض (5 حروف على الأقل)', en: 'Describe the symptoms (at least 5 characters)' },
+  symptoms: { ar: 'يرجى كتابة وصف الأعراض (حرفين على الأقل)', en: 'Describe the symptoms (at least 2 characters)' },
   age: { ar: 'يرجى إدخال عمر صحيح', en: 'Enter a valid age' },
   config: { ar: 'خطأ في إعدادات الخادم', en: 'The assessment is not set up on the server' },
   failed: { ar: 'حدث خطأ أثناء التحليل. يرجى المحاولة مرة أخرى.', en: 'The assessment failed. Please try again.' },
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
 
   const body = readBody(raw);
   if (body.sex !== 'male' && body.sex !== 'female') return fail('sex', 400);
-  if (body.symptoms_text.length < 5) return fail('symptoms', 400);
+  if (body.symptoms_text.length < 2) return fail('symptoms', 400);
   // 0 is a baby under one year.
   if (!Number.isFinite(body.age) || body.age < 0 || body.age > 150) return fail('age', 400);
 

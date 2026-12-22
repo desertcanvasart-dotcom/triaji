@@ -1,5 +1,6 @@
 'use client';
 
+import { onlyDigits } from '@triaji/shared/constants/phone';
 import { useState, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -139,7 +140,7 @@ export default function LoginClient({ lang }: LoginClientProps) {
                     inputMode="numeric"
                     dir="ltr"
                     value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onChange={(e) => setOtp(onlyDigits(e.target.value).slice(0, 6))}
                     placeholder="______"
                     maxLength={6}
                     className="w-full border border-gray-300 rounded-xl px-4 py-3 text-center text-2xl tracking-[0.5em] ltr-nums focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent font-mono"

@@ -1,5 +1,6 @@
 'use client';
 
+import { onlyDigits } from '@triaji/shared/constants/phone';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -206,7 +207,7 @@ export default function ForgotPasswordPage() {
                 type="text"
                 inputMode="numeric"
                 value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                onChange={(e) => setOtp(onlyDigits(e.target.value).slice(0, 6))}
                 className="input-field tracking-[0.4em] text-center"
                 placeholder="000000"
                 autoFocus
