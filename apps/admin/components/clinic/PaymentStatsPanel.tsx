@@ -115,7 +115,8 @@ export default function PaymentStatsPanel() {
         body: JSON.stringify({ payment_transaction_id: txnId }),
       });
       if (res.ok) {
-        alert('تم إرسال التذكير بنجاح');
+        // WhatsApp taking the message is not proof that it reached the patient.
+        alert('التذكير اتبعت لواتساب. لو المريض ماكلّمناش على واتساب في آخر 24 ساعة، ممكن مايوصلوش.');
       } else {
         const data = await res.json().catch(() => ({}));
         alert(data.error ?? 'فشل إرسال التذكير');

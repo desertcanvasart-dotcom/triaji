@@ -1,4 +1,4 @@
-import { sendWhatsAppMessage } from '../whatsapp/client';
+import { sendWhatsAppMessage, whatsAppConfigured } from '../whatsapp/client';
 
 /**
  * Notify the patient that they have been registered in the queue.
@@ -54,7 +54,7 @@ export async function sendCalledNotification(
  * patient was notified" must check this first.
  */
 export function queueMessagingConfigured(): boolean {
-  return !!(process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
+  return whatsAppConfigured();
 }
 
 /**

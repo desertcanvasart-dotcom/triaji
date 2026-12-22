@@ -105,3 +105,41 @@ export async function listPayments(
 
   return found.slice(0, limit);
 }
+
+export interface PaymentWithOwner {
+  id: string;
+  triaji_reference: string;
+  amount_egp: number | string;
+  status: string;
+  patient_id: string;
+  /** The facility being paid, or null when its booking, invoice or claim is gone. */
+  owner_tenant_id: string | null;
+}
+
+/** One online payment and the facility it belongs to. Throws when a read fails. */
+export async function findPayment(supabase: Supabase, id: string): Promise<PaymentWithOwner | null> {
+  const { data, error } = await supabase
+    .from('payment_transactions')
+    .select('id, triaji_reference, amount_egp, status, patient_id, payable_type, payable_id')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+
+  const { payable_type, payable_id, ...payment } = data as Omit<PaymentWithOwner, 'owner_tenant_id'> & {
+    payable_type: string;
+    payable_id: string;
+  };
+  const owner = PAYABLE_OWNER[payable_type];
+  if (!owner) return { ...payment, owner_tenant_id: null };
+
+  const { data: payable, error: payableError } = await supabase
+    .from(owner.table)
+    .select(owner.tenantColumn)
+    .eq('id', payable_id)
+    .maybeSingle();
+  if (payableError) throw new Error(payableError.message);
+
+  const row = payable as unknown as Record<string, string | null> | null;
+  return { ...payment, owner_tenant_id: row?.[owner.tenantColumn] ?? null };
+}
