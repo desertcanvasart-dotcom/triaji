@@ -20,6 +20,10 @@ export interface EmailInput {
   html: string;
   /** Plain-text fallback; derived from `html` when omitted. */
   text?: string;
+  /** Where "Reply" goes, when not back to the sending address. */
+  replyTo?: string;
+  /** Give up after this long; waits for the email service when omitted. */
+  timeoutMs?: number;
 }
 
 const DEFAULT_FROM = 'دكتور تريو <noreply@doctortrio.online>';
@@ -51,10 +55,12 @@ export async function sendEmail(input: EmailInput): Promise<EmailResult> {
       body: JSON.stringify({
         from,
         to: input.to,
+        ...(input.replyTo ? { reply_to: input.replyTo } : {}),
         subject: input.subject,
         html: input.html,
         text: input.text ?? input.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
       }),
+      ...(input.timeoutMs ? { signal: AbortSignal.timeout(input.timeoutMs) } : {}),
     });
 
     if (!res.ok) {
