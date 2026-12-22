@@ -1,16 +1,32 @@
 /**
- * WhatsApp Business API client.
- * Uses the Meta Graph API directly — no third-party SDK.
+ * WhatsApp Business client, shared by the web and admin apps.
  *
- * DEV_MODE: When WHATSAPP_API_TOKEN is not set, logs to console instead of sending.
+ * Provider-switchable via WHATSAPP_PROVIDER:
+ *   - 'meta'   (default) — Meta Graph API directly (graph.facebook.com).
+ *   - 'zernio'          — Zernio's WhatsApp API (https://zernio.com/api/v1),
+ *                         which wraps the same WABA but exposes its own routes.
+ *
+ * DEV_MODE: when the selected provider's credentials are absent, the senders
+ * log to the console and still report success (so the app runs unconfigured).
+ *
+ * A message sent more than 24 hours after the person last wrote to us must use
+ * an approved template (sendWhatsAppTemplate). Meta can accept a free-form
+ * message and only later fail it with error 131047, so `success` means the
+ * provider accepted the message, not that it was delivered.
  */
 
-const WHATSAPP_API_VERSION = 'v18.0';
+/** Meta supports each version for about two years; v25.0 expires on 29 July 2028. */
+export const WHATSAPP_API_VERSION = 'v25.0';
+const DEFAULT_ZERNIO_API_BASE_URL = 'https://zernio.com/api/v1';
 
 export interface WhatsAppResult {
   success: boolean;
   messageId?: string;
   error?: string;
+}
+
+function whatsAppProvider(): 'zernio' | 'meta' {
+  return process.env.WHATSAPP_PROVIDER?.toLowerCase() === 'zernio' ? 'zernio' : 'meta';
 }
 
 /**
@@ -72,73 +88,30 @@ export function maskPhone(phone: string): string {
  * sent" must check this first.
  */
 export function whatsAppConfigured(): boolean {
-  return !!(process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
+  return whatsAppProvider() === 'zernio'
+    ? !!(process.env.ZERNIO_API_KEY && process.env.ZERNIO_WHATSAPP_ACCOUNT_ID)
+    : !!(process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
+}
+
+// ─── Public API (provider dispatch) ──────────────────────────────────────────
+
+/** Send a free-form WhatsApp text message. */
+export async function sendWhatsAppMessage(to: string, message: string): Promise<WhatsAppResult> {
+  if (!whatsAppConfigured()) return logOnly(to, message);
+  // On Zernio, opening a conversation without a template goes through Meta
+  // Direct Send, which refuses accounts that are not eligible for it.
+  return whatsAppProvider() === 'zernio'
+    ? postToZernio(to, { category: 'utility', message })
+    : postToMeta(to, { type: 'text', text: { body: message } });
 }
 
 /**
- * Send a WhatsApp text message via Meta Graph API.
- * In DEV_MODE (no token), logs to console.
- */
-export async function sendWhatsAppMessage(
-  to: string,
-  message: string
-): Promise<WhatsAppResult> {
-  const token = process.env.WHATSAPP_API_TOKEN;
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-
-  // DEV_MODE — log instead of sending
-  if (!token || !phoneNumberId) {
-    console.log('[WhatsApp DEV_MODE] Would send to:', to);
-    console.log('[WhatsApp DEV_MODE] Message:', message.slice(0, 200) + '...');
-    return { success: true, messageId: `dev-wa-${Date.now()}` };
-  }
-
-  const url = `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${phoneNumberId}/messages`;
-  const normalised = normaliseEgyptianPhone(to);
-
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        to: normalised,
-        type: 'text',
-        text: { body: message },
-      }),
-    });
-
-    const data = (await res.json()) as {
-      messages?: Array<{ id: string }>;
-      error?: { message: string };
-    };
-
-    if (!res.ok || data.error) {
-      return {
-        success: false,
-        error: data.error?.message ?? `HTTP ${res.status}`,
-      };
-    }
-
-    return {
-      success: true,
-      messageId: data.messages?.[0]?.id,
-    };
-  } catch (err) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : 'Unknown WhatsApp error',
-    };
-  }
-}
-
-/**
- * Send a WhatsApp document message via Meta Graph API.
- * Used for sending PDF clinical documents (prescriptions, lab orders, etc.)
- * In DEV_MODE (no token), logs to console.
+ * Send a WhatsApp document message (PDF clinical documents, etc.).
+ *
+ * Zernio opens a conversation, which cannot be done with a free-form document,
+ * so there the PDF rides on an approved template with a document header: set
+ * ZERNIO_WA_DOC_TEMPLATE_NAME (and optionally _LANG, default 'ar'). The caption
+ * becomes the template's first body variable.
  */
 export async function sendWhatsAppDocument(
   to: string,
@@ -146,55 +119,121 @@ export async function sendWhatsAppDocument(
   filename: string,
   caption: string
 ): Promise<WhatsAppResult> {
-  const token = process.env.WHATSAPP_API_TOKEN;
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-
-  // DEV_MODE — log instead of sending
-  if (!token || !phoneNumberId) {
-    console.log('[WhatsApp DEV_MODE] Would send document to:', to);
-    console.log('[WhatsApp DEV_MODE] Document:', filename);
-    console.log('[WhatsApp DEV_MODE] Caption:', caption.slice(0, 200));
-    return { success: true, messageId: `dev-wa-doc-${Date.now()}` };
+  if (!whatsAppConfigured()) return logOnly(to, `${filename}: ${caption}`);
+  if (whatsAppProvider() === 'meta') {
+    return postToMeta(to, { type: 'document', document: { link: documentUrl, filename, caption } });
   }
 
-  const url = `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${phoneNumberId}/messages`;
-  const normalised = normaliseEgyptianPhone(to);
+  const templateName = process.env.ZERNIO_WA_DOC_TEMPLATE_NAME;
+  if (!templateName) {
+    return {
+      success: false,
+      error:
+        'Zernio WhatsApp document send needs an approved media-header template ' +
+        '(set ZERNIO_WA_DOC_TEMPLATE_NAME); WhatsApp does not permit proactive ' +
+        'free-form documents.',
+    };
+  }
+  return postToZernio(to, {
+    templateName,
+    templateLanguage: process.env.ZERNIO_WA_DOC_TEMPLATE_LANG || 'ar',
+    templateParams: [caption],
+    headerMedia: { type: 'document', link: documentUrl, filename },
+  });
+}
 
+export interface WhatsAppTemplate {
+  /** The name the template was approved under. */
+  name: string;
+  /** The approved language code, e.g. 'ar' or 'en'. */
+  language: string;
+  /** Values for the body's {{1}}, {{2}}, ... in order. None may be blank. */
+  body: string[];
+  /** Value for {{1}} in the link of the template's first button, if it has one. */
+  urlButton?: string;
+}
+
+/** Send an approved template: the only kind of message that reaches people outside the 24-hour window. */
+export async function sendWhatsAppTemplate(
+  to: string,
+  template: WhatsAppTemplate
+): Promise<WhatsAppResult> {
+  // WhatsApp refuses line breaks and long runs of spaces inside a variable.
+  const body = template.body.map((value) => value.replace(/\s+/g, ' ').trim());
+  const { name, language, urlButton } = template;
+  if (body.includes('') || urlButton === '') {
+    return { success: false, error: `WhatsApp template ${name}: a variable is empty` };
+  }
+
+  if (!whatsAppConfigured()) return logOnly(to, `template ${name} (${language}): ${body.join(' | ')}`);
+  if (whatsAppProvider() === 'zernio') {
+    return postToZernio(to, {
+      templateName: name,
+      templateLanguage: language,
+      // One flat list: body variables first, then link buttons.
+      templateParams: urlButton ? [...body, urlButton] : body,
+    });
+  }
+
+  const text = (value: string) => ({ type: 'text', text: value });
+  const components: object[] = [];
+  if (body.length) components.push({ type: 'body', parameters: body.map(text) });
+  if (urlButton) {
+    components.push({ type: 'button', sub_type: 'url', index: '0', parameters: [text(urlButton)] });
+  }
+  return postToMeta(to, { type: 'template', template: { name, language: { code: language }, components } });
+}
+
+// ─── Providers ───────────────────────────────────────────────────────────────
+
+function logOnly(to: string, summary: string): WhatsAppResult {
+  console.log(`[WhatsApp DEV_MODE] Would send to ${to}:`, summary.slice(0, 200));
+  return { success: true, messageId: `dev-wa-${Date.now()}` };
+}
+
+function postToMeta(to: string, content: object): Promise<WhatsAppResult> {
+  return post(
+    `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`,
+    process.env.WHATSAPP_API_TOKEN,
+    { messaging_product: 'whatsapp', to: normaliseEgyptianPhone(to), ...content }
+  );
+}
+
+/** Opens (or continues) the conversation with this person and sends into it. */
+function postToZernio(to: string, content: object): Promise<WhatsAppResult> {
+  return post(
+    `${process.env.ZERNIO_API_BASE_URL || DEFAULT_ZERNIO_API_BASE_URL}/inbox/conversations`,
+    process.env.ZERNIO_API_KEY,
+    {
+      accountId: process.env.ZERNIO_WHATSAPP_ACCOUNT_ID,
+      participantId: normaliseEgyptianPhone(to),
+      ...content,
+    }
+  );
+}
+
+/** Both providers' answers: Meta fills `messages`, Zernio fills `data`. */
+interface ProviderResponse {
+  messages?: Array<{ id: string }>;
+  data?: { messageId?: string };
+  error?: string | { message?: string };
+  message?: string;
+}
+
+async function post(url: string, token: string | undefined, body: object): Promise<WhatsAppResult> {
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        to: normalised,
-        type: 'document',
-        document: {
-          link: documentUrl,
-          filename,
-          caption,
-        },
-      }),
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
     });
-
-    const data = (await res.json()) as {
-      messages?: Array<{ id: string }>;
-      error?: { message: string };
-    };
+    const data = (await res.json()) as ProviderResponse;
 
     if (!res.ok || data.error) {
-      return {
-        success: false,
-        error: data.error?.message ?? `HTTP ${res.status}`,
-      };
+      const error = typeof data.error === 'string' ? data.error : data.error?.message;
+      return { success: false, error: error ?? data.message ?? `HTTP ${res.status}` };
     }
-
-    return {
-      success: true,
-      messageId: data.messages?.[0]?.id,
-    };
+    return { success: true, messageId: data.messages?.[0]?.id ?? data.data?.messageId };
   } catch (err) {
     return {
       success: false,
@@ -213,10 +252,10 @@ export function clinicalDocumentCaption(
   dateAr: string
 ): string {
   const templates: Record<string, string> = {
-    prescription: `\u0623\u0631\u0633\u0644 \u0644\u0643 \u0627\u0644\u062F\u0643\u062A\u0648\u0631 ${doctorName} \u0631\u0648\u0634\u062A\u062A\u0643 \u0627\u0644\u0637\u0628\u064A\u0629 \uD83D\uDC8A\n\u0631\u0642\u0645 \u0627\u0644\u0631\u0648\u0634\u062A\u0629: ${docNumber} | \u0627\u0644\u062A\u0627\u0631\u064A\u062E: ${dateAr}\n\u0627\u0644\u0631\u0648\u0634\u062A\u0629 \u0645\u0631\u0641\u0642\u0629. \u062A\u0631\u064A\u0627\u06C3\u064A \uD83C\uDFE5`,
-    lab_order: `\u0623\u0631\u0633\u0644 \u0644\u0643 \u0627\u0644\u062F\u0643\u062A\u0648\u0631 ${doctorName} \u0637\u0644\u0628 \u0627\u0644\u062A\u062D\u0627\u0644\u064A\u0644 \uD83E\uDDEA\n\u0631\u0642\u0645 \u0627\u0644\u0637\u0644\u0628: ${docNumber} | \u0627\u0644\u062A\u0627\u0631\u064A\u062E: ${dateAr}\n\u0627\u0644\u0637\u0644\u0628 \u0645\u0631\u0641\u0642. \u062A\u0631\u064A\u0627\u06C3\u064A \uD83C\uDFE5`,
-    imaging_order: `\u0623\u0631\u0633\u0644 \u0644\u0643 \u0627\u0644\u062F\u0643\u062A\u0648\u0631 ${doctorName} \u0637\u0644\u0628 \u0627\u0644\u0623\u0634\u0639\u0629 \uD83D\uDCE1\n\u0631\u0642\u0645 \u0627\u0644\u0637\u0644\u0628: ${docNumber} | \u0627\u0644\u062A\u0627\u0631\u064A\u062E: ${dateAr}\n\u0627\u0644\u0637\u0644\u0628 \u0645\u0631\u0641\u0642. \u062A\u0631\u064A\u0627\u06C3\u064A \uD83C\uDFE5`,
-    consultation_summary: `\u0623\u0631\u0633\u0644 \u0644\u0643 \u0627\u0644\u062F\u0643\u062A\u0648\u0631 ${doctorName} \u0645\u0644\u062E\u0635 \u0643\u0634\u0641\u0643 \uD83D\uDCCB\n\u0627\u0644\u062A\u0627\u0631\u064A\u062E: ${dateAr}\n\u0627\u0644\u0645\u0644\u062E\u0635 \u0645\u0631\u0641\u0642. \u062A\u0631\u064A\u0627\u06C3\u064A \uD83C\uDFE5`,
+    prescription: `أرسل لك الدكتور ${doctorName} روشتتك الطبية 💊\nرقم الروشتة: ${docNumber} | التاريخ: ${dateAr}\nالروشتة مرفقة. دكتور تريو 🏥`,
+    lab_order: `أرسل لك الدكتور ${doctorName} طلب التحاليل 🧪\nرقم الطلب: ${docNumber} | التاريخ: ${dateAr}\nالطلب مرفق. دكتور تريو 🏥`,
+    imaging_order: `أرسل لك الدكتور ${doctorName} طلب الأشعة 📡\nرقم الطلب: ${docNumber} | التاريخ: ${dateAr}\nالطلب مرفق. دكتور تريو 🏥`,
+    consultation_summary: `أرسل لك الدكتور ${doctorName} ملخص كشفك 📋\nالتاريخ: ${dateAr}\nالملخص مرفق. دكتور تريو 🏥`,
   };
 
   return templates[type] ?? '';

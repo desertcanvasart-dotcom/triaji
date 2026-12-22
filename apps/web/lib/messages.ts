@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizePatientPhone } from '@triaji/shared/constants/phone';
-import { sendWhatsAppMessage } from '@/lib/whatsapp/client';
+import { sendWhatsAppMessage, whatsAppConfigured } from '@/lib/whatsapp/client';
 import { sendMessageFromDoctor } from '@/lib/notifications/push';
 import { SITE_ORIGIN } from '@/lib/seo';
 
@@ -337,12 +337,6 @@ export async function patientMayWrite(
 
 // ─── Telling the patient ────────────────────────────────────────────────────
 
-function whatsappConfigured(): boolean {
-  return process.env['WHATSAPP_PROVIDER']?.toLowerCase() === 'zernio'
-    ? !!(process.env['ZERNIO_API_KEY'] && process.env['ZERNIO_WHATSAPP_ACCOUNT_ID'])
-    : !!(process.env['WHATSAPP_API_TOKEN'] && process.env['WHATSAPP_PHONE_NUMBER_ID']);
-}
-
 /**
  * Let the patient know a message is waiting: a push notification to the
  * mobile app and a short WhatsApp with a link — never the message itself, so
@@ -365,7 +359,7 @@ export async function notifyPatient(supabase: SupabaseClient, thread: ThreadRow,
       (rows ?? []).map((r) => sendMessageFromDoctor(r.expo_push_token as string, thread.doctor_id, doctorName, 'ar'))
     );
 
-    if (whatsappConfigured()) {
+    if (whatsAppConfigured()) {
       await sendWhatsAppMessage(
         thread.patient_phone,
         `عندك رسالة جديدة من د. ${doctorName} على دكتور تريو 💬\nافتحها من هنا: ${SITE_ORIGIN}/ar/messages`
