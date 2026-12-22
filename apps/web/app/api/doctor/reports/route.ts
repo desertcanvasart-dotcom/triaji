@@ -2,15 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { expensesTableMissing, generateDueExpenses } from '@/lib/doctor/expenses';
 import { insurersTableMissing } from '@/lib/doctor/insurers';
+import { isAt, onlyAt, reportPlaces } from '@/lib/doctor/work-place';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * GET /api/doctor/reports?from=YYYY-MM-DD&to=YYYY-MM-DD&locale=
+ * GET /api/doctor/reports?from=YYYY-MM-DD&to=YYYY-MM-DD&location=&locale=
  *
  * The doctor's own numbers for a date range: patients seen, appointments and
  * the no-show rate, what was billed, what was actually collected, and the
  * insurance share. Doctor only — assistants work the desk but don't see income.
+ *
+ * `location` narrows it to one of the doctor's clinics. Expenses and insurer
+ * payments are not recorded per clinic, so they and the net profit are left out
+ * (null) then rather than mixing one clinic's income with every clinic's costs.
  *
  * Dates are clinic (Cairo) calendar days, the same days the Today screen and
  * the invoices use. Appointment times are a floating clinic wall clock stored
@@ -24,6 +29,7 @@ const MAX_ROWS = 20000;
 const T = {
   unauthorized: { ar: 'غير مصرح. يرجى تسجيل الدخول', en: 'Not signed in' },
   range: { ar: 'اختار فترة صحيحة (سنة بحد أقصى)', en: 'Pick a valid range (one year at most)' },
+  clinic: { ar: 'العيادة دي مش موجودة', en: 'That clinic was not found' },
   failed: { ar: 'تعذر تحميل التقارير', en: 'Could not load the reports' },
 } as const;
 
@@ -90,6 +96,8 @@ export async function GET(request: NextRequest) {
       from,
       to,
       has_profile: false,
+      places: [] as { id: string; name_ar: string; name_en: string | null }[],
+      location_id: null as string | null,
       visits: { seen: 0, no_show: 0, left: 0, walk_ins: 0, avg_wait_minutes: null as number | null },
       appointments: { total: 0, completed: 0, no_show: 0, cancelled: 0, upcoming: 0, no_show_rate: null as number | null },
       income: { invoices: 0, subtotal_egp: 0, discount_egp: 0, insurance_egp: 0, billed_egp: 0, collected_egp: 0, outstanding_egp: 0, insurance_share: null as number | null },
@@ -107,38 +115,50 @@ export async function GET(request: NextRequest) {
     const doctorId = account.doctor_id;
     const supabase = getDoctorServiceClient();
     const dayAfter = addDays(to, 1);
+    const picked = await reportPlaces(supabase, doctorId, params.get('location'));
+    if (!picked) return NextResponse.json({ error: T.clinic[locale] }, { status: 400 });
+    const { at, places } = picked;
 
-    const [queue, bookings, invoices, payments, visitTypes] = await Promise.all([
+    const [queue, bookings, invoices, allPayments, visitTypes] = await Promise.all([
       fetchAll((a, b) =>
-        supabase
-          .from('clinic_queue')
-          .select('queue_date, status, source, wait_minutes_actual')
-          .eq('doctor_id', doctorId)
-          .gte('queue_date', from)
-          .lte('queue_date', to)
+        onlyAt(
+          supabase
+            .from('clinic_queue')
+            .select('queue_date, status, source, wait_minutes_actual')
+            .eq('doctor_id', doctorId)
+            .gte('queue_date', from)
+            .lte('queue_date', to),
+          at
+        )
           .order('queue_date', { ascending: true })
           .order('id', { ascending: true })
           .range(a, b)
       ),
       fetchAll((a, b) =>
-        supabase
-          .from('bookings')
-          .select('appointment_datetime, status')
-          .eq('doctor_id', doctorId)
-          .gte('appointment_datetime', `${from}T00:00:00.000Z`)
-          .lt('appointment_datetime', `${dayAfter}T00:00:00.000Z`)
+        onlyAt(
+          supabase
+            .from('bookings')
+            .select('appointment_datetime, status')
+            .eq('doctor_id', doctorId)
+            .gte('appointment_datetime', `${from}T00:00:00.000Z`)
+            .lt('appointment_datetime', `${dayAfter}T00:00:00.000Z`),
+          at
+        )
           .order('appointment_datetime', { ascending: true })
           .order('id', { ascending: true })
           .range(a, b)
       ),
       fetchAll((a, b) =>
-        supabase
-          .from('clinic_invoices')
-          .select('id, invoice_date, status, subtotal_egp, discount_egp, insurance_covered, patient_pays_egp, visit_type_id')
-          .eq('doctor_id', doctorId)
-          .neq('status', 'cancelled')
-          .gte('invoice_date', from)
-          .lte('invoice_date', to)
+        onlyAt(
+          supabase
+            .from('clinic_invoices')
+            .select('id, invoice_date, status, subtotal_egp, discount_egp, insurance_covered, patient_pays_egp, visit_type_id')
+            .eq('doctor_id', doctorId)
+            .neq('status', 'cancelled')
+            .gte('invoice_date', from)
+            .lte('invoice_date', to),
+          at
+        )
           .order('invoice_date', { ascending: true })
           .order('id', { ascending: true })
           .range(a, b)
@@ -147,7 +167,7 @@ export async function GET(request: NextRequest) {
       fetchAll((a, b) =>
         supabase
           .from('clinic_invoice_payments')
-          .select('amount_egp, payment_method, payment_date, clinic_invoices!inner(doctor_id, status)')
+          .select('amount_egp, payment_method, payment_date, clinic_invoices!inner(doctor_id, status, location_id)')
           .eq('clinic_invoices.doctor_id', doctorId)
           .neq('clinic_invoices.status', 'cancelled')
           .gte('payment_date', from)
@@ -158,6 +178,11 @@ export async function GET(request: NextRequest) {
       ),
       supabase.from('doctor_visit_types').select('id, name').eq('doctor_id', doctorId),
     ]);
+
+    const payments = allPayments.filter((p) => {
+      const inv = (Array.isArray(p.clinic_invoices) ? p.clinic_invoices[0] : p.clinic_invoices) as Row | null;
+      return isAt((inv?.location_id as string | null) ?? null, at);
+    });
 
     const buckets = new Map<string, DayBucket>();
     const bucket = (date: string): DayBucket => {
@@ -240,7 +265,7 @@ export async function GET(request: NextRequest) {
     // What was spent in the same period (migration 086). Profit is cash in
     // minus cash out: collected, not billed, so unpaid invoices never inflate it.
     let expenses: { total_egp: number; unpaid_egp: number; by_category: { category: string; total_egp: number }[] } | null = null;
-    {
+    if (!at.place) {
       // Recurring expenses that fell due are written first, so the period is complete.
       await generateDueExpenses(supabase, doctorId);
       const { data: spent, error: spentError } = await supabase
@@ -269,7 +294,7 @@ export async function GET(request: NextRequest) {
     // What insurers paid in the period (migration 088). It is cash in, like
     // what patients paid, so it counts toward profit.
     let insurers: { received_egp: number; by_insurer: { name: string; received_egp: number }[] } | null = null;
-    {
+    if (!at.place) {
       const { data: received, error: receivedError } = await supabase
         .from('doctor_insurer_payments')
         .select('amount_egp, doctor_insurers(name)')
@@ -297,6 +322,8 @@ export async function GET(request: NextRequest) {
       from,
       to,
       has_profile: true,
+      places: places.length > 1 ? places.map(({ id, name_ar, name_en }) => ({ id, name_ar, name_en })) : [],
+      location_id: at.place?.id ?? null,
       expenses,
       insurers,
       net_profit_egp: expenses ? round(cashIn - expenses.total_egp) : null,
@@ -313,7 +340,8 @@ export async function GET(request: NextRequest) {
         .map(([method, amount]) => ({ method, collected_egp: round(amount) }))
         .sort((a, b) => b.collected_egp - a.collected_egp),
     });
-  } catch {
+  } catch (err) {
+    console.error('[doctor/reports] failed:', err instanceof Error ? err.message : err);
     return NextResponse.json({ error: T.failed[locale] }, { status: 500 });
   }
 }

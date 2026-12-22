@@ -106,12 +106,56 @@ export async function workDay(
  * Narrow a query on a table with `location_id` to the day's clinic. Rows with
  * no place (their clinic was deleted) count as the main clinic's.
  */
+/** What onlyAt/isAt need: a WorkDay, a clinic link or a report filter. */
+export interface PlaceFilter {
+  several: boolean;
+  place: { id: string; is_main: boolean } | null;
+}
+
+export const EVERY_PLACE: PlaceFilter = { several: false, place: null };
+
+export interface NamedPlace {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+  is_main: boolean;
+}
+
+/** The clinic a signed link is for; null when it was deleted or turned off. */
+export async function linkPlace(supabase: SupabaseClient, doctorId: string, placeId: string): Promise<NamedPlace | null> {
+  const { data, error } = await supabase
+    .from('doctor_locations')
+    .select('id, name_ar, name_en, is_main')
+    .eq('id', placeId)
+    .eq('doctor_id', doctorId)
+    .eq('is_active', true)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data as NamedPlace | null) ?? null;
+}
+
+/** A queue entry's clinic name — only for a doctor with several, else null. */
+export async function placeNameIfSeveral(
+  supabase: SupabaseClient,
+  doctorId: string,
+  placeId: string | null | undefined
+): Promise<{ ar: string | null; en: string | null } | null> {
+  if (!placeId) return null;
+  const { data } = await supabase
+    .from('doctor_locations')
+    .select('id, name_ar, name_en')
+    .eq('doctor_id', doctorId)
+    .eq('is_active', true);
+  const p = (data ?? []).length > 1 ? (data ?? []).find((x) => x.id === placeId) : null;
+  return p ? { ar: p.name_ar as string, en: (p.name_en as string | null) ?? null } : null;
+}
+
 interface Filterable {
   eq(column: string, value: string): unknown;
   or(filter: string): unknown;
 }
 
-export function onlyAt<Q>(query: Q, wd: WorkDay): Q {
+export function onlyAt<Q>(query: Q, wd: PlaceFilter): Q {
   if (!wd.several || !wd.place) return query;
   // Kept loose on purpose: Supabase's builder types are too deep to infer here.
   const q = query as unknown as Filterable;
@@ -119,7 +163,30 @@ export function onlyAt<Q>(query: Q, wd: WorkDay): Q {
 }
 
 /** Does a row's location_id belong to the day's clinic? */
-export function isAt(locationId: string | null | undefined, wd: WorkDay): boolean {
+export function isAt(locationId: string | null | undefined, wd: PlaceFilter): boolean {
   if (!wd.several || !wd.place) return true;
   return locationId ? locationId === wd.place.id : wd.place.is_main;
+}
+
+/**
+ * The clinic picker on the reports: every clinic, turned-off ones included
+ * (their history still counts). No choice = all clinics; a choice that is not
+ * the doctor's gives null, never a silently wider report.
+ */
+export async function reportPlaces(
+  supabase: SupabaseClient,
+  doctorId: string,
+  asked: string | null
+): Promise<{ at: PlaceFilter; places: NamedPlace[] } | null> {
+  const { data, error } = await supabase
+    .from('doctor_locations')
+    .select('id, name_ar, name_en, is_main')
+    .eq('doctor_id', doctorId)
+    .order('is_main', { ascending: false })
+    .order('sort_order', { ascending: true });
+  if (error) throw new Error(error.message);
+  const places = (data ?? []) as NamedPlace[];
+  if (!asked) return { at: EVERY_PLACE, places };
+  const place = places.find((p) => p.id === asked);
+  return place ? { at: { several: true, place }, places } : null;
 }

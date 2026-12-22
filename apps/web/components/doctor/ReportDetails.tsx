@@ -23,6 +23,8 @@ interface VisitRow {
   remaining_egp: number;
   insurance_egp: number;
   insurer: string | null;
+  /** Set only when the doctor has several clinics. */
+  clinic?: string | null;
 }
 
 interface VisitsResponse {
@@ -39,6 +41,7 @@ interface PaymentRow {
   collected_by: string | null;
   patient_name: string | null;
   invoice_number: string | null;
+  clinic?: string | null;
 }
 
 interface CollectionsResponse {
@@ -57,6 +60,7 @@ const T = {
   invoice: { ar: 'الفاتورة', en: 'Invoice' },
   patient: { ar: 'المريض', en: 'Patient' },
   type: { ar: 'النوع', en: 'Type' },
+  clinic: { ar: 'العيادة', en: 'Clinic' },
   status: { ar: 'الحالة', en: 'Status' },
   due: { ar: 'المطلوب', en: 'Due' },
   collected: { ar: 'المُحصّل', en: 'Collected' },
@@ -92,7 +96,7 @@ const METHODS: Record<string, { ar: string; en: string }> = {
   partial_insurance: { ar: 'تأمين جزئي', en: 'Part insurance' },
 };
 
-export default function ReportDetails({ lang, from, to }: { lang: Lang; from: string; to: string }) {
+export default function ReportDetails({ lang, from, to, place = '' }: { lang: Lang; from: string; to: string; place?: string }) {
   const t = (k: keyof typeof T) => T[k][lang];
   const numLocale = lang === 'ar' ? 'ar-EG' : 'en-US';
   const n = (v: number) => v.toLocaleString(numLocale, { maximumFractionDigits: 2 });
@@ -114,6 +118,7 @@ export default function ReportDetails({ lang, from, to }: { lang: Lang; from: st
   const params = useCallback(
     (extra: Record<string, string> = {}) => {
       const sp = new URLSearchParams({ locale: lang, from, to, kind: tab, ...extra });
+      if (place) sp.set('location', place);
       if (tab === 'visits') {
         if (query) sp.set('q', query);
         if (status) sp.set('status', status);
@@ -121,7 +126,7 @@ export default function ReportDetails({ lang, from, to }: { lang: Lang; from: st
       }
       return sp.toString();
     },
-    [lang, from, to, tab, query, status, insurer]
+    [lang, from, to, place, tab, query, status, insurer]
   );
 
   useEffect(() => {
@@ -156,6 +161,10 @@ export default function ReportDetails({ lang, from, to }: { lang: Lang; from: st
       {t(key)}
     </button>
   );
+
+  // One clinic picked (or only one): the column would repeat the same name.
+  const visitClinics = !place && !!visits?.rows.some((r) => r.clinic);
+  const paymentClinics = !place && !!collections?.rows.some((r) => r.clinic);
 
   const th = 'px-3 py-2 text-start font-medium whitespace-nowrap';
   const td = 'px-3 py-2 whitespace-nowrap';
@@ -231,6 +240,7 @@ export default function ReportDetails({ lang, from, to }: { lang: Lang; from: st
                   <th className={th}>{t('invoice')}</th>
                   <th className={th}>{t('patient')}</th>
                   <th className={th}>{t('type')}</th>
+                  {visitClinics && <th className={th}>{t('clinic')}</th>}
                   <th className={th}>{t('status')}</th>
                   <th className={th}>{t('due')}</th>
                   <th className={th}>{t('collected')}</th>
@@ -247,6 +257,7 @@ export default function ReportDetails({ lang, from, to }: { lang: Lang; from: st
                       <td className={`${td} text-gray-500`} dir="ltr">{r.invoice_number}</td>
                       <td className="px-3 py-2 text-gray-900">{r.patient_name || '—'}</td>
                       <td className="px-3 py-2 text-gray-600">{r.visit_type || '—'}</td>
+                      {visitClinics && <td className="px-3 py-2 text-gray-600">{r.clinic || '—'}</td>}
                       <td className={td}>
                         <span className={`rounded-full px-2 py-0.5 text-xs ${s.cls}`}>{s[lang]}</span>
                       </td>
@@ -270,7 +281,7 @@ export default function ReportDetails({ lang, from, to }: { lang: Lang; from: st
               {visits.totals && (
                 <tfoot className="bg-gray-50 font-semibold text-gray-900">
                   <tr>
-                    <td className={td} colSpan={5}>
+                    <td className={td} colSpan={visitClinics ? 6 : 5}>
                       {t('total')} ({n(visits.totals.count)})
                     </td>
                     <td className={td}>{n(visits.totals.due_egp)}</td>
@@ -315,6 +326,7 @@ export default function ReportDetails({ lang, from, to }: { lang: Lang; from: st
                       <th className={th}>{t('amount')}</th>
                       <th className={th}>{t('method')}</th>
                       <th className={th}>{t('takenBy')}</th>
+                      {paymentClinics && <th className={th}>{t('clinic')}</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
@@ -326,6 +338,7 @@ export default function ReportDetails({ lang, from, to }: { lang: Lang; from: st
                         <td className={`${td} font-medium`}>{n(r.amount_egp)}</td>
                         <td className={td}>{METHODS[r.method]?.[lang] ?? r.method}</td>
                         <td className="px-3 py-2 text-gray-600">{r.collected_by ? <bdi>{r.collected_by}</bdi> : t('notRecorded')}</td>
+                        {paymentClinics && <td className="px-3 py-2 text-gray-600">{r.clinic || '—'}</td>}
                       </tr>
                     ))}
                   </tbody>

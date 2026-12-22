@@ -11,6 +11,8 @@ interface DailySummary {
   totalInvoices: number;
   pendingInvoices: number;
   paidInvoices?: number;
+  /** Clinics of doctors who work at several; empty hides the picker. */
+  places?: { id: string; name: string }[];
   byPaymentMethod: { method: string; count: number; total: number }[];
 }
 
@@ -33,6 +35,8 @@ const egp = (n: number | null | undefined) => (Number(n) || 0).toLocaleString('a
 export default function DailySummaryPage() {
   const [selectedDate, setSelectedDate] = useState(clinicToday());
   const [summary, setSummary] = useState<DailySummary | null>(null);
+  const [place, setPlace] = useState('');
+  const [places, setPlaces] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
 
   const fetchSummary = useCallback(async () => {
@@ -44,17 +48,19 @@ export default function DailySummaryPage() {
       } = await supabase.auth.getSession();
       const token = session?.access_token;
 
-      const res = await fetch(`/api/admin/invoices/daily-summary?date=${selectedDate}`, {
+      const res = await fetch(`/api/admin/invoices/daily-summary?date=${selectedDate}${place ? `&location=${encodeURIComponent(place)}` : ''}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
 
-      setSummary(res.ok ? ((await res.json()) as DailySummary) : null);
+      const data = res.ok ? ((await res.json()) as DailySummary) : null;
+      setSummary(data);
+      if (data) setPlaces(data.places ?? []);
     } catch {
       // Silently fail
     } finally {
       setLoading(false);
     }
-  }, [selectedDate]);
+  }, [selectedDate, place]);
 
   useEffect(() => {
     fetchSummary();
@@ -75,6 +81,24 @@ export default function DailySummaryPage() {
         />
         }
       />
+
+      {places.length > 1 && (
+        <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700">
+          📍 العيادة
+          <select
+            value={place}
+            onChange={(e) => setPlace(e.target.value)}
+            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
+          >
+            <option value="">كل العيادات</option>
+            {places.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {loading ? (
         <div className="space-y-4">

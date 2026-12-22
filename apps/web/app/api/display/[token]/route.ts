@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { verifyDisplayToken } from '@/lib/display-token';
+import { EVERY_PLACE, linkPlace, onlyAt, type NamedPlace } from '@/lib/doctor/work-place';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/display/[token] — what a waiting-room TV shows for one doctor:
  * the number being served, the next few in line and how many are waiting.
+ * A link made for one of the doctor's clinics shows that clinic only.
  *
  * Public (the token is the credential), so it returns only queue numbers and a
  * shortened first name — never phones, complaints or full names.
@@ -33,23 +35,36 @@ function shortName(full: string | null): string {
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const doctorId = verifyDisplayToken(token);
-  if (!doctorId) {
+  const link = verifyDisplayToken(token);
+  if (!link) {
     return NextResponse.json({ error: 'invalid_link' }, { status: 404 });
   }
+  const { doctorId } = link;
 
   const supabase = createServerClient();
+  let place: NamedPlace | null = null;
+  if (link.placeId) {
+    try {
+      place = await linkPlace(supabase, doctorId, link.placeId);
+    } catch (err) {
+      console.error('[display] clinic load failed:', err instanceof Error ? err.message : err);
+      return NextResponse.json({ error: 'unavailable' }, { status: 500 });
+    }
+    if (!place) return NextResponse.json({ error: 'invalid_link' }, { status: 404 });
+  }
   const day = cairoToday();
 
   const [doctorRes, queueRes] = await Promise.all([
     supabase.from('doctors').select('name_ar, name_en, title_ar, tenant_id').eq('id', doctorId).maybeSingle(),
-    supabase
-      .from('clinic_queue')
-      .select('queue_number, status, patient_name_ar, called_at')
-      .eq('doctor_id', doctorId)
-      .eq('queue_date', day)
-      .in('status', ['waiting', 'called'])
-      .order('queue_number', { ascending: true }),
+    onlyAt(
+      supabase
+        .from('clinic_queue')
+        .select('queue_number, status, patient_name_ar, called_at')
+        .eq('doctor_id', doctorId)
+        .eq('queue_date', day)
+        .in('status', ['waiting', 'called']),
+      place ? { several: true, place } : EVERY_PLACE
+    ).order('queue_number', { ascending: true }),
   ]);
 
   if (!doctorRes.data) {
@@ -62,7 +77,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 
   const doctor = doctorRes.data;
   let clinicName: { ar: string | null; en: string | null } = { ar: null, en: null };
-  if (doctor.tenant_id) {
+  if (place) {
+    clinicName = { ar: place.name_ar, en: place.name_en };
+  } else if (doctor.tenant_id) {
     const { data: tenant } = await supabase
       .from('tenants')
       .select('name_ar, name_en')

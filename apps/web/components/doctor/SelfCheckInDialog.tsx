@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import type { Lang } from '@triaji/shared/i18n';
+import { placeQuery, useWorkPlace } from '@/lib/doctor/work-place-client';
 
 /**
  * Self check-in setup, opened from the Today screen: the doctor's signed
@@ -45,6 +46,9 @@ export default function SelfCheckInDialog({
   onClose: () => void;
 }) {
   const t = (k: keyof typeof T) => T[k][lang];
+  // With several clinics the link and poster are for the one the desk is at.
+  const workPlace = useWorkPlace();
+  const [place, setPlace] = useState<{ name_ar: string; name_en: string | null } | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
   const [error, setError] = useState(false);
@@ -54,14 +58,15 @@ export default function SelfCheckInDialog({
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`/api/doctor/checkin-link?locale=${lang}`);
-        const data = (await res.json()) as { path?: string };
+        const res = await fetch(`/api/doctor/checkin-link?locale=${lang}${placeQuery(workPlace)}`);
+        const data = (await res.json()) as { path?: string; place?: { name_ar: string; name_en: string | null } | null };
         if (!res.ok || !data.path) throw new Error();
         const full = `${window.location.origin}${data.path}`;
         const image = await QRCode.toDataURL(full, { width: 480, margin: 1, color: { dark: '#0f3d3a', light: '#ffffff' } });
         if (!cancelled) {
           setUrl(full);
           setQr(image);
+          setPlace(data.place ?? null);
         }
       } catch {
         if (!cancelled) setError(true);
@@ -70,7 +75,9 @@ export default function SelfCheckInDialog({
     return () => {
       cancelled = true;
     };
-  }, [lang]);
+  }, [lang, workPlace]);
+
+  const placeName = place ? (lang === 'en' ? place.name_en || place.name_ar : place.name_ar) : null;
 
   async function copy() {
     if (!url) return;
@@ -98,6 +105,9 @@ export default function SelfCheckInDialog({
         <div className="bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-500 px-6 py-5 text-white">
           <h2 className="text-xl font-bold">🎫 {t('title')}</h2>
           <p className="mt-1 text-sm text-teal-50">{t('intro')}</p>
+          {placeName && (
+            <p className="mt-2 inline-block rounded-full bg-white/20 px-3 py-0.5 text-sm font-semibold">📍 {placeName}</p>
+          )}
         </div>
 
         <div className="p-6">
@@ -176,6 +186,7 @@ export default function SelfCheckInDialog({
               {t('doctor')} {doctorName}
             </p>
           )}
+          {placeName && <p className="mt-1 text-[16pt] text-slate-700">{placeName}</p>}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={qr} alt="" className="my-8 w-[110mm]" />
           <p className="max-w-[150mm] text-[18pt] text-slate-700">{t('posterSub')}</p>

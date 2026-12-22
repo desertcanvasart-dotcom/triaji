@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { verifyCheckinToken } from '@/lib/display-token';
+import { EVERY_PLACE, isAt, linkPlace, onlyAt, type NamedPlace } from '@/lib/doctor/work-place';
 import { allowBookingAttempt } from '@/lib/booking/throttle';
 import { announceRegistered, cairoNowMinutes, cairoToday, enqueue, primaryTenant, shortName } from '@/lib/doctor/queue';
 import {
@@ -24,6 +25,9 @@ export const dynamic = 'force-dynamic';
  * POST — { phone, booking_id?, locale }: finds the caller's booking with this
  *        doctor today and puts them in the queue, returning their ticket.
  *        Already in the queue → the same ticket again (never a second number).
+ *
+ * A link made for one of the doctor's clinics checks in that clinic's bookings
+ * only; a patient booked at another clinic today is told which one.
  *
  * Public (the token is the credential) and throttled per IP and per phone.
  */
@@ -48,6 +52,7 @@ interface MatchRow {
   patient_id: string;
   status: 'pending' | 'confirmed';
   appointment_datetime: string;
+  location_id: string | null;
   patients: { name_ar: string | null } | { name_ar: string | null }[] | null;
 }
 
@@ -63,17 +68,28 @@ function nextDay(date: string): string {
 const hhmm = (iso: string) => /T(\d{2}:\d{2})/.exec(iso)?.[1] ?? '';
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
-  const doctorId = verifyCheckinToken((await params).token);
-  if (!doctorId) return NextResponse.json({ error: 'invalid_link' }, { status: 404 });
+  const link = verifyCheckinToken((await params).token);
+  if (!link) return NextResponse.json({ error: 'invalid_link' }, { status: 404 });
+  const { doctorId } = link;
 
-  const supabase = createServerClient();
-  const header = await loadDoctorHeader(supabase, doctorId);
-  if (!header) return NextResponse.json({ error: 'invalid_link' }, { status: 404 });
+  try {
+    const supabase = createServerClient();
+    const place = link.placeId ? await linkPlace(supabase, doctorId, link.placeId) : null;
+    const header = await loadDoctorHeader(supabase, doctorId);
+    if (!header || (link.placeId && !place)) return NextResponse.json({ error: 'invalid_link' }, { status: 404 });
 
-  return NextResponse.json(
-    { ...header, now_serving: await nowServing(supabase, doctorId, cairoToday()) },
-    { headers: { 'Cache-Control': 'no-store' } }
-  );
+    return NextResponse.json(
+      {
+        ...header,
+        clinic: place ? { ar: place.name_ar, en: place.name_en } : header.clinic,
+        now_serving: await nowServing(supabase, doctorId, cairoToday(), place ? { several: true, place } : EVERY_PLACE),
+      },
+      { headers: { 'Cache-Control': 'no-store' } }
+    );
+  } catch (err) {
+    console.error('[checkin] header failed:', err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: 'unavailable' }, { status: 500 });
+  }
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
@@ -82,8 +98,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const body = (await request.json().catch(() => ({}))) as { phone?: unknown; booking_id?: unknown; locale?: unknown };
     locale = body.locale === 'en' ? 'en' : 'ar';
 
-    const doctorId = verifyCheckinToken((await params).token);
-    if (!doctorId) return NextResponse.json({ error: T.invalidLink[locale] }, { status: 404 });
+    const link = verifyCheckinToken((await params).token);
+    if (!link) return NextResponse.json({ error: T.invalidLink[locale] }, { status: 404 });
+    const { doctorId } = link;
 
     const phone = normalizePatientPhone(body.phone);
     if (!phone) return NextResponse.json({ error: T.phone[locale] }, { status: 400 });
@@ -94,7 +111,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     const supabase = createServerClient();
     const header = await loadDoctorHeader(supabase, doctorId);
-    if (!header) return NextResponse.json({ error: T.invalidLink[locale] }, { status: 404 });
+    const place: NamedPlace | null = link.placeId ? await linkPlace(supabase, doctorId, link.placeId) : null;
+    if (!header || (link.placeId && !place)) return NextResponse.json({ error: T.invalidLink[locale] }, { status: 404 });
+    const at = place ? { several: true, place } : EVERY_PLACE;
 
     const day = cairoToday();
     const respond = async (entry: TicketEntry, extra: Record<string, unknown>) =>
@@ -105,20 +124,22 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const patientIds = (people ?? []).map((p) => p.id as string);
 
     // Already in the queue today (checked in at the desk, or a walk-in)?
-    const { data: queued } = await supabase
-      .from('clinic_queue')
-      .select(`${TICKET_COLUMNS}, booking_id`)
-      .eq('doctor_id', doctorId)
-      .eq('queue_date', day)
-      .eq('patient_phone', phone)
-      .in('status', ['waiting', 'called', 'skipped'])
-      .order('queue_number', { ascending: true });
+    const { data: queued } = await onlyAt(
+      supabase
+        .from('clinic_queue')
+        .select(`${TICKET_COLUMNS}, booking_id`)
+        .eq('doctor_id', doctorId)
+        .eq('queue_date', day)
+        .eq('patient_phone', phone)
+        .in('status', ['waiting', 'called', 'skipped']),
+      at
+    ).order('queue_number', { ascending: true });
 
     // Today's in-person bookings for those people with this doctor, not yet seen.
-    const { data: bookingRows, error: bookingError } = patientIds.length
+    const { data: allBookings, error: bookingError } = patientIds.length
       ? await supabase
           .from('bookings')
-          .select('id, tenant_id, patient_id, status, appointment_datetime, appointment_type, patients(name_ar)')
+          .select('id, tenant_id, patient_id, status, appointment_datetime, appointment_type, location_id, patients(name_ar)')
           .eq('doctor_id', doctorId)
           .in('patient_id', patientIds)
           .in('status', ['pending', 'confirmed'])
@@ -127,6 +148,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
           .order('appointment_datetime', { ascending: true })
       : { data: [], error: null };
     if (bookingError) throw new Error(bookingError.message);
+    const bookingRows = (allBookings ?? []).filter((b) => isAt(b.location_id as string | null, at));
 
     const bookingIds = (bookingRows ?? []).map((b) => b.id as string);
     const { data: queuedForBookings } = bookingIds.length
@@ -158,6 +180,23 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         });
       }
       if (candidates[0]) return respond(candidates[0], { already: true });
+      // Booked today, but at another of the doctor's clinics: say which one.
+      const elsewhere = (allBookings ?? []).find(
+        (b) => b.appointment_type !== 'telehealth' && b.location_id && !isAt(b.location_id as string, at)
+      );
+      const other = elsewhere ? await linkPlace(supabase, doctorId, elsewhere.location_id as string) : null;
+      if (other) {
+        const name = locale === 'en' ? other.name_en || other.name_ar : other.name_ar;
+        return NextResponse.json(
+          {
+            error:
+              locale === 'en'
+                ? `Your booking today is at another clinic: ${name}. Please speak to reception.`
+                : `حجزك النهارده في عيادة تانية: ${name}. اتفضل كلّم الاستقبال.`,
+          },
+          { status: 404 }
+        );
+      }
       return NextResponse.json({ error: T.notFound[locale] }, { status: 404 });
     }
 
@@ -209,6 +248,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         patient_phone: phone,
         source: 'self_check_in',
         booking_id: booking.id,
+        ...(booking.location_id ? { location_id: booking.location_id } : {}),
       });
     } catch (err) {
       // Two taps at once: the other request already queued this booking.

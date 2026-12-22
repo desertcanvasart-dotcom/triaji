@@ -39,22 +39,51 @@ function verify(purpose: Purpose, token: string): string | null {
   return id;
 }
 
-export function createDisplayToken(doctorId: string): string {
-  return create('display', doctorId);
+/**
+ * A doctor link, optionally for one of their clinics: `<doctor>.<hmac>` or
+ * `<doctor>.<hmac>.<clinic>`, where the signature covers both ids. Links made
+ * before clinics existed keep working and mean every clinic.
+ */
+export interface DoctorLink {
+  doctorId: string;
+  placeId: string | null;
 }
 
-/** The doctor id a token was issued for, or null when it doesn't verify. */
-export function verifyDisplayToken(token: string): string | null {
-  return verify('display', token);
+function createDoctorLink(purpose: 'display' | 'checkin', doctorId: string, placeId?: string | null): string {
+  if (!placeId) return create(purpose, doctorId);
+  return `${doctorId}.${signature(purpose, `${doctorId}:${placeId}`)}.${placeId}`;
 }
 
-/** The self check-in kiosk link for one doctor. */
-export function createCheckinToken(doctorId: string): string {
-  return create('checkin', doctorId);
+function verifyDoctorLink(purpose: 'display' | 'checkin', token: string): DoctorLink | null {
+  const parts = token.split('.');
+  if (parts.length === 2) {
+    const doctorId = verify(purpose, token);
+    return doctorId ? { doctorId, placeId: null } : null;
+  }
+  const [doctorId, sig, placeId] = parts;
+  if (parts.length !== 3 || !doctorId || !sig || !placeId || !UUID_RE.test(doctorId) || !UUID_RE.test(placeId)) return null;
+  const expected = Buffer.from(signature(purpose, `${doctorId}:${placeId}`));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  return { doctorId, placeId };
 }
 
-export function verifyCheckinToken(token: string): string | null {
-  return verify('checkin', token);
+export function createDisplayToken(doctorId: string, placeId?: string | null): string {
+  return createDoctorLink('display', doctorId, placeId);
+}
+
+/** The doctor (and clinic) a token was issued for, or null when it doesn't verify. */
+export function verifyDisplayToken(token: string): DoctorLink | null {
+  return verifyDoctorLink('display', token);
+}
+
+/** The self check-in kiosk link for one doctor (at one clinic, when given). */
+export function createCheckinToken(doctorId: string, placeId?: string | null): string {
+  return createDoctorLink('checkin', doctorId, placeId);
+}
+
+export function verifyCheckinToken(token: string): DoctorLink | null {
+  return verifyDoctorLink('checkin', token);
 }
 
 /** A patient's queue ticket (one queue entry). */
