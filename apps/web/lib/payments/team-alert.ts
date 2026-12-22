@@ -9,7 +9,7 @@
 import { sendEmail } from '@triaji/shared/lib/email/client';
 import { CONTACT_EMAIL } from '@/lib/contact/message';
 
-/** What migration 104 answers, in words. Anything else is a technical error. */
+/** What migration 108 answers, in words. Anything else is a technical error. */
 const WHY: Record<string, string> = {
   SLOT_TAKEN: 'another patient has the slot now',
   SLOT_PAST: 'the appointment time has passed',

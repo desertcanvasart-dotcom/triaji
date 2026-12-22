@@ -57,7 +57,7 @@ async function settleBooking(
   if (confirmed && confirmed.length > 0) return { result: 'confirmed' };
 
   // Cancelled, or the visit is already over. Only the database can take the slot back
-  // without another patient getting it at the same moment (migration 104).
+  // without another patient getting it at the same moment (migration 108).
   const { data: outcome, error: retakeError } = await supabase.rpc('retake_expired_booking', {
     p_booking_id: bookingId,
   });
