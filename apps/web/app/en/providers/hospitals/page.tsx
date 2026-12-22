@@ -24,7 +24,7 @@ const CONTENT: ProviderContent = {
     { icon: '🔗', title: 'Linking Your Hospital System (HIS)', description: 'No ready-made link yet. If your system has an API, talk to us about linking doctors and appointments' },
     { icon: '🛡️', title: 'Insurance Records', description: 'Your doctors record claims and what each insurer paid in their own accounts. Sending to insurers from DoctorTrio is not available yet' },
     { icon: '\uD83D\uDEA8', title: 'ICU Management', description: 'Real-time ICU bed availability for registered hospitals' },
-    { icon: '\uD83D\uDCCA', title: 'Reports & Analytics', description: 'Doctor performance, revenue, and patient satisfaction \u2014 all in one report' },
+    { icon: '📊', title: 'Your Numbers at a Glance', description: 'Today’s bookings, bookings waiting for confirmation, and how visitors use DoctorTrio on your website' },
   ],
   steps: [
     { number: '1', title: 'Register Your Hospital', description: 'Enter your hospital details and doctors in 10 minutes' },

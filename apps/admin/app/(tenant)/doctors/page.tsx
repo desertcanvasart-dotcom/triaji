@@ -9,6 +9,7 @@ import { showToast } from '@/components/ui/Toast';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import BulkUploadModal from '@/components/doctors/BulkUploadModal';
 import PageHeader from '@/components/ui/PageHeader';
+import { DOCTOR_STATUS_LABEL, doctorStatus } from '@/lib/doctor-status';
 
 interface Doctor {
   id: string;
@@ -17,6 +18,7 @@ interface Doctor {
   photo_url: string | null;
   consultation_fee_egp: number | null;
   is_active: boolean;
+  available_for_booking: boolean;
   average_rating: number | null;
   languages: string[];
   specialties: { name_ar: string; name_en: string };
@@ -266,7 +268,7 @@ export default function DoctorsPage() {
         escapeCsvField(doc.governorates?.name_en ?? ''),
         doc.consultation_fee_egp ?? '',
         (doc.languages ?? ['ar']).join(';'),
-        doc.is_active ? 'Active' : 'Inactive',
+        DOCTOR_STATUS_LABEL[doctorStatus(doc)],
         doc.average_rating ?? '',
       ]);
 
@@ -398,6 +400,7 @@ export default function DoctorsPage() {
             >
               <option value="">All</option>
               <option value="active">Active</option>
+              <option value="hidden">Hidden from patients</option>
               <option value="inactive">Inactive</option>
             </select>
           </div>
@@ -571,14 +574,24 @@ export default function DoctorsPage() {
                           : '—'}
                       </td>
                       <td className="table-cell">
-                        <button
-                          onClick={() => toggleActive(doc)}
-                          className={`badge cursor-pointer ${
-                            doc.is_active ? 'badge-green' : 'badge-gray'
-                          }`}
-                        >
-                          {doc.is_active ? 'Active' : 'Inactive'}
-                        </button>
+                        {doctorStatus(doc) === 'hidden' ? (
+                          <Link
+                            href={`/doctors/${doc.id}/edit`}
+                            className="badge badge-amber whitespace-nowrap"
+                            title="Turn on Available for booking to show this doctor to patients"
+                          >
+                            {DOCTOR_STATUS_LABEL.hidden}
+                          </Link>
+                        ) : (
+                          <button
+                            onClick={() => toggleActive(doc)}
+                            className={`badge cursor-pointer ${
+                              doc.is_active ? 'badge-green' : 'badge-gray'
+                            }`}
+                          >
+                            {DOCTOR_STATUS_LABEL[doctorStatus(doc)]}
+                          </button>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex gap-2">

@@ -1,4 +1,4 @@
-# Triaji (ترياچي)
+# DoctorTrio (دكتور تريو)
 
 An Arabic-first, bilingual AI **medical triage & booking** SaaS for the Egyptian healthcare market —
 connecting patients, doctors, clinics, labs, pharmacies, insurers, and ICU registries. AI triage

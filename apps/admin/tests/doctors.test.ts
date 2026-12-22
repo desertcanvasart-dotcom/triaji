@@ -4,6 +4,7 @@ import * as doctors from '@/app/api/admin/doctors/route';
 import * as doctor from '@/app/api/admin/doctors/[id]/route';
 import * as bulk from '@/app/api/admin/doctors/bulk-upload/route';
 import * as template from '@/app/api/admin/doctors/csv-template/route';
+import { doctorStatus } from '@/lib/doctor-status';
 import { BROWSER_KEY, SERVICE_KEY, sampleData, startStandInDb, type StandInDb } from './stand-in-db';
 
 let db: StandInDb;
@@ -111,5 +112,26 @@ describe('one hospital and another hospital’s doctor', () => {
     expect((await doctor.DELETE(as('hospital-admin', 'DELETE'), params('doctor-a'))).status).toBe(200);
     expect(row('doctor-a')['is_active']).toBe(false);
     expect((await doctor.GET(as('platform', 'GET'), params('doctor-b'))).status).toBe(200);
+  });
+});
+
+describe('the doctor list status', () => {
+  it.each([
+    ['active', 'shown'],
+    ['hidden', 'not-bookable'],
+    ['inactive', 'switched-off'],
+  ])('filters by %s, and the label agrees', async (status, id) => {
+    const base = { tenant_id: 'hospital-a', name_ar: 'د', specialty_id: 'cardiology', governorate_id: 'cairo' };
+    db.tables['doctors']!.push(
+      { ...base, id: 'shown', is_active: true, available_for_booking: true },
+      { ...base, id: 'not-bookable', is_active: true, available_for_booking: false },
+      { ...base, id: 'switched-off', is_active: false, available_for_booking: true },
+    );
+    const request = new NextRequest(`http://localhost:3001/api?status=${status}`, {
+      headers: { cookie: 'sb-access-token=hospital-admin' },
+    });
+    const { doctors: found } = await (await doctors.GET(request)).json();
+    expect(found.map((d: { id: string }) => d.id)).toEqual([id]);
+    expect(doctorStatus(found[0])).toBe(status);
   });
 });
