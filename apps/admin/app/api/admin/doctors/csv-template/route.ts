@@ -23,7 +23,7 @@ export function GET() {
     'Cardiology',
     'Cairo',
     '400',
-    'ar,en',
+    'ar|en',
     'استشاري أمراض القلب والأوعية الدموية',
     'د.',
     '30.0444',

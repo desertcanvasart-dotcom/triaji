@@ -138,6 +138,24 @@ export async function placesAtFacility(
   return new Set(here.filter((p) => p.is_active).map((p) => p.id));
 }
 
+/**
+ * The clinic (facility) a booking of this slot belongs to: the one that published
+ * the slot, else the one the slot's place is linked to, else the doctor's own.
+ * null = an independent doctor. Throws when it cannot be read, so that nothing is
+ * booked that no clinic would see.
+ */
+export async function clinicOfSlot(supabase: SupabaseClient, slotId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('doctor_availability')
+    .select('tenant_id, doctor_locations:location_id ( tenant_id ), doctors:doctor_id ( tenant_id )')
+    .eq('id', slotId)
+    .maybeSingle();
+  if (error) throw new Error(`clinic of slot: ${error.message}`);
+  type Linked = { tenant_id: string | null } | null;
+  const slot = data as unknown as { tenant_id: string | null; doctor_locations: Linked; doctors: Linked } | null;
+  return slot?.tenant_id ?? slot?.doctor_locations?.tenant_id ?? slot?.doctors?.tenant_id ?? null;
+}
+
 /** Straight-line distance in km (haversine), to one decimal. */
 export function kmBetween(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const rad = (d: number) => (d * Math.PI) / 180;

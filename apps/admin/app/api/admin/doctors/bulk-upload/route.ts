@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
+import { readableDbError } from '@/lib/db-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -145,6 +146,7 @@ export async function POST(request: NextRequest) {
   // Validate and transform rows
   const errors: RowError[] = [];
   const validDoctors: Record<string, unknown>[] = [];
+  const validRows: number[] = [];
 
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i]!;
@@ -233,6 +235,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    validRows.push(rowNum);
     validDoctors.push({
       name_ar: row.name_ar.trim(),
       name_en: row.name_en?.trim() || null,
@@ -245,7 +248,7 @@ export async function POST(request: NextRequest) {
       ...locationData,
       tenant_id: tenantId,
       is_active: true,
-      accepts_new_patients: true,
+      accepting_new_patients: true,
       available_for_booking: true,
     });
   }
@@ -262,7 +265,10 @@ export async function POST(request: NextRequest) {
       .select('id');
 
     if (error) {
-      insertErrors.push(`Batch ${Math.floor(i / 50) + 1}: ${error.message}`);
+      const rowsInBatch = validRows.slice(i, i + 50);
+      insertErrors.push(
+        `Not saved, row(s) ${rowsInBatch.join(', ')}: ${readableDbError(error, 'save these doctors')}`
+      );
     } else {
       inserted += data?.length ?? 0;
     }

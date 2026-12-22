@@ -25,7 +25,7 @@ import { initiatePayment } from '@/lib/payments/initiate';
 import type { HisAdapterConfig } from '@triaji/his-adapters';
 import { decryptCredentials } from '@/lib/his/crypto';
 import { getChainForTenant, upsertChainPatient } from '@/lib/chain/patient-recognition';
-import { PLACE_EMBED, mapUrl, onePlace, placeAddressAr, placeFee } from '@/lib/booking/place';
+import { PLACE_EMBED, clinicOfSlot, mapUrl, onePlace, placeAddressAr, placeFee } from '@/lib/booking/place';
 
 type BookingMode = 'native' | 'his_integration' | 'hybrid';
 
@@ -154,6 +154,22 @@ async function getAdapterForTenant(tenantId: string) {
 }
 
 /**
+ * reserve_slot does not know the clinic. Without it the booking and its payment
+ * are on no clinic screen. Kept apart from status changes, so that a refused
+ * status cannot lose the clinic too.
+ */
+async function attachClinic(
+  supabase: ReturnType<typeof createServerClient>,
+  bookingId: string,
+  tenantId: string | null
+): Promise<void> {
+  if (!tenantId) return;
+  const { error } = await supabase.from('bookings').update({ tenant_id: tenantId }).eq('id', bookingId);
+  // The patient has the slot by now, so the booking stands.
+  if (error) console.error(`[Booking] clinic not saved on ${bookingId}:`, error.message);
+}
+
+/**
  * Execute the full booking flow.
  * Determines booking mode and routes accordingly.
  */
@@ -210,6 +226,8 @@ async function nativeBooking(
 ): Promise<BookingResult> {
   const supabase = createServerClient();
 
+  const clinicId = await clinicOfSlot(supabase, input.slotId);
+
   // Atomic slot reservation via RPC
   const { data: rpcResult, error: rpcError } = await supabase.rpc('reserve_slot', {
     p_slot_id: input.slotId,
@@ -234,6 +252,7 @@ async function nativeBooking(
   }
 
   const bookingId = reservation.booking_id as string;
+  await attachClinic(supabase, bookingId, clinicId);
   return finalizeBooking(input, bookingId, 'native');
 }
 
@@ -244,8 +263,8 @@ async function nativeBooking(
  * created) by phone within the clinic, as the admin booking flow does.
  */
 export async function createDirectBooking(input: {
-  /** null for an independent doctor with no clinic attached. */
-  tenantId: string | null;
+  /** The clinic whose own page or link this is; left out, it is the slot's clinic. */
+  tenantId?: string;
   doctorId: string;
   slotId: string;
   patientName: string;
@@ -261,9 +280,11 @@ export async function createDirectBooking(input: {
     throw new Error('الموعد ده مبقاش متاح، اختار موعد تاني.');
   }
 
+  const tenantId = input.tenantId ?? (await clinicOfSlot(supabase, input.slotId));
+
   const patientLookup = supabase.from('patients').select('id').eq('phone_number', input.phoneNumber);
-  const { data: existing } = await (input.tenantId
-    ? patientLookup.eq('tenant_id', input.tenantId)
+  const { data: existing } = await (tenantId
+    ? patientLookup.eq('tenant_id', tenantId)
     : patientLookup.is('tenant_id', null)
   ).maybeSingle();
 
@@ -271,7 +292,7 @@ export async function createDirectBooking(input: {
   if (!patientId) {
     const { data: created, error } = await supabase
       .from('patients')
-      .insert({ phone_number: input.phoneNumber, name_ar: input.patientName, tenant_id: input.tenantId })
+      .insert({ phone_number: input.phoneNumber, name_ar: input.patientName, tenant_id: tenantId })
       .select('id')
       .single();
     if (error || !created) throw new Error('خطأ في تسجيل بيانات المريض.');
@@ -301,21 +322,17 @@ export async function createDirectBooking(input: {
   }
 
   const bookingId = reservation.booking_id as string;
-  // reserve_slot doesn't know the clinic — attach it so the booking shows up
-  // in the clinic's reception views.
-  await supabase
-    .from('bookings')
-    .update({
-      tenant_id: input.tenantId,
-      ...(input.bookedBy
-        ? {
-            booked_by_role: input.bookedBy.role,
-            booked_by_user_id: input.bookedBy.userId,
-            booked_by_name: input.bookedBy.name,
-          }
-        : {}),
-    })
-    .eq('id', bookingId);
+  await attachClinic(supabase, bookingId, tenantId);
+  if (input.bookedBy) {
+    await supabase
+      .from('bookings')
+      .update({
+        booked_by_role: input.bookedBy.role,
+        booked_by_user_id: input.bookedBy.userId,
+        booked_by_name: input.bookedBy.name,
+      })
+      .eq('id', bookingId);
+  }
 
   return finalizeBooking(input, bookingId, 'native');
 }
@@ -330,6 +347,9 @@ async function hisBooking(
   tenantId: string
 ): Promise<BookingResult> {
   const supabase = createServerClient();
+
+  // Read before the hospital is asked, so a failure here books nothing there.
+  const clinicId = await clinicOfSlot(supabase, input.slotId);
 
   // Get HIS adapter
   const adapter = await getAdapterForTenant(tenantId);
@@ -396,6 +416,8 @@ async function hisBooking(
   }
 
   const bookingId = reservation.booking_id as string;
+
+  await attachClinic(supabase, bookingId, clinicId);
 
   // Store HIS booking ref on the booking record
   await supabase
@@ -562,6 +584,7 @@ export async function createBookingPaymentPending(
   }
 
   const patientId = session.patient_id as string;
+  const clinicId = await clinicOfSlot(supabase, input.slotId);
 
   // 2. Reserve the slot atomically
   const { data: rpcResult, error: rpcError } = await supabase.rpc('reserve_slot', {
@@ -588,6 +611,8 @@ export async function createBookingPaymentPending(
 
   const bookingId = reservation.booking_id as string;
 
+  await attachClinic(supabase, bookingId, clinicId);
+
   // 3. Set booking status to payment_pending (not confirmed yet)
   await supabase
     .from('bookings')
@@ -596,7 +621,7 @@ export async function createBookingPaymentPending(
 
   // 4. Fee: the booked clinic's visit price, else the doctor's
   const [{ data: doctor }, { data: bookedRow }] = await Promise.all([
-    supabase.from('doctors').select('consultation_fee_egp, tenant_id').eq('id', input.doctorId).single(),
+    supabase.from('doctors').select('consultation_fee_egp').eq('id', input.doctorId).single(),
     supabase.from('bookings').select(PLACE_EMBED).eq('id', bookingId).maybeSingle(),
   ]);
 
@@ -605,7 +630,7 @@ export async function createBookingPaymentPending(
       onePlace((bookedRow as Record<string, unknown> | null)?.['doctor_locations']),
       doctor?.consultation_fee_egp as number | null
     ) ?? 0;
-  const tenantId = (doctor?.tenant_id as string) ?? (session.tenant_id as string);
+  const tenantId = clinicId ?? (session.tenant_id as string);
 
   // 5. Determine preferred payment provider from tenant config
   const { data: tenantConfig } = await supabase
