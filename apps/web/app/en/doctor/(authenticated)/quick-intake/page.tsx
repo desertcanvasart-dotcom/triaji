@@ -120,6 +120,7 @@ export default function QuickIntakePage() {
           .filter((c) => c.checked)
           .map((c) => c.key),
         symptoms_text: form.symptoms.trim(),
+        locale: 'en',
       };
 
       const res = await fetch('/api/doctor/quick-intake', {
@@ -129,7 +130,8 @@ export default function QuickIntakePage() {
       });
 
       if (!res.ok) {
-        setError('Unable to complete assessment. Please try again.');
+        const failed = (await res.json().catch(() => null)) as { error?: string } | null;
+        setError(failed?.error || 'Unable to complete assessment. Please try again.');
         return;
       }
 

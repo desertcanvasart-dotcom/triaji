@@ -13,13 +13,74 @@ interface QuickIntakeBody {
   symptoms_text: string;
 }
 
-interface TriageResult {
-  urgency: 'emergency' | 'urgent' | 'routine';
-  specialty_ar: string;
+type Locale = 'ar' | 'en';
+
+const URGENCY = {
+  emergency: { ar: 'طوارئ', en: 'Emergency' },
+  urgent: { ar: 'عاجل', en: 'Urgent' },
+  routine: { ar: 'عادي', en: 'Routine' },
+} as const;
+
+/** What the intake page shows. */
+interface IntakeResult {
+  urgency_level: keyof typeof URGENCY;
+  urgency_label_ar: string;
+  specialty_name_ar: string;
   risk_factors: string[];
   summary_ar: string;
-  suggested_next_steps: string[];
-  red_flags: string[];
+  next_steps: string[];
+  red_flags: { flag: string; explanation: string }[];
+}
+
+const T = {
+  unauthorized: { ar: 'غير مصرح', en: 'Not signed in' },
+  sex: { ar: 'اختار نوع المريض', en: "Choose the patient's sex" },
+  symptoms: { ar: 'يرجى كتابة وصف الأعراض (5 حروف على الأقل)', en: 'Describe the symptoms (at least 5 characters)' },
+  age: { ar: 'يرجى إدخال عمر صحيح', en: 'Enter a valid age' },
+  config: { ar: 'خطأ في إعدادات الخادم', en: 'The assessment is not set up on the server' },
+  failed: { ar: 'حدث خطأ أثناء التحليل. يرجى المحاولة مرة أخرى.', en: 'The assessment failed. Please try again.' },
+} as const;
+
+const ENGLISH_OUTPUT = '\n\nاكتب كل القيم النصية داخل JSON باللغة الإنجليزية (بما فيها اسم التخصص في specialty_ar)، مع الإبقاء على أسماء الحقول وقيم urgency كما هي.';
+
+/** The page's field names; `sex` and `conditions` are the older ones. */
+function readBody(raw: Record<string, unknown>): QuickIntakeBody {
+  const conditions = raw.chronic_conditions ?? raw.conditions;
+  return {
+    sex: (raw.biological_sex ?? raw.sex) as QuickIntakeBody['sex'],
+    age: typeof raw.age === 'number' ? raw.age : NaN,
+    is_smoker: raw.is_smoker === true,
+    conditions: Array.isArray(conditions) ? conditions.filter((c): c is string => typeof c === 'string') : [],
+    symptoms_text: typeof raw.symptoms_text === 'string' ? raw.symptoms_text.trim() : '',
+  };
+}
+
+/** The model's JSON in the page's shape, or null when it is not a usable assessment. */
+function toResult(text: string, locale: Locale): IntakeResult | null {
+  const json = text.match(/\{[\s\S]*\}/);
+  if (!json) return null;
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(json[0]) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const list = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
+  const urgency = str(raw.urgency);
+  const summary = str(raw.summary_ar);
+  // Never guess an urgency: no level or no summary means no result.
+  if (!Object.hasOwn(URGENCY, urgency) || !summary) return null;
+  const level = urgency as keyof typeof URGENCY;
+  return {
+    urgency_level: level,
+    urgency_label_ar: URGENCY[level][locale],
+    specialty_name_ar: str(raw.specialty_ar) || '—',
+    risk_factors: list(raw.risk_factors),
+    summary_ar: summary,
+    next_steps: list(raw.suggested_next_steps),
+    red_flags: list(raw.red_flags).map((flag) => ({ flag, explanation: '' })),
+  };
 }
 
 const QUICK_INTAKE_SYSTEM_PROMPT = `أنت نظام فرز طبي متخصص. سيعطيك الطبيب معلومات مريضه مباشرة.
@@ -42,8 +103,10 @@ function buildPatientDescription(body: QuickIntakeBody): string {
   const smokerAr = body.is_smoker ? 'مدخن' : 'غير مدخن';
 
   const conditionsMap: Record<string, string> = {
+    hypertension: 'ضغط دم',
     blood_pressure: 'ضغط دم',
     diabetes: 'سكري',
+    heart_disease: 'أمراض قلب',
     heart: 'أمراض قلب',
   };
 
@@ -63,74 +126,45 @@ ${body.symptoms_text}`;
 
 /** POST /api/doctor/quick-intake — single-pass triage analysis */
 export async function POST(request: NextRequest) {
+  const raw = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
+  const locale: Locale = raw.locale === 'en' ? 'en' : 'ar';
+  const fail = (key: keyof typeof T, status: number) => NextResponse.json({ error: T[key][locale] }, { status });
+
   // The doctor or one of their assistants (a walk-in's intake is front-desk work).
   const workspace = await authenticateDoctorWorkspace(request);
-  if (!workspace) {
-    return NextResponse.json({ error: 'غير مصرح' }, { status: 401 });
-  }
+  if (!workspace) return fail('unauthorized', 401);
 
-  const body: QuickIntakeBody = await request.json();
-
-  // Validate
-  if (!body.symptoms_text || body.symptoms_text.trim().length < 5) {
-    return NextResponse.json(
-      { error: 'يرجى كتابة وصف الأعراض (5 حروف على الأقل)' },
-      { status: 400 }
-    );
-  }
-
-  if (!body.age || body.age < 0 || body.age > 150) {
-    return NextResponse.json(
-      { error: 'يرجى إدخال عمر صحيح' },
-      { status: 400 }
-    );
-  }
+  const body = readBody(raw);
+  if (body.sex !== 'male' && body.sex !== 'female') return fail('sex', 400);
+  if (body.symptoms_text.length < 5) return fail('symptoms', 400);
+  // 0 is a baby under one year.
+  if (!Number.isFinite(body.age) || body.age < 0 || body.age > 150) return fail('age', 400);
 
   const anthropicKey = process.env['ANTHROPIC_API_KEY'];
   if (!anthropicKey) {
-    return NextResponse.json(
-      { error: 'خطأ في إعدادات الخادم' },
-      { status: 500 }
-    );
+    console.error('[quick-intake] ANTHROPIC_API_KEY is not set');
+    return fail('config', 500);
   }
 
-  const anthropic = new Anthropic({ apiKey: anthropicKey });
-  const patientDescription = buildPatientDescription(body);
-
   try {
-    const message = await anthropic.messages.create({
+    const message = await new Anthropic({ apiKey: anthropicKey }).messages.create({
       model: CLAUDE_MODEL,
-      max_tokens: 1024,
-      system: QUICK_INTAKE_SYSTEM_PROMPT,
-      messages: [
-        {
-          role: 'user',
-          content: patientDescription,
-        },
-      ],
+      // The model thinks before it answers, and that counts here too.
+      max_tokens: 8000,
+      system: QUICK_INTAKE_SYSTEM_PROMPT + (locale === 'en' ? ENGLISH_OUTPUT : ''),
+      messages: [{ role: 'user', content: buildPatientDescription(body) }],
     });
 
-    const responseText =
-      message.content[0]?.type === 'text' ? message.content[0].text : '';
-
-    // Parse JSON from response (handle potential markdown code blocks)
-    const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      return NextResponse.json(
-        { error: 'خطأ في تحليل النتيجة' },
-        { status: 500 }
-      );
+    // The answer is not always the first block: a thinking block can precede it.
+    const text = message.content.find((b) => b.type === 'text');
+    const result = toResult(text?.type === 'text' ? text.text : '', locale);
+    if (!result) {
+      console.error('[quick-intake] no usable assessment, stop_reason:', message.stop_reason);
+      return fail('failed', 502);
     }
-
-    const result: TriageResult = JSON.parse(jsonMatch[0]);
-
-    return NextResponse.json({ result });
+    return NextResponse.json(result);
   } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : 'Unknown error';
-    console.error('Quick intake error:', errorMessage);
-    return NextResponse.json(
-      { error: 'حدث خطأ أثناء التحليل. يرجى المحاولة مرة أخرى.' },
-      { status: 500 }
-    );
+    console.error('[quick-intake] failed:', err instanceof Error ? err.message : err);
+    return fail('failed', 500);
   }
 }
