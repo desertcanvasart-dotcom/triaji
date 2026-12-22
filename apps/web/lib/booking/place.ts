@@ -112,22 +112,30 @@ export async function publicPlacesFor(
 }
 
 /**
- * The doctor's active places linked to a facility, or null when the doctor has
- * none linked to it (then the facility page keeps showing all their slots).
+ * Which of the doctor's places a facility's page may offer:
+ *  - places linked to it: the active ones (none, if they are all turned off);
+ *  - none linked to it but some linked to other facilities: the unlinked ones;
+ *  - no links at all: null, meaning every slot, as before clinics existed.
  */
 export async function placesAtFacility(
   supabase: SupabaseClient,
   doctorId: string,
   tenantId: string
 ): Promise<Set<string> | null> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('doctor_locations')
-    .select('id')
-    .eq('doctor_id', doctorId)
-    .eq('tenant_id', tenantId)
-    .eq('is_active', true);
-  const ids = (data ?? []).map((r) => r.id as string);
-  return ids.length ? new Set(ids) : null;
+    .select('id, tenant_id, is_active')
+    .eq('doctor_id', doctorId);
+  if (error) {
+    // Better no times than another place's times.
+    console.error('[booking/place] facility places failed:', error.message);
+    return new Set();
+  }
+  const all = (data ?? []) as { id: string; tenant_id: string | null; is_active: boolean }[];
+  if (all.every((p) => !p.tenant_id)) return null;
+  const linked = all.filter((p) => p.tenant_id === tenantId);
+  const here = linked.length ? linked : all.filter((p) => !p.tenant_id);
+  return new Set(here.filter((p) => p.is_active).map((p) => p.id));
 }
 
 /** Straight-line distance in km (haversine), to one decimal. */

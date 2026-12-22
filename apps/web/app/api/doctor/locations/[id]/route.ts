@@ -8,6 +8,7 @@ import {
   remarkPlaceSlots,
   syncLetterhead,
 } from '@/lib/doctor/locations';
+import { askedFacility } from '@/lib/doctor/facilities';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,11 +29,11 @@ async function own(request: NextRequest, id: string) {
   if (!UUID_RE.test(id)) return { account, place: null };
   const { data } = await getDoctorServiceClient()
     .from('doctor_locations')
-    .select('id, is_main, is_active, patients_per_slot')
+    .select('id, tenant_id, is_main, is_active, patients_per_slot')
     .eq('id', id)
     .eq('doctor_id', account.doctor_id)
     .maybeSingle();
-  return { account, place: data as { id: string; is_main: boolean; is_active: boolean; patients_per_slot: number } | null };
+  return { account, place: data as { id: string; tenant_id: string | null; is_main: boolean; is_active: boolean; patients_per_slot: number } | null };
 }
 
 export async function PATCH(request: NextRequest, { params }: Params) {
@@ -59,6 +60,10 @@ export async function PATCH(request: NextRequest, { params }: Params) {
 
     const supabase = getDoctorServiceClient();
     const doctorId = account.doctor_id as string;
+
+    const facility = await askedFacility(supabase, doctorId, body, place.tenant_id);
+    if (facility === false) return NextResponse.json({ error: E.facility[locale] }, { status: 403 });
+    if (facility !== undefined) row['tenant_id'] = facility;
 
     // A clinic with upcoming slots stays on: patients could still book them.
     if (row['is_active'] === false && place.is_active && (await placeFutureSlots(supabase, id)) > 0) {

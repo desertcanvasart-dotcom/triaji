@@ -1,5 +1,6 @@
 import { createServerClient } from '@triaji/shared/supabase';
 import { notFound } from 'next/navigation';
+import { clinicDoctors } from '@/lib/clinic/public-clinic';
 import ClinicBookingClient from './ClinicBookingClient';
 
 interface Props {
@@ -32,23 +33,7 @@ export default async function ClinicPage({ params }: Props) {
 
   const bookingMode = config?.clinic_booking_mode ?? 'walk_in_only';
 
-  // Fetch doctors — primary affiliation plus doctor_tenants secondaries
-  // (multi-clinic doctors, migration 065; falls back to primary-only).
-  const { data: affiliations } = await supabase
-    .from('doctor_tenants')
-    .select('doctor_id')
-    .eq('tenant_id', tenant.id);
-  const affiliatedIds = (affiliations ?? []).map((a) => a.doctor_id);
-
-  let doctorsQuery = supabase
-    .from('doctors')
-    .select('id, name_ar, name_en, title_ar, photo_url, specialties(name_ar, name_en)')
-    .eq('is_active', true)
-    .order('name_ar', { ascending: true });
-  doctorsQuery = affiliatedIds.length > 0
-    ? doctorsQuery.or(`tenant_id.eq.${tenant.id},id.in.(${affiliatedIds.join(',')})`)
-    : doctorsQuery.eq('tenant_id', tenant.id);
-  const { data: doctors } = await doctorsQuery;
+  const doctors = await clinicDoctors(supabase, tenant.id as string);
 
   const clinicDisplayName = tenant.name_en ?? tenant.name_ar;
 
@@ -130,7 +115,7 @@ export default async function ClinicPage({ params }: Props) {
         {/* Doctors List */}
         <div className="space-y-4">
           <h2 className="text-lg font-semibold text-gray-900">Doctors</h2>
-          {(doctors ?? []).map((doctor) => (
+          {doctors.map((doctor) => (
             <div key={doctor.id} className="bg-white rounded-2xl shadow-card p-5">
               <div className="flex items-center gap-4">
                 {doctor.photo_url ? (
@@ -148,11 +133,9 @@ export default async function ClinicPage({ params }: Props) {
                   <p className="font-semibold text-gray-900">
                     Dr. {doctor.name_en ?? doctor.name_ar}
                   </p>
-                  {doctor.specialties && (
-                    <p className="text-xs text-gray-500">
-                      {(doctor.specialties as unknown as { name_en: string; name_ar: string })?.name_en ??
-                        (doctor.specialties as unknown as { name_ar: string })?.name_ar ?? ''}
-                    </p>
+                  {(doctor.specialty_en ?? doctor.specialty_ar) && <p className="text-xs text-gray-500">{doctor.specialty_en ?? doctor.specialty_ar}</p>}
+                  {doctor.fee_egp != null && (
+                    <p className="mt-1 text-xs font-medium text-teal-700">Visit: {doctor.fee_egp.toLocaleString('en-US')} EGP</p>
                   )}
                 </div>
               </div>
@@ -165,7 +148,7 @@ export default async function ClinicPage({ params }: Props) {
           <ClinicBookingClient
             tenantId={tenant.id}
             clinicName={clinicDisplayName}
-            doctors={(doctors ?? []).map((d) => ({
+            doctors={doctors.map((d) => ({
               id: d.id as string,
               name_en: (d.name_en as string) ?? (d.name_ar as string),
               name_ar: d.name_ar as string,

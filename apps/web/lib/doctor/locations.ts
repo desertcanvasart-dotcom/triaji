@@ -181,7 +181,7 @@ export function cleanLocation(
   return { ok: true, row };
 }
 
-export const LOCATION_ERRORS: Record<FieldError | 'limit' | 'mainOff' | 'mainDelete' | 'hasSlots' | 'hasBookings' | 'notFound' | 'failed' | 'unauthorized', { ar: string; en: string }> = {
+export const LOCATION_ERRORS: Record<FieldError | 'limit' | 'mainOff' | 'mainDelete' | 'hasSlots' | 'hasBookings' | 'facility' | 'notFound' | 'failed' | 'unauthorized', { ar: string; en: string }> = {
   name: { ar: 'اكتب اسم العيادة', en: 'Enter the clinic name' },
   text: { ar: 'فيه نص طويل قوي', en: 'One of the texts is too long' },
   phone: { ar: 'رقم التليفون مش صحيح', en: 'The phone number is not valid' },
@@ -201,6 +201,7 @@ export const LOCATION_ERRORS: Record<FieldError | 'limit' | 'mainOff' | 'mainDel
     ar: 'العيادة دي عليها حجوزات، فمينفعش تتمسح. تقدر توقفها بدل كده.',
     en: 'This clinic has bookings, so it cannot be deleted. You can turn it off instead.',
   },
+  facility: { ar: 'مش مسجّل في المنشأة دي', en: 'You do not belong to that facility' },
   notFound: { ar: 'العيادة مش موجودة', en: 'Clinic not found' },
   failed: { ar: 'حصل خطأ، حاول تاني', en: 'Something went wrong, please try again' },
   unauthorized: { ar: 'سجّل دخولك الأول', en: 'Please sign in' },
