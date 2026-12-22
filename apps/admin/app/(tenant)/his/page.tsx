@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { getSupabaseBrowser } from '@/lib/supabase/browser';
 import { showToast } from '@/components/ui/Toast';
 import { TableSkeleton } from '@/components/ui/LoadingSkeleton';
 import PageHeader from '@/components/ui/PageHeader';
@@ -18,7 +17,6 @@ interface HisIntegration {
   sync_enabled: boolean;
   last_sync_at: string | null;
   booking_mode: string;
-  is_active: boolean;
 }
 
 interface HisDoctor {
@@ -90,6 +88,7 @@ const STATUS_BADGE: Record<string, string> = {
 
 export default function HISPage() {
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [tenantTier, setTenantTier] = useState<string>('');
   const [integration, setIntegration] = useState<HisIntegration | null>(null);
   const [step, setStep] = useState<SetupStep>('vendor');
@@ -137,48 +136,27 @@ export default function HISPage() {
 
   useEffect(() => {
     async function load() {
-      const supabase = getSupabaseBrowser();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      try {
+        const res = await fetch('/api/admin/his/status');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
 
-      const { data: adminUser } = await supabase
-        .from('admin_users')
-        .select('tenant_id')
-        .eq('id', user.id)
-        .single();
+        setTenantTier((data.tier as string) ?? 'basic');
 
-      if (!adminUser?.tenant_id) {
+        const existing = data.integration as HisIntegration | null;
+        if (existing) {
+          setIntegration(existing);
+          setVendor(existing.vendor as HisVendor);
+          setBaseUrl(existing.base_url);
+          setAuthType(existing.auth_type as AuthType);
+          setBookingMode(existing.booking_mode);
+          setStep('status');
+        }
+      } catch {
+        setLoadFailed(true);
+      } finally {
         setLoading(false);
-        return;
       }
-
-      // Get tenant tier
-      const { data: tenant } = await supabase
-        .from('tenants')
-        .select('tier')
-        .eq('id', adminUser.tenant_id)
-        .single();
-
-      setTenantTier((tenant?.tier as string) ?? 'basic');
-
-      // Check for existing integration
-      const { data: existing } = await supabase
-        .from('his_integrations')
-        .select('*')
-        .eq('tenant_id', adminUser.tenant_id)
-        .eq('is_active', true)
-        .single();
-
-      if (existing) {
-        setIntegration(existing as unknown as HisIntegration);
-        setVendor(existing.vendor as HisVendor);
-        setBaseUrl(existing.base_url as string);
-        setAuthType(existing.auth_type as AuthType);
-        setBookingMode((existing.booking_mode as string) ?? 'hybrid');
-        setStep('status');
-      }
-
-      setLoading(false);
     }
     load();
   }, []);
@@ -269,7 +247,6 @@ export default function HISPage() {
           sync_enabled: true,
           last_sync_at: null,
           booking_mode: bookingMode,
-          is_active: true,
         });
         setStep('mapping');
       } else {
@@ -457,6 +434,20 @@ export default function HISPage() {
       <div>
         <PageHeader icon="🔗" title="HIS Integration" />
         <TableSkeleton rows={4} />
+      </div>
+    );
+  }
+
+  // A failed read must not look like "no saved link".
+  if (loadFailed) {
+    return (
+      <div>
+        <PageHeader icon="🔗" title="HIS Integration" />
+        <div className="card">
+          <p className="py-12 text-center text-sm text-gray-500">
+            Could not load this page. Please refresh to try again.
+          </p>
+        </div>
       </div>
     );
   }
