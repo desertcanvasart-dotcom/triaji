@@ -49,6 +49,12 @@ const LAB_NAV_ITEMS: LabNavItem[] = [
     roles: ['lab_owner', 'lab_billing', 'platform_admin'],
   },
   {
+    label: 'التأمين',
+    href: '/lab/billing/insurance',
+    icon: '🛡️',
+    roles: ['lab_owner', 'lab_billing', 'platform_admin'],
+  },
+  {
     label: 'الإعدادات',
     href: '/lab/settings',
     icon: '⚙️',
@@ -85,7 +91,10 @@ export default function LabSidebar({ role, collapsed, onToggle }: LabSidebarProp
         {filteredItems.map((item) => {
           const isActive =
             pathname === item.href ||
-            (item.href !== '/lab/dashboard' && pathname.startsWith(item.href));
+            (item.href !== '/lab/dashboard' &&
+              pathname.startsWith(item.href) &&
+              // Insurance sits under billing: light up only the closer one.
+              !filteredItems.some((o) => o.href.length > item.href.length && pathname.startsWith(o.href)));
 
           return (
             <Link

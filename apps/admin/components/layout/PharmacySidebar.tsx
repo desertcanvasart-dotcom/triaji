@@ -43,6 +43,12 @@ const PHARMACY_NAV_ITEMS: PharmacyNavItem[] = [
     roles: ['pharmacy_owner', 'pharmacy_billing', 'platform_admin'],
   },
   {
+    label: 'التأمين',
+    href: '/pharmacy/billing/insurance',
+    icon: '🛡️',
+    roles: ['pharmacy_owner', 'pharmacy_billing', 'platform_admin'],
+  },
+  {
     label: 'الإعدادات',
     href: '/pharmacy/settings',
     icon: '\u2699\uFE0F',
@@ -79,7 +85,10 @@ export default function PharmacySidebar({ role, collapsed, onToggle }: PharmacyS
         {filteredItems.map((item) => {
           const isActive =
             pathname === item.href ||
-            (item.href !== '/pharmacy/dashboard' && pathname.startsWith(item.href));
+            (item.href !== '/pharmacy/dashboard' &&
+              pathname.startsWith(item.href) &&
+              // Insurance sits under billing: light up only the closer one.
+              !filteredItems.some((o) => o.href.length > item.href.length && pathname.startsWith(o.href)));
 
           return (
             <Link
