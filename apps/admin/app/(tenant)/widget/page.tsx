@@ -252,11 +252,11 @@ export default function WidgetPage() {
             </label>
             <label className="flex items-center gap-2 text-sm text-gray-400">
               <input type="radio" disabled />
-              HIS Integration {tenant.tier === 'basic' && <span className="text-xs text-amber-600">(Premium tier required)</span>}
+              HIS Integration <span className="text-xs text-amber-600">(Not available yet)</span>
             </label>
             <label className="flex items-center gap-2 text-sm text-gray-400">
               <input type="radio" disabled />
-              Hybrid {tenant.tier === 'basic' && <span className="text-xs text-amber-600">(Premium tier required)</span>}
+              Hybrid <span className="text-xs text-amber-600">(Not available yet)</span>
             </label>
           </div>
         </div>
