@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import type { Lang } from '@triaji/shared/i18n';
+import { CONTACT_EMAIL, CONTACT_LIMITS, type ContactError } from '@/lib/contact/message';
 import SiteNavbar from './SiteNavbar';
 import SiteFooter from './SiteFooter';
 
@@ -22,6 +23,13 @@ const CONTACT = {
     ],
     formTitle: 'أو أرسل رسالتك مباشرة',
     form: { name: 'اسمك', phone: 'رقم موبايلك', email: 'بريدك الإلكتروني (اختياري)', subject: 'موضوع الرسالة', message: 'رسالتك', submit: 'إرسال الرسالة', successMsg: 'تم استلام رسالتك — هنرد عليك في أقرب وقت' },
+    errors: {
+      invalid: 'فيه بيانات ناقصة أو مش صحيحة. راجع رقم الموبايل والبريد الإلكتروني وحاول تاني، أو ابعتلنا على',
+      phone: 'رقم الموبايل مش صحيح. راجعه وحاول تاني، أو ابعتلنا على',
+      email: 'البريد الإلكتروني مش صحيح. راجعه وحاول تاني، أو ابعتلنا على',
+      too_many: 'رسالتك ما اتبعتتش لأنك بعت كذا رسالة في وقت قصير. حاول تاني بعد 10 دقايق، أو ابعتلنا على',
+      failed: 'رسالتك ما اتبعتتش. حاول تاني، أو ابعتلنا على',
+    },
     emergency: { title: 'في حالات الطوارئ الطبية', content: 'لا تتواصل معنا — اتصل بالإسعاف فوراً على 123' },
     nav: { home: 'الرئيسية', contact: 'تواصل معنا' },
     footer: { emergency: 'دكتور تريو ليس بديلاً عن الطوارئ — في حالات الطوارئ اتصل بـ 123', copyright: '© 2026 دكتور تريو. جميع الحقوق محفوظة.' },
@@ -41,6 +49,13 @@ const CONTACT = {
     ],
     formTitle: 'Or send us a message directly',
     form: { name: 'Your name', phone: 'Your mobile number', email: 'Your email (optional)', subject: 'Subject', message: 'Your message', submit: 'Send message', successMsg: 'Message received — we\'ll get back to you shortly' },
+    errors: {
+      invalid: 'Some details are missing or not valid. Check your mobile number and email and try again, or email us at',
+      phone: 'That mobile number is not valid. Check it and try again, or email us at',
+      email: 'That email address is not valid. Check it and try again, or email us at',
+      too_many: 'Your message was not sent because you sent several in a short time. Try again in 10 minutes, or email us at',
+      failed: 'Your message was not sent. Try again, or email us at',
+    },
     emergency: { title: 'Medical emergencies', content: 'Do not contact us — call an ambulance immediately on 123' },
     nav: { home: 'Home', contact: 'Contact Us' },
     footer: { emergency: 'DoctorTrio is not a substitute for emergency services — call 123 in emergencies', copyright: '© 2026 DoctorTrio. All rights reserved.' },
@@ -54,6 +69,7 @@ export default function ContactClient({ lang }: { lang: Lang }) {
 
   const [formData, setFormData] = useState({ name: '', phone: '', email: '', subject: '', message: '' });
   const [formStatus, setFormStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [formError, setFormError] = useState<ContactError | 'phone' | 'email'>('failed');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,14 +78,21 @@ export default function ContactClient({ lang }: { lang: Lang }) {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({ ...formData, locale: lang }),
       });
-      if (!res.ok) throw new Error('Failed');
-      setFormStatus('sent');
-      setFormData({ name: '', phone: '', email: '', subject: '', message: '' });
+      const answer = (await res.json()) as { success?: boolean; error?: ContactError; field?: string };
+      // Only the server's own "stored" counts as sent.
+      if (res.ok && answer.success === true) {
+        setFormStatus('sent');
+        setFormData({ name: '', phone: '', email: '', subject: '', message: '' });
+        return;
+      }
+      if (answer.field === 'phone' || answer.field === 'email') setFormError(answer.field);
+      else setFormError(answer.error === 'invalid' || answer.error === 'too_many' ? answer.error : 'failed');
     } catch {
-      setFormStatus('error');
+      setFormError('failed');
     }
+    setFormStatus('error');
   };
 
   return (
@@ -142,6 +165,7 @@ export default function ContactClient({ lang }: { lang: Lang }) {
                   <input
                     type="text"
                     required
+                    maxLength={CONTACT_LIMITS.name}
                     value={formData.name}
                     onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
                     className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
@@ -153,6 +177,7 @@ export default function ContactClient({ lang }: { lang: Lang }) {
                     type="tel"
                     required
                     dir="ltr"
+                    maxLength={CONTACT_LIMITS.phone}
                     value={formData.phone}
                     onChange={(e) => setFormData((p) => ({ ...p, phone: e.target.value }))}
                     className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
@@ -164,6 +189,7 @@ export default function ContactClient({ lang }: { lang: Lang }) {
                 <input
                   type="email"
                   dir="ltr"
+                  maxLength={CONTACT_LIMITS.email}
                   value={formData.email}
                   onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
                   className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
@@ -174,6 +200,7 @@ export default function ContactClient({ lang }: { lang: Lang }) {
                 <input
                   type="text"
                   required
+                  maxLength={CONTACT_LIMITS.subject}
                   value={formData.subject}
                   onChange={(e) => setFormData((p) => ({ ...p, subject: e.target.value }))}
                   className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
@@ -184,6 +211,7 @@ export default function ContactClient({ lang }: { lang: Lang }) {
                 <textarea
                   required
                   rows={5}
+                  maxLength={CONTACT_LIMITS.message}
                   value={formData.message}
                   onChange={(e) => setFormData((p) => ({ ...p, message: e.target.value }))}
                   className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent resize-none"
@@ -197,7 +225,12 @@ export default function ContactClient({ lang }: { lang: Lang }) {
                 {formStatus === 'sending' ? '...' : c.form.submit}
               </button>
               {formStatus === 'error' && (
-                <p className="text-rose-500 text-xs text-center">Something went wrong. Please try again.</p>
+                <p role="alert" className="text-rose-600 text-sm text-center">
+                  {c.errors[formError]}{' '}
+                  <a href={`mailto:${CONTACT_EMAIL}`} dir="ltr" className="font-bold underline">
+                    {CONTACT_EMAIL}
+                  </a>
+                </p>
               )}
             </form>
           )}

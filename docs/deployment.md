@@ -72,6 +72,9 @@ Minimum to boot: the three **Supabase** vars + `ANTHROPIC_API_KEY` + `COHERE_API
 - **Messaging:** `WHATSAPP_*`, `SMS_GATEWAY_*`, `SMS_SENDER_NAME` (OTP + booking confirmations —
   the sender name/ID is registered with the SMS gateway separately from this env var; renaming it
   is a gateway-side request, not just a config change).
+- **Email:** `RESEND_API_KEY`, `EMAIL_FROM` (its domain must be verified in Resend). Used for password
+  resets, provider sign-up and contact-form messages to support@doctortrio.online. Without the key,
+  contact messages are still stored in `contact_messages`, marked `failed`.
 - **Payments:** `FAWRY_*`, `PAYMOB_*`, `VF_*`.
 - **Telehealth:** `LIVEKIT_API_KEY/SECRET/URL`.
 - **Phone:** `TWILIO_*`, `DEEPGRAM_API_KEY`, `ELEVENLABS_*`, `HUMAN_AGENT_PHONE`,
