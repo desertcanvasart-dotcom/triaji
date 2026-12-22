@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   tables: {} as Record<string, Record<string, any>[]>,
   /** The booking's clinic at the moment its payment is started. */
   clinicAtPayment: undefined as unknown,
+  payment: null as Record<string, any> | null,
   slotReadFails: false,
   paymentFails: false,
   messages: 0,
@@ -67,7 +68,8 @@ vi.mock('@triaji/his-adapters', () => ({
   getAdapter: () => ({ createBooking: async () => ({ success: true, hisBookingRef: 'HIS-1' }) }),
 }));
 vi.mock('@/lib/payments/initiate', () => ({
-  initiatePayment: async () => {
+  initiatePayment: async (params: Row) => {
+    h.payment = params;
     h.clinicAtPayment = h.tables.bookings![0]!.tenant_id;
     if (h.paymentFails) return { ok: false, status: 502, error: 'provider down' };
     return { ok: true, reference: 'PAY-1', paymentUrl: null };
@@ -86,6 +88,8 @@ const slotAt = (slot: string | null, place: string | null, doctor: string | null
   h.tables.doctors = [{ id: 'doctor-1', name_ar: 'سامي', tenant_id: doctor, consultation_fee_egp: 300, his_doctor_id: 'HD-1' }];
 };
 
+const takesPayment = (tenant_id: string) => ({ tenant_id, accepts_online_payment: true, payment_providers: ['paymob'] });
+
 beforeEach(() => {
   h.tables = {
     triage_sessions: [{ id: 'session-1', patient_id: 'patient-1', tenant_id: null }],
@@ -93,8 +97,10 @@ beforeEach(() => {
       id: `patient-${i + 1}`, phone_number: '01000000000', tenant_id,
     })),
     bookings: [],
+    tenant_config: ['clinic-doctor', 'clinic-slot', 'clinic-place', 'clinic-chat'].map(takesPayment),
   };
   h.clinicAtPayment = undefined;
+  h.payment = null;
   h.slotReadFails = false;
   h.paymentFails = false;
   h.messages = 0;
@@ -150,6 +156,33 @@ describe('a booking paid online', () => {
     expect(booking()).toMatchObject({ status: 'confirmed', tenant_id: 'clinic-doctor' });
     expect(h.messages).toBe(1);
   });
+});
+
+describe('a clinic that cannot be paid online gets an ordinary booking', () => {
+  const config = () => h.tables.tenant_config!.find((c) => c.tenant_id === 'clinic-doctor')!;
+  it.each([
+    ['online payment is off', () => (config().accepts_online_payment = false)],
+    ['no method is enabled', () => (config().payment_providers = [])],
+    ['the only method is one we do not offer', () => (config().payment_providers = ['vodafone_cash'])],
+    ['it has no settings', () => (h.tables.tenant_config = [])],
+    ['it books through its own hospital system', () => (h.tables.his_integrations = [{ tenant_id: 'clinic-doctor', sync_enabled: true }])],
+    ['the doctor is independent, whatever the chat is', () => {
+      slotAt(null, null, null);
+      h.tables.triage_sessions![0]!.tenant_id = 'clinic-chat';
+    }],
+  ])('%s', async (_name, change) => {
+    change();
+    const result = await createBookingPaymentPending(input);
+    expect(h.payment).toBeNull();
+    expect(result).toMatchObject({ status: 'confirmed' });
+    expect(h.tables.bookings).toHaveLength(1);
+    expect(h.messages).toBe(1);
+  });
+});
+
+it("the payment uses the clinic's method and the chat's language", async () => {
+  await createBookingPaymentPending(input, 'en');
+  expect(h.payment).toMatchObject({ provider: 'paymob', payableId: 'booking-1', amountEgp: 300, lang: 'en' });
 });
 
 describe('which clinic', () => {

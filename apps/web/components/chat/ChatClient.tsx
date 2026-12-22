@@ -41,6 +41,8 @@ interface BookingData {
   confirmationChannel: 'whatsapp' | 'sms' | 'both' | null;
   dateAr: string;
   timeAr: string;
+  /** The patient chose to pay online, but it was booked without a payment. */
+  paymentNotStarted?: boolean;
 }
 
 interface SelectedSlot {
@@ -50,6 +52,7 @@ interface SelectedSlot {
   dayAr: string;
   dateAr: string;
   timeAr: string;
+  payOnlineEgp?: number | null;
 }
 
 type BookingStep = 'none' | 'slot-picker' | 'patient-form' | 'confirmed';
@@ -422,7 +425,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
     setBookingStep('patient-form');
   };
 
-  const handleConfirmBooking = async (data: { patientName: string; phoneNumber: string }) => {
+  const handleConfirmBooking = async (data: { patientName: string; phoneNumber: string; payOnline: boolean }) => {
     if (!sessionId || !selectedDoctor || !selectedSlot) return;
 
     setIsBooking(true);
@@ -438,10 +441,11 @@ export default function ChatClient({ lang }: ChatClientProps) {
           slotId: selectedSlot.id,
           patientName: data.patientName,
           phoneNumber: data.phoneNumber,
+          ...(data.payOnline && { payment_requested: true, lang }),
         }),
       });
 
-      const result = (await res.json()) as BookingData & { error?: string };
+      const result = (await res.json()) as BookingData & { error?: string; paymentReference?: string };
 
       if (res.status === 409) {
         setBookingError(result.error ?? s.booking.slotConflict[lang]);
@@ -453,7 +457,15 @@ export default function ChatClient({ lang }: ChatClientProps) {
         throw new Error(result.error ?? s.booking.bookingFailed[lang]);
       }
 
-      setBookingData(result);
+      if (result.paymentReference) {
+        // Held, not confirmed: the pay page takes it from here. The form closes so that
+        // the same slot cannot be sent twice while that page loads.
+        setBookingStep('none');
+        window.location.assign(`/${lang}/pay/${result.paymentReference}`);
+        return;
+      }
+
+      setBookingData({ ...result, paymentNotStarted: data.payOnline });
       setBookingStep('confirmed');
     } catch (err) {
       setBookingError(err instanceof Error ? err.message : s.booking.bookingFailed[lang]);
@@ -729,6 +741,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
               confirmationSentTo={bookingData.confirmationSentTo}
               confirmationChannel={bookingData.confirmationChannel}
               appointmentDatetime={bookingData.appointmentDatetime}
+              paymentNotStarted={bookingData.paymentNotStarted}
               onNewSession={handleNewSession}
               onGoHome={handleGoHome}
             />
@@ -846,6 +859,8 @@ export default function ChatClient({ lang }: ChatClientProps) {
 
       {bookingStep === 'patient-form' && (
         <PatientForm
+          lang={lang}
+          payOnlineEgp={selectedSlot?.payOnlineEgp ?? null}
           onSubmit={handleConfirmBooking}
           onBack={() => setBookingStep('slot-picker')}
           isSubmitting={isBooking}

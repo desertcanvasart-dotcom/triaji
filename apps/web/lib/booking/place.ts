@@ -151,8 +151,18 @@ export async function clinicOfSlot(supabase: SupabaseClient, slotId: string): Pr
     .eq('id', slotId)
     .maybeSingle();
   if (error) throw new Error(`clinic of slot: ${error.message}`);
-  type Linked = { tenant_id: string | null } | null;
-  const slot = data as unknown as { tenant_id: string | null; doctor_locations: Linked; doctors: Linked } | null;
+  return clinicOfSlotRow(data as unknown as SlotClinics | null);
+}
+
+type Linked = { tenant_id: string | null } | null;
+export interface SlotClinics {
+  tenant_id: string | null;
+  doctor_locations: Linked;
+  doctors: Linked;
+}
+
+/** The same, for a slot already read with its place and doctor. */
+export function clinicOfSlotRow(slot: SlotClinics | null): string | null {
   return slot?.tenant_id ?? slot?.doctor_locations?.tenant_id ?? slot?.doctors?.tenant_id ?? null;
 }
 
