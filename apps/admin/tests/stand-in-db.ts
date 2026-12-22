@@ -152,6 +152,8 @@ export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Pro
         if (select.includes('patients:patient_id')) {
           out['patients'] = tables['patients']!.find((p) => p['id'] === r['patient_id']) ?? null;
         }
+        // One profile per patient (unique patient_id), so PostgREST gives an object.
+        if (select.includes('patient_profiles(')) out['patient_profiles'] = r['patient_profiles'] ?? null;
         return out;
       });
 

@@ -67,6 +67,15 @@ export function maskPhone(phone: string): string {
 }
 
 /**
+ * Whether messages can really be sent. Without credentials the senders below
+ * only log and still report success, so callers that tell someone "it was
+ * sent" must check this first.
+ */
+export function whatsAppConfigured(): boolean {
+  return !!(process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
+}
+
+/**
  * Send a WhatsApp text message via Meta Graph API.
  * In DEV_MODE (no token), logs to console.
  */
