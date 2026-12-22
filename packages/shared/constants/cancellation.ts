@@ -27,7 +27,14 @@ export const CLINIC_CANCEL_REASONS: readonly CancelReason[] = [
   { code: 'other', ar: 'سبب تاني', en: 'Another reason' },
 ];
 
-const ALL_REASONS = [...PATIENT_CANCEL_REASONS, ...CLINIC_CANCEL_REASONS];
+/** Stored by the expiry job, with cancelled_by 'system'. Never offered to a person. */
+export const PAYMENT_EXPIRED_REASON: CancelReason = {
+  code: 'payment_expired',
+  ar: 'انتهت مدة الدفع',
+  en: 'Payment expired',
+};
+
+const ALL_REASONS = [...PATIENT_CANCEL_REASONS, ...CLINIC_CANCEL_REASONS, PAYMENT_EXPIRED_REASON];
 
 export function isCancelReason(list: readonly CancelReason[], code: unknown): code is string {
   return typeof code === 'string' && list.some((r) => r.code === code);
