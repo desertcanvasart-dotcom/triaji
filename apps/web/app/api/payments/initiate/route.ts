@@ -14,7 +14,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import type { PaymentProvider } from '@triaji/payment-adapters';
-import { restartPayment, VALID_PROVIDERS } from '@/lib/payments/initiate';
+import { OFFERED_PAYMENT_PROVIDERS } from '@triaji/shared/constants/payment';
+import { restartPayment } from '@/lib/payments/initiate';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,9 +32,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'reference and provider are required' }, { status: 400 });
   }
 
-  if (!VALID_PROVIDERS.includes(body.provider as PaymentProvider)) {
+  if (!OFFERED_PAYMENT_PROVIDERS.includes(body.provider as PaymentProvider)) {
     return NextResponse.json(
-      { error: `Invalid provider. Must be one of: ${VALID_PROVIDERS.join(', ')}` },
+      { error: `Invalid provider. Must be one of: ${OFFERED_PAYMENT_PROVIDERS.join(', ')}` },
       { status: 400 },
     );
   }

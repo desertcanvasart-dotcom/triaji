@@ -94,7 +94,7 @@ beforeEach(() => {
 });
 
 describe('starting a payment from the page', () => {
-  it.each(['paymob', 'fawry', 'vodafone_cash'] as const)('pays for the booking behind the link with %s', async (provider) => {
+  it.each(['paymob', 'fawry'] as const)('pays for the booking behind the link with %s', async (provider) => {
     expect(await startFromPage(OLD, provider, 'en')).toMatchObject({ kind: 'started', reference: 'PAY-2026-000002' });
     expect(txns()[1]).toMatchObject({ payable_type: 'booking', payable_id: 'booking-1', provider, amount_egp: 250 });
     // The patient comes back in their language, to the payment that was just made.
@@ -127,6 +127,12 @@ describe('starting a payment from the page', () => {
     expect(h.created[0]!.return_url).toContain('https://app.test/ar/');
   });
 
+  // Until its confirmations are known to work, a patient could pay and stay unpaid.
+  it('does not take Vodafone Cash', async () => {
+    expect((await post({ reference: OLD, provider: 'vodafone_cash' })).status).toBe(400);
+    expect(h.created).toHaveLength(0);
+  });
+
   it('refuses a request without a known payment or method', async () => {
     expect((await post({ payable_type: 'booking', payable_id: 'booking-1', provider: 'fawry', amount_egp: 1 })).status).toBe(400);
     expect((await post(null)).status).toBe(400);
@@ -138,14 +144,14 @@ describe('starting a payment from the page', () => {
 
 describe('after a second payment was started', () => {
   it('shows as paid under the reference the page was given, and the old link takes no second payment', async () => {
-    const started = await startFromPage(OLD, 'vodafone_cash', 'ar');
+    const started = await startFromPage(OLD, 'fawry', 'ar');
     const reference = started.kind === 'started' ? started.reference : '';
     await complete(reference);
 
     expect((await pageSees(reference)).status).toBe('completed');
     expect((await pageSees(OLD)).status).toBe('pending');
     expect(await startFromPage(OLD, 'paymob', 'ar')).toEqual({
-      kind: 'already_paid', successPath: `/ar/pay/success?reference=${reference}&amount=250&method=vodafone_cash`,
+      kind: 'already_paid', successPath: `/ar/pay/success?reference=${reference}&amount=250&method=fawry`,
     });
     expect(h.created).toHaveLength(1);
   });

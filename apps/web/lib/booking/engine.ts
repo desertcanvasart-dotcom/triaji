@@ -20,7 +20,8 @@ import type { ConfirmChannel } from '@triaji/shared/types';
 import { getAdapter } from '@triaji/his-adapters';
 import { slotIdIsBlocked } from '@/lib/time-off';
 import type { PaymentProvider } from '@triaji/payment-adapters';
-import { initiatePayment, VALID_PROVIDERS } from '@/lib/payments/initiate';
+import { OFFERED_PAYMENT_PROVIDERS } from '@triaji/shared/constants/payment';
+import { initiatePayment } from '@/lib/payments/initiate';
 import type { HisAdapterConfig } from '@triaji/his-adapters';
 import { decryptCredentials } from '@/lib/his/crypto';
 import { getChainForTenant, upsertChainPatient } from '@/lib/chain/patient-recognition';
@@ -613,16 +614,10 @@ export async function createBookingPaymentPending(
     .eq('tenant_id', tenantId)
     .single();
 
-  // Pick first enabled provider, defaulting to fawry. Unknown values in
-  // tenant_config.payment_providers fall back to fawry (the HTTP route used
-  // to reject them with a 400; the in-process call must not throw).
-  let provider: PaymentProvider = 'fawry';
-  if (tenantConfig?.payment_providers) {
-    const providers = tenantConfig.payment_providers as string[];
-    if (providers.length > 0 && VALID_PROVIDERS.includes(providers[0] as PaymentProvider)) {
-      provider = providers[0] as PaymentProvider;
-    }
-  }
+  // Pick the first enabled provider we offer, defaulting to fawry.
+  // tenant_config.payment_providers may still name one we do not offer.
+  const enabled = (tenantConfig?.payment_providers ?? []) as PaymentProvider[];
+  const provider = enabled.find((p) => OFFERED_PAYMENT_PROVIDERS.includes(p)) ?? 'fawry';
 
   // 6. Initiate payment transaction in-process (shared with /api/payments/initiate)
   const payment = await initiatePayment({

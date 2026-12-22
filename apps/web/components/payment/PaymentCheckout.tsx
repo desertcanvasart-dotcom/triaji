@@ -14,6 +14,7 @@
  * - Safe area padding for iOS notch
  */
 
+import { OFFERED_PAYMENT_PROVIDERS } from '@triaji/shared/constants/payment';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { t, type Lang } from '@triaji/shared/i18n/strings';
@@ -388,22 +389,24 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             </button>
 
             {/* Vodafone Cash */}
-            <button
-              onClick={() => handleSelectMethod('vodafone_cash')}
-              className="w-full bg-white rounded-2xl shadow-card p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors hover:border-rose-300"
-            >
-              <div className="w-12 h-12 bg-rose-50 rounded-xl flex items-center justify-center shrink-0">
-                <span className="text-2xl">🔴</span>
-              </div>
-              <div className={`flex-1 ${isAr ? 'text-right' : 'text-left'}`}>
-                <p className="font-semibold text-gray-900 text-base">
-                  {t('payment.payWithVF', lang)}
-                </p>
-              </div>
-              <svg className={`w-5 h-5 text-gray-400 shrink-0 ${isAr ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
+            {OFFERED_PAYMENT_PROVIDERS.includes('vodafone_cash') && (
+              <button
+                onClick={() => handleSelectMethod('vodafone_cash')}
+                className="w-full bg-white rounded-2xl shadow-card p-4 flex items-center gap-4 min-h-[64px] active:bg-gray-50 transition-colors hover:border-rose-300"
+              >
+                <div className="w-12 h-12 bg-rose-50 rounded-xl flex items-center justify-center shrink-0">
+                  <span className="text-2xl">🔴</span>
+                </div>
+                <div className={`flex-1 ${isAr ? 'text-right' : 'text-left'}`}>
+                  <p className="font-semibold text-gray-900 text-base">
+                    {t('payment.payWithVF', lang)}
+                  </p>
+                </div>
+                <svg className={`w-5 h-5 text-gray-400 shrink-0 ${isAr ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            )}
           </div>
         )}
 

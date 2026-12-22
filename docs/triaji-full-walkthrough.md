@@ -462,7 +462,7 @@ Each entry shows:
 - 3 payment method cards (filtered by provider's configured methods):
   - **Paymob (Card):** Visa, Mastercard, Meeza, Apple Pay → redirects to Paymob iframe
   - **Fawry:** Shows Fawry reference code (large, copyable) + kiosk instructions + 24h expiry + card redirect option
-  - **Vodafone Cash:** Request sent to the patient's registered phone (no number to type) → waiting screen "Waiting for approval on your phone..."
+  - **Vodafone Cash (hidden until its confirmations work, see `packages/shared/constants/payment.ts`):** Request sent to the patient's registered phone (no number to type) → waiting screen "Waiting for approval on your phone..."
 - Security notice: "DoctorTrio never stores your card details"
 - 44px minimum touch targets, full-width buttons on mobile
 
@@ -828,7 +828,7 @@ provider role — clinic/lab/pharmacy/insurance/ICU/chain).
 - Working hours per day
 - Booking mode selector: walk-in only / slots only / both
 - Queue settings
-- Payment settings: online payment toggle, Fawry/Paymob/Vodafone Cash checkboxes, merchant codes
+- Payment settings: online payment toggle, Fawry/Paymob checkboxes, merchant codes
 
 ---
 

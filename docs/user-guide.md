@@ -41,8 +41,8 @@ app**.
 ### Book a doctor
 1. From the triage result, pick a recommended doctor and an available slot.
 2. Choose **in-person** or **telehealth** (video). Confirm.
-3. You get a **WhatsApp** (or SMS) confirmation. Paid bookings route you through Fawry/Paymob/
-   Vodafone Cash first; the booking confirms when payment succeeds.
+3. You get a **WhatsApp** (or SMS) confirmation. Paid bookings route you through Fawry or
+   Paymob first; the booking confirms when payment succeeds.
 
 ### Your medical record
 - **Records** — upload prescriptions, lab results, and scans; the app AI-extracts medications and
