@@ -39,7 +39,7 @@ const T = {
 /* Provider type cards — order matches the links map below. */
 const CARDS = {
   ar: [
-    { icon: '🏥', color: 'teal',    title: 'المستشفيات', features: ['ربط مع HIS', 'إدارة الأقسام', 'أسرّة العناية', 'تقارير موحدة'] },
+    { icon: '🏥', color: 'teal',    title: 'المستشفيات', features: ['الأطباء والمواعيد', 'إدارة الأقسام', 'أسرّة العناية', 'تقارير موحدة'] },
     { icon: '🏪', color: 'indigo',  title: 'العيادات', features: ['قائمة انتظار ذكية', 'مواعيد بوقت محدد', 'فواتير ومحاسبة', 'فروع متعددة'] },
     { icon: '🧪', color: 'emerald', title: 'المعامل', features: ['استقبال طلبات التحاليل', 'رفع النتايج', 'النتايج في سجل المريض', 'فواتير'] },
     { icon: '📷', color: 'sky',     title: 'مراكز الأشعة', features: ['استقبال طلبات الأشعة', 'رفع التقارير', 'ربط بالسجل الطبي', 'فواتير'] },
@@ -47,7 +47,7 @@ const CARDS = {
     { icon: '🛡️', color: 'amber',   title: 'التأمين', features: ['مراجعة البوليصات', 'الموافقات المسبقة', 'المطالبات وتسجيل السداد', 'متاحة لأول تجربة'] },
   ],
   en: [
-    { icon: '🏥', color: 'teal',    title: 'Hospitals', features: ['HIS integration', 'Department management', 'ICU beds', 'Consolidated reports'] },
+    { icon: '🏥', color: 'teal',    title: 'Hospitals', features: ['Doctors & appointments', 'Department management', 'ICU beds', 'Consolidated reports'] },
     { icon: '🏪', color: 'indigo',  title: 'Clinics', features: ['Smart walk-in queue', 'Time slot booking', 'Billing & invoicing', 'Multi-branch'] },
     { icon: '🧪', color: 'emerald', title: 'Labs', features: ['Receive lab orders', 'Upload results', 'Results in the patient record', 'Billing'] },
     { icon: '📷', color: 'sky',     title: 'Radiology', features: ['Receive imaging orders', 'Upload reports', 'Linked to the record', 'Billing'] },

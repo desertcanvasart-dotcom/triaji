@@ -21,14 +21,14 @@ const CONTENT: ProviderContent = {
   features: [
     { icon: '\uD83E\uDDE0', title: 'Smart Pre-Arrival Triage', description: 'Patients triage their symptoms online \u2014 doctors receive a ready summary' },
     { icon: '\uD83D\uDCC5', title: 'Integrated Appointment Management', description: 'Online bookings and walk-ins \u2014 all in one dashboard' },
-    { icon: '\uD83D\uDD17', title: 'HIS Integration', description: 'Compatible with Shifa, Neuron, and other systems via API' },
+    { icon: '🔗', title: 'Linking Your Hospital System (HIS)', description: 'No ready-made link yet. If your system has an API, talk to us about linking doctors and appointments' },
     { icon: '🛡️', title: 'Insurance Records', description: 'Your doctors record claims and what each insurer paid in their own accounts. Sending to insurers from DoctorTrio is not available yet' },
     { icon: '\uD83D\uDEA8', title: 'ICU Management', description: 'Real-time ICU bed availability for registered hospitals' },
     { icon: '\uD83D\uDCCA', title: 'Reports & Analytics', description: 'Doctor performance, revenue, and patient satisfaction \u2014 all in one report' },
   ],
   steps: [
     { number: '1', title: 'Register Your Hospital', description: 'Enter your hospital details and doctors in 10 minutes' },
-    { number: '2', title: 'Connect Your Current System', description: 'We connect DoctorTrio to your HIS or you start with the base system' },
+    { number: '2', title: 'Set Up Doctors and Schedules', description: 'Add your doctors and their schedules from the dashboard — no other system needed' },
     { number: '3', title: 'Go Live', description: 'Your patients book, triage, and reach you \u2014 instantly' },
   ],
   proofStats: [
