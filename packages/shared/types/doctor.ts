@@ -87,6 +87,9 @@ export interface MatchedDoctor {
   governorateNameEn?: string | null;
   clinicAddressEn?: string | null;
   insuranceProviderNameEn?: string | null;
+  bioAr?: string | null;
+  bioEn?: string | null;
+  yearsOfExperience?: number | null;
   telehealthFeeEgp: number | null;
   /**
    * The doctor's active clinics (doctor_locations), nearest to the patient
@@ -103,6 +106,7 @@ export interface MatchedPlace {
   areaAr: string | null;
   governorateNameAr: string | null;
   nameEn?: string | null;
+  addressEn?: string | null;
   governorateNameEn?: string | null;
   feeEgp: number | null;
   distanceKm: number | null;

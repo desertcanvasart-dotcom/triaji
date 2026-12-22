@@ -31,7 +31,7 @@ beforeEach(() => {
   h.down = false;
   h.tables = {
     doctors: [{
-      id: 'd', name_ar: 'سامي', name_en: 'Samy', title_ar: null, title_en: null, specialty_id: 's', governorate_id: 'g',
+      id: 'd', name_ar: 'سامي', name_en: 'Samy', title_ar: null, title_en: null, bio_ar: 'نبذة', bio_en: null, years_of_experience: 12, specialty_id: 's', governorate_id: 'g',
       specialties: { name_en: 'Cardiology' }, governorates: { name_en: 'Cairo' },
     }],
     specialties: [{ id: 's', name_ar: 'قلب' }],
@@ -44,6 +44,10 @@ it('carries the English names beside the Arabic ones', async () => {
   expect(await match()).toMatchObject({
     nameAr: 'سامي', nameEn: 'Samy', specialtyNameEn: 'Cardiology', governorateNameAr: 'القاهرة', governorateNameEn: 'Cairo',
   });
+});
+
+it('carries what "View details" shows', async () => {
+  expect(await match()).toMatchObject({ bioAr: 'نبذة', bioEn: null, yearsOfExperience: 12 });
 });
 
 it("follows the leading clinic, and never pairs one clinic's Arabic with another place's English", async () => {
