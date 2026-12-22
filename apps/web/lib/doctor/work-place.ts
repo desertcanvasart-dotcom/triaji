@@ -29,7 +29,7 @@ export interface WorkDay {
   places: Pick<WorkPlace, 'id' | 'name_ar' | 'name_en' | 'is_main'>[];
   /** False with a single clinic: callers then filter nothing. */
   several: boolean;
-  /** The clinic today's slots point to (the automatic choice). */
+  /** The clinic holding most of today's slots; null when there are none today. */
   today_place_id: string | null;
 }
 
@@ -99,7 +99,7 @@ export async function workDay(
   }
 
   const chosen = (asked && places.find((p) => p.id === asked)) || places.find((p) => p.id === todayId) || main;
-  return { place: chosen, places: brief, several: true, today_place_id: todayId };
+  return { place: chosen, places: brief, several: true, today_place_id: most > 0 ? todayId : null };
 }
 
 /**
