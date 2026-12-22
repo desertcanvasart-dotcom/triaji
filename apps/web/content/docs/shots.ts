@@ -8,9 +8,11 @@
 export const SHOTS: Record<string, { file: string; w: number; h: number }> = {
   'admin-login': { file: 'admin-login.jpg', w: 1280, h: 800 },
   'clinic-billing': { file: 'clinic-billing.jpg', w: 1280, h: 800 },
+  'clinic-claim': { file: 'clinic-claim.jpg', w: 1280, h: 800 },
   'clinic-collect': { file: 'clinic-collect.jpg', w: 1280, h: 800 },
   'clinic-dashboard': { file: 'clinic-dashboard.jpg', w: 1280, h: 800 },
   'clinic-day': { file: 'clinic-day.jpg', w: 1280, h: 800 },
+  'clinic-insurance': { file: 'clinic-insurance.jpg', w: 1280, h: 800 },
   'clinic-invoice': { file: 'clinic-invoice.jpg', w: 1280, h: 800 },
   'clinic-packages': { file: 'clinic-packages.jpg', w: 1280, h: 800 },
   'clinic-reception': { file: 'clinic-reception.jpg', w: 1280, h: 800 },

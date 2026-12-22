@@ -4,16 +4,20 @@
  * and the per-insurer report. Shared by the insurer API routes and reports.
  */
 
+import {
+  DEFAULT_TERMS_DAYS,
+  MAX_INSURERS,
+  claimStatus,
+  daysBetween,
+  type InvoiceClaimStatus,
+} from '@triaji/shared/lib/billing/insurance-claim';
 import { cairoToday, isDay } from '@/lib/doctor/expenses';
 
-export { cairoToday, isDay };
+export { cairoToday, isDay, DEFAULT_TERMS_DAYS, MAX_INSURERS, claimStatus, daysBetween };
 export { isUuid } from '@/lib/doctor/expenses';
 
-export const MAX_INSURERS = 100;
 /** Most claims one listing reads; a practice bills far fewer per year. */
 export const MAX_CLAIMS = 5000;
-/** When an insurer has no payment terms, claims older than this count as overdue. */
-export const DEFAULT_TERMS_DAYS = 60;
 
 export const INS_T = {
   unauthorized: { ar: 'غير مصرح. يرجى تسجيل الدخول', en: 'Not signed in' },
@@ -121,26 +125,10 @@ export function parseInsurer(body: Record<string, unknown>) {
 
 // ─── Claims ────────────────────────────────────────────────────────────────
 
-/**
- * unassigned — no insurer picked yet; pending — not sent to the insurer;
- * submitted — sent, nothing paid; partial — part paid; paid — nothing left,
- * something paid; rejected — nothing left, nothing paid, all rejected.
- */
-export type ClaimStatus = 'unassigned' | 'pending' | 'submitted' | 'partial' | 'paid' | 'rejected';
+export type ClaimStatus = InvoiceClaimStatus;
 export const CLAIM_STATUSES: ClaimStatus[] = ['unassigned', 'pending', 'submitted', 'partial', 'paid', 'rejected'];
 export const OPEN_STATUSES: ClaimStatus[] = ['unassigned', 'pending', 'submitted', 'partial'];
 export const isClaimStatus = (v: unknown): v is ClaimStatus => typeof v === 'string' && (CLAIM_STATUSES as string[]).includes(v);
-
-export function claimStatus(c: { insurer_id: string | null; submitted_on: string | null; paid: number; rejected: number; outstanding: number }): ClaimStatus {
-  if (c.outstanding <= 0.004) return c.paid > 0 ? 'paid' : 'rejected';
-  if (!c.insurer_id) return 'unassigned';
-  if (c.paid > 0) return 'partial';
-  return c.submitted_on ? 'submitted' : 'pending';
-}
-
-export function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
 
 export const AGING_BUCKETS = [
   { key: 'd0_30', max: 30, ar: '٠–٣٠ يوم', en: '0–30 days' },

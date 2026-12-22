@@ -19,7 +19,8 @@
     "./lib/auth/otp-store": "./lib/auth/otp-store.ts",
     "./lib/clinic/queue-notifications": "./lib/clinic/queue-notifications.ts",
     "./lib/booking/manual-confirmation": "./lib/booking/manual-confirmation.ts",
-    "./lib/billing/receipt": "./lib/billing/receipt.ts"
+    "./lib/billing/receipt": "./lib/billing/receipt.ts",
+    "./lib/billing/insurance-claim": "./lib/billing/insurance-claim.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
