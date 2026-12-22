@@ -22,7 +22,7 @@ const CONTENT: ProviderContent = {
     { icon: '📲', title: 'Digital Prescription Intake', description: 'Prescriptions come directly from the doctor — clear and accurate without handwriting' },
     { icon: '🔔', title: 'Patient Notification When Ready', description: 'The patient gets a WhatsApp message when the prescription is ready — they arrive at the right time' },
     { icon: '✅', title: 'Dispensing Confirmation', description: 'Record the dispensing in the system — and the doctor knows the patient received their medication' },
-    { icon: '💰', title: 'Invoicing & Insurance', description: 'Calculate the copay and process insurance — all in the same system' },
+    { icon: '💰', title: 'Invoicing & Insurance', description: 'The invoice works out what the patient pays, and you record each insurer\'s claims and payments' },
     { icon: '📦', title: 'Delivery to Patient', description: 'Your pharmacy offers delivery? The patient orders through DoctorTrio' },
     { icon: '📊', title: 'Sales Reports', description: 'Most requested medications, daily revenue, and customer satisfaction' },
   ],
@@ -32,9 +32,9 @@ const CONTENT: ProviderContent = {
     { number: '3', title: 'Record Dispensing', description: 'After pickup, record that the prescription was dispensed — the system is complete' },
   ],
   proofStats: [
-    { value: '0', label: 'Reading Errors' },
-    { value: '100%', label: 'Automatic Tracking' },
-    { value: '3x', label: 'Preparation Speed' },
+    { value: '20', label: 'Medications in the Ready-Made List' },
+    { value: '3', label: 'Staff Roles, Each with Its Own Access' },
+    { value: 'Free', label: 'Registration' },
   ],
 };
 

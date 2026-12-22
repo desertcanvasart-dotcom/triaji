@@ -32,9 +32,9 @@ const CONTENT: ProviderContent = {
     { number: '3', title: 'Start Receiving Patients', description: 'The receptionist opens the screen and starts — no complex training needed' },
   ],
   proofStats: [
-    { value: '5 min', label: 'Setup Time' },
-    { value: '0', label: 'Training Required' },
-    { value: '3x', label: 'Reception Speed' },
+    { value: '4', label: 'Staff Roles, Each with Its Own Access' },
+    { value: '2', label: 'Patient Languages: Arabic & English' },
+    { value: 'Free', label: 'Registration' },
   ],
 };
 

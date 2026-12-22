@@ -9,7 +9,7 @@ const CONTENT: ProviderContent = {
   hero: {
     badge: 'For Hospitals',
     title: 'Transform Your Hospital into a Smart Healthcare Institution',
-    subtitle: 'DoctorTrio connects your patients with your doctors, streamlines operations, and integrates with insurance and labs \u2014 all in one system',
+    subtitle: 'DoctorTrio connects your patients with your doctors, streamlines operations, and connects you with labs — all in one system',
     cta: 'Register Your Hospital Now',
     ctaHref: '/en/register/provider',
   },
@@ -22,7 +22,7 @@ const CONTENT: ProviderContent = {
     { icon: '\uD83E\uDDE0', title: 'Smart Pre-Arrival Triage', description: 'Patients triage their symptoms online \u2014 doctors receive a ready summary' },
     { icon: '\uD83D\uDCC5', title: 'Integrated Appointment Management', description: 'Online bookings and walk-ins \u2014 all in one dashboard' },
     { icon: '\uD83D\uDD17', title: 'HIS Integration', description: 'Compatible with Shifa, Neuron, and other systems via API' },
-    { icon: '\uD83D\uDEE1\uFE0F', title: 'Insurance Processing', description: 'Policy verification, pre-authorization, and claims submission \u2014 automated' },
+    { icon: '🛡️', title: 'Insurance Records', description: 'Your doctors record claims and what each insurer paid in their own accounts. Sending to insurers from DoctorTrio is not available yet' },
     { icon: '\uD83D\uDEA8', title: 'ICU Management', description: 'Real-time ICU bed availability for registered hospitals' },
     { icon: '\uD83D\uDCCA', title: 'Reports & Analytics', description: 'Doctor performance, revenue, and patient satisfaction \u2014 all in one report' },
   ],
@@ -32,9 +32,9 @@ const CONTENT: ProviderContent = {
     { number: '3', title: 'Go Live', description: 'Your patients book, triage, and reach you \u2014 instantly' },
   ],
   proofStats: [
-    { value: '8', label: 'HIS Types Supported' },
-    { value: '100%', label: 'Data Encryption' },
-    { value: '15 min', label: 'Average Setup Time' },
+    { value: '8', label: 'ICU Unit Types You Can List' },
+    { value: '2', label: 'Patient Languages: Arabic & English' },
+    { value: 'Free', label: 'Registration' },
   ],
 };
 

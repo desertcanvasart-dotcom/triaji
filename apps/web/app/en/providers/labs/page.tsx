@@ -32,9 +32,9 @@ const CONTENT: ProviderContent = {
     { number: '3', title: 'Deliver Results', description: 'Upload the results and they are automatically sent to the patient and doctor' },
   ],
   proofStats: [
-    { value: '35+', label: 'Test Types in Catalog' },
+    { value: '35', label: 'Test Types in Catalog' },
     { value: '0', label: 'Paper Required' },
-    { value: '100%', label: 'Automatic Notifications' },
+    { value: '4', label: 'Staff Roles, Each with Its Own Access' },
   ],
 };
 

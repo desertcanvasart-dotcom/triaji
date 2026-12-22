@@ -9,7 +9,7 @@ import SiteFooter from '@/components/shared/SiteFooter';
 
 const HERO = {
   headline: { ar: 'قولِّنا بتشتكى من إيه… وهنوصلك بالدكتور المناسب فوراً', en: 'Tell us your symptoms — we\'ll find the right doctor instantly' },
-  sub:      { ar: 'بناءً على الأعراض سيقوم دكتور تريو بتحديد الطبيب + حجز + تحاليل أو أشعة + تأمين — في تجربة واحدة متكاملة', en: 'Based on your symptoms, DoctorTrio identifies the doctor + booking + labs or radiology + insurance — one complete healthcare experience' },
+  sub:      { ar: 'بناءً على الأعراض سيقوم دكتور تريو بتحديد الطبيب + حجز + تحاليل أو أشعة + روشتة — في تجربة واحدة متكاملة', en: 'Based on your symptoms, DoctorTrio identifies the doctor + booking + labs or radiology + prescription — one complete healthcare experience' },
   ctaPatient:  { ar: 'ابدأ التوجيه الطبي', en: 'Start Medical Triage' },
   ctaDoctor:   { ar: 'سجّل كطبيب', en: 'Register as Doctor' },
   ctaProvider: { ar: 'للمستشفيات والعيادات', en: 'For Hospitals & Clinics' },
@@ -19,13 +19,13 @@ const HERO = {
 const TRUST_STATS = {
   ar: [
     { icon: '🗺️', value: '27 محافظة', label: 'يغطي جميع محافظات مصر' },
-    { icon: '🛡️', value: 'AXA · MetLife · Allianz · GlobeMed · Medmark', label: 'شركات التأمين المتصلة' },
+    { icon: '🛡️', value: 'متابعة التأمين', label: 'كل جهة بتسجّل مطالباتها وسداد الشركات' },
     { icon: '🧪', value: 'البرج · المختبر · ألفا', label: 'سلاسل المعامل المتكاملة' },
     { icon: '🏥', value: '6 أنواع', label: 'مستشفيات · عيادات · معامل · أشعة · صيدليات · تأمين' },
   ],
   en: [
     { icon: '🗺️', value: '27 Governorates', label: 'Covering all of Egypt' },
-    { icon: '🛡️', value: 'AXA · MetLife · Allianz · GlobeMed · Medmark', label: 'Connected insurance providers' },
+    { icon: '🛡️', value: 'Insurance tracking', label: 'Providers record their own claims' },
     { icon: '🧪', value: 'Al-Borg · Al-Mokhtabar · Alfa', label: 'Integrated lab chains' },
     { icon: '🏥', value: '6 Provider Types', label: 'Hospitals · Clinics · Labs · Radiology · Pharmacies · Insurance' },
   ],

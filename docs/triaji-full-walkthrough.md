@@ -86,7 +86,7 @@ DoctorTrio is Egypt's first comprehensive healthcare platform. It connects patie
 ### `/` — Homepage
 **What it shows:** Platform showcase landing page with 10 sections.
 - Hero with "Your Complete Health Platform" headline and 3 CTAs (Patient triage, Doctor registration, Provider info)
-- Trust strip: 27 governorates, 5 insurance partners, 3 lab chains, 8 provider types
+- Trust strip: 27 governorates, insurance tracking (providers record their own claims and insurer payments), 3 lab chains, 6 provider types
 - 3-step "How It Works" guide
 - 6 platform pillars (Triage, Records, Labs, Doctors, Insurance, Health AI)
 - For Patients section: 6 primary features + 6 secondary behind "Show more" toggle

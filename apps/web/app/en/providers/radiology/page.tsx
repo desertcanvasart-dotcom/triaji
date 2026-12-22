@@ -32,7 +32,7 @@ const CONTENT: ProviderContent = {
     { number: '3', title: 'Deliver Reports Digitally', description: 'Upload the report and images — the doctor and patient receive them instantly' },
   ],
   proofStats: [
-    { value: '19+', label: 'Radiology Services in Catalog' },
+    { value: '18', label: 'Radiology Services in Catalog' },
     { value: '24/7', label: 'Booking Available' },
     { value: '0', label: 'Paper in the Process' },
   ],
