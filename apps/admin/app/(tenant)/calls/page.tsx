@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import CallLogClient from './CallLogClient';
 import CallbacksPanel from './CallbacksPanel';
 import EnglishToggle from './EnglishToggle';
+import PageHeader from '@/components/ui/PageHeader';
 
 export interface CallbackRow {
   id: string;
@@ -193,14 +194,17 @@ export default async function CallLogPage({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Call Log</h1>
-        {pendingCallbackCount > 0 && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800">
-            {pendingCallbackCount} callback{pendingCallbackCount > 1 ? 's' : ''} pending
-          </span>
-        )}
-      </div>
+      <PageHeader
+        icon="📞"
+        title="Call Log"
+        action={
+          pendingCallbackCount > 0 && (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800">
+              {pendingCallbackCount} callback{pendingCallbackCount > 1 ? 's' : ''} pending
+            </span>
+          )
+        }
+      />
       {activeTenantId && (
         <EnglishToggle tenantId={activeTenantId} initialEnabled={englishEnabled} />
       )}

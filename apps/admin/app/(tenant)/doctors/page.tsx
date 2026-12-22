@@ -8,6 +8,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import { showToast } from '@/components/ui/Toast';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import BulkUploadModal from '@/components/doctors/BulkUploadModal';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Doctor {
   id: string;
@@ -312,33 +313,29 @@ export default function DoctorsPage() {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Doctors</h1>
-          {total > 0 && (
-            <p className="text-sm text-gray-500 mt-1">{total} doctor(s) total</p>
-          )}
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={exportCsv}
-            disabled={exporting || total === 0}
-            className="btn-secondary inline-flex items-center gap-2 disabled:opacity-50"
-            title="Export current view as CSV"
-          >
-            {exporting ? '...' : '📥'} Export CSV
-          </button>
-          <button
-            onClick={() => setShowUploadModal(true)}
-            className="btn-secondary inline-flex items-center gap-2"
-          >
-            📁 Bulk Upload
-          </button>
-          <Link href="/doctors/new" className="btn-primary">
-            + Add Doctor
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        icon="👨‍⚕️"
+        title="Doctors"
+        subtitle={total > 0 && <>{total} doctor(s) total</>}
+        action={
+          <>
+            <button
+              onClick={exportCsv}
+              disabled={exporting || total === 0}
+              className="btn-on-brand-soft"
+              title="Export current view as CSV"
+            >
+              {exporting ? '...' : '📥'} Export CSV
+            </button>
+            <button onClick={() => setShowUploadModal(true)} className="btn-on-brand-soft">
+              📁 Bulk Upload
+            </button>
+            <Link href="/doctors/new" className="btn-on-brand">
+              + Add Doctor
+            </Link>
+          </>
+        }
+      />
 
       {/* Basic Filters */}
       <div className="flex flex-wrap gap-3 mb-3">

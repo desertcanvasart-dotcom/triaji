@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
 import { showToast } from '@/components/ui/Toast';
 import { FormSkeleton } from '@/components/ui/LoadingSkeleton';
+import PageHeader from '@/components/ui/PageHeader';
 
 export default function EditDoctorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -119,7 +120,7 @@ export default function EditDoctorPage({ params }: { params: Promise<{ id: strin
   if (loading) {
     return (
       <div className="max-w-2xl">
-        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Edit Doctor</h1>
+        <PageHeader icon="👨‍⚕️" title="Edit Doctor" />
         <div className="card"><FormSkeleton /></div>
       </div>
     );
@@ -127,7 +128,7 @@ export default function EditDoctorPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="max-w-2xl">
-      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Edit Doctor</h1>
+      <PageHeader icon="👨‍⚕️" title="Edit Doctor" />
       <form onSubmit={handleSubmit} className="card space-y-5">
         <div>
           <label className="label">Name (Arabic) *</label>

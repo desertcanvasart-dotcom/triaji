@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { showToast } from '@/components/ui/Toast';
+import PageHeader from '@/components/ui/PageHeader';
 
 export default function NewEmergencyRulePage() {
   const router = useRouter();
@@ -54,7 +55,7 @@ export default function NewEmergencyRulePage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Add Emergency Rule</h1>
+      <PageHeader icon="🚨" title="Add Emergency Rule" />
       <form onSubmit={handleSubmit} className="card space-y-5">
         <div>
           <label className="label">Rule Name</label>

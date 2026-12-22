@@ -4,6 +4,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
 import { showToast } from '@/components/ui/Toast';
+import PageHeader from '@/components/ui/PageHeader';
 
 export default function NewDoctorPage() {
   const router = useRouter();
@@ -108,7 +109,7 @@ export default function NewDoctorPage() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Add Doctor</h1>
+      <PageHeader icon="👨‍⚕️" title="Add Doctor" />
       <form onSubmit={handleSubmit} className="card space-y-5">
         {/* Arabic Name */}
         <div>

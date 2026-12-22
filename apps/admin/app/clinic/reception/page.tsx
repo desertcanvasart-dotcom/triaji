@@ -1,7 +1,7 @@
 import { requireAdmin } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/server';
 import ReceptionView from '@/components/clinic/ReceptionView';
-import PageHeader from '@/components/clinic/PageHeader';
+import PageHeader from '@/components/ui/PageHeader';
 
 export default async function ReceptionPage() {
   const admin = await requireAdmin();

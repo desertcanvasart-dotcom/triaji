@@ -3,6 +3,7 @@
 import { useState, useEffect, use } from 'react';
 import { FormSkeleton } from '@/components/ui/LoadingSkeleton';
 import { showToast } from '@/components/ui/Toast';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface TenantDetail {
   tenant: {
@@ -98,7 +99,7 @@ export default function TenantDetailPage({ params }: { params: Promise<{ id: str
     setSaving(false);
   }
 
-  if (loading) return <div className="max-w-4xl"><h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Tenant Details</h1><div className="card"><FormSkeleton /></div></div>;
+  if (loading) return <div className="max-w-4xl"><PageHeader icon="🏢" title="Tenant Details" /><div className="card"><FormSkeleton /></div></div>;
   if (!data) return <p className="text-gray-500">Tenant not found.</p>;
 
   const tabs: Array<{ key: TabKey; label: string }> = [
@@ -110,8 +111,7 @@ export default function TenantDetailPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="max-w-4xl">
-      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-2 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">{data.tenant.name_en}</h1>
-      <p className="text-sm text-gray-500 mb-6" dir="rtl">{data.tenant.name_ar}</p>
+      <PageHeader icon="🏢" title={data.tenant.name_en} subtitle={<bdi>{data.tenant.name_ar}</bdi>} />
 
       {/* Tabs */}
       <div className="flex border-b border-gray-200 mb-6">

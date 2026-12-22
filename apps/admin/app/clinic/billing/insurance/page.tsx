@@ -1,6 +1,6 @@
 import { requireAdmin } from '@/lib/auth/session';
 import ProviderInsuranceDashboard from '@/components/insurance/ProviderInsuranceDashboard';
-import PageHeader from '@/components/clinic/PageHeader';
+import PageHeader from '@/components/ui/PageHeader';
 
 export default async function ClinicBillingInsurancePage() {
   const admin = await requireAdmin();

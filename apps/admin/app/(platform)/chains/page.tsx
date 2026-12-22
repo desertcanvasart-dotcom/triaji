@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import PageHeader from '@/components/ui/PageHeader';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -191,8 +192,8 @@ export default function ChainsPage() {
 
   if (loading) {
     return (
-      <div className="p-6">
-        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Lab Chain Management</h1>
+      <div>
+        <PageHeader icon="🧪" title="Lab Chain Management" />
         <div className="grid gap-6 md:grid-cols-3">
           {[1, 2, 3].map((i) => (
             <div key={i} className="bg-white rounded-2xl p-6 animate-pulse shadow-card">
@@ -207,8 +208,8 @@ export default function ChainsPage() {
   }
 
   return (
-    <div className="p-6">
-      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Lab Chain Management</h1>
+    <div>
+      <PageHeader icon="🧪" title="Lab Chain Management" />
 
       <div className="grid gap-6 md:grid-cols-1 lg:grid-cols-3">
         {chains.map((chain) => {

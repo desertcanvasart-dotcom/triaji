@@ -6,6 +6,7 @@ import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
 import { getRoleBadge } from '@/lib/auth/types';
 import type { AdminRole } from '@/lib/auth/types';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface AdminUserRow {
   id: string;
@@ -216,15 +217,18 @@ export default function UsersPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Users</h1>
-        <button className="btn-primary" onClick={() => setShowInvite(!showInvite)}>
-          {showInvite ? 'Close' : 'Invite User'}
-        </button>
-      </div>
+      <PageHeader
+        icon="👥"
+        title="Users"
+        action={
+          <button className="btn-on-brand" onClick={() => setShowInvite(!showInvite)}>
+            {showInvite ? 'Close' : 'Invite User'}
+          </button>
+        }
+      />
 
       {showInvite && (
-        <div className="bg-white rounded-lg p-6 mb-6 shadow-card">
+        <div className="card mb-6">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Invite a new user</h2>
           <form onSubmit={submitInvite} className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <input

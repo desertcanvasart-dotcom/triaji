@@ -5,6 +5,7 @@ import { showToast } from '@/components/ui/Toast';
 import { TableSkeleton } from '@/components/ui/LoadingSkeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface PendingProvider {
   id: string;
@@ -80,13 +81,11 @@ export default function ProviderApprovalsPage() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Provider Approvals</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Facilities that self-registered and are waiting to be activated. Approving turns on the
-          tenant and its admin login and emails the facility.
-        </p>
-      </div>
+      <PageHeader
+        icon="✅"
+        title="Provider Approvals"
+        subtitle="Facilities that self-registered and are waiting to be activated. Approving turns on the tenant and its admin login and emails the facility."
+      />
 
       {loading ? (
         <TableSkeleton rows={5} cols={4} />

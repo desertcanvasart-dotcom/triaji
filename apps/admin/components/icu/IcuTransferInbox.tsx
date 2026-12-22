@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface TransferRequest {
   id: string;
@@ -221,7 +222,7 @@ export default function IcuTransferInbox({ tenantId }: { tenantId: string }) {
         );
       case 'en_route':
         return (
-          <span className="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-1 rounded-full">
+          <span className="bg-teal-50 text-teal-700 text-xs font-semibold px-2 py-1 rounded-full">
             En Route
           </span>
         );
@@ -269,14 +270,7 @@ export default function IcuTransferInbox({ tenantId }: { tenantId: string }) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Transfer Requests</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Manage incoming ICU transfer requests.
-          </p>
-        </div>
-      </div>
+      <PageHeader icon="🚑" title="Transfer Requests" subtitle="Manage incoming ICU transfer requests." />
 
       {error && (
         <div className="bg-red-50 text-red-700 text-sm px-4 py-3 rounded-lg mb-4">

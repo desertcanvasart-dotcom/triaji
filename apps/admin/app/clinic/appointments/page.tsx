@@ -5,7 +5,7 @@ import { canTakeBookings } from '@/lib/auth/types';
 import NewAppointmentButton from '@/components/clinic/NewAppointmentButton';
 import AppointmentActions from '@/components/clinic/AppointmentActions';
 import { CANCELLED_BY_LABEL, cancelReasonLabel, type CancelledBy } from '@triaji/shared/constants/cancellation';
-import PageHeader from '@/components/clinic/PageHeader';
+import PageHeader from '@/components/ui/PageHeader';
 
 export default async function AppointmentsPage() {
   const admin = await requireAdmin();

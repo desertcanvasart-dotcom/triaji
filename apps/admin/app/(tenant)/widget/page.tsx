@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
 import { showToast } from '@/components/ui/Toast';
 import QRCode from 'qrcode';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface WidgetConfig {
   tenant_id: string;
@@ -153,7 +154,7 @@ export default function WidgetPage() {
   if (loading) {
     return (
       <div>
-        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget & Embed</h1>
+        <PageHeader icon="⚙️" title="Widget & Embed" />
         <div className="card animate-pulse h-64" />
       </div>
     );
@@ -162,7 +163,7 @@ export default function WidgetPage() {
   if (!tenant) {
     return (
       <div>
-        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget & Embed</h1>
+        <PageHeader icon="⚙️" title="Widget & Embed" />
         <p className="text-gray-500">No tenant associated with your account. Contact the platform admin.</p>
       </div>
     );
@@ -170,7 +171,7 @@ export default function WidgetPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget & Embed</h1>
+      <PageHeader icon="⚙️" title="Widget & Embed" />
 
       {/* Configuration */}
       <div className="card space-y-5 mb-6">

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
-import PageHeader from '@/components/clinic/PageHeader';
+import PageHeader from '@/components/ui/PageHeader';
 import { clinicToday } from '@/lib/clinic/today';
 
 /** What GET /api/admin/invoices/daily-summary returns (camelCase). */

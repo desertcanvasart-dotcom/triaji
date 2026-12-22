@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
 import { showToast } from '@/components/ui/Toast';
 import { TableSkeleton } from '@/components/ui/LoadingSkeleton';
+import PageHeader from '@/components/ui/PageHeader';
 
 type HisVendor = 'shifa' | 'neuron' | 'generic_rest' | 'mock';
 type AuthType = 'api_key' | 'oauth2' | 'basic';
@@ -84,7 +85,7 @@ const STATUS_BADGE: Record<string, string> = {
   success: 'bg-green-100 text-green-800',
   partial: 'bg-amber-100 text-amber-800',
   failed: 'bg-rose-100 text-rose-800',
-  running: 'bg-blue-100 text-blue-800',
+  running: 'bg-teal-100 text-teal-800',
 };
 
 export default function HISPage() {
@@ -454,7 +455,7 @@ export default function HISPage() {
   if (loading) {
     return (
       <div>
-        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">HIS Integration</h1>
+        <PageHeader icon="🔗" title="HIS Integration" />
         <TableSkeleton rows={4} />
       </div>
     );
@@ -464,7 +465,7 @@ export default function HISPage() {
   if (tenantTier !== 'premium' && tenantTier !== 'enterprise') {
     return (
       <div>
-        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">HIS Integration</h1>
+        <PageHeader icon="🔗" title="HIS Integration" />
         <div className="card">
           <div className="text-center py-12">
             <div className="w-16 h-16 mx-auto mb-4 bg-gray-100 rounded-full flex items-center justify-center">
@@ -488,22 +489,25 @@ export default function HISPage() {
   if (integration && step === 'status') {
     return (
       <div>
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">HIS Integration</h1>
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
-              <span className="w-2 h-2 rounded-full bg-green-500" />
-              Connected
-            </span>
-            <button
-              onClick={handleDisconnect}
-              disabled={disconnecting}
-              className="btn-outline text-sm text-rose-600 border-rose-200 hover:bg-rose-50"
-            >
-              {disconnecting ? 'Disconnecting...' : 'Disconnect'}
-            </button>
-          </div>
-        </div>
+        <PageHeader
+          icon="🔗"
+          title="HIS Integration"
+          action={
+            <>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
+                <span className="w-2 h-2 rounded-full bg-green-500" />
+                Connected
+              </span>
+              <button
+                onClick={handleDisconnect}
+                disabled={disconnecting}
+                className="btn-on-brand !text-rose-700"
+              >
+                {disconnecting ? 'Disconnecting...' : 'Disconnect'}
+              </button>
+            </>
+          }
+        />
 
         {/* Connection info */}
         <div className="card mb-6">
@@ -645,7 +649,7 @@ export default function HISPage() {
   // Setup flow
   return (
     <div>
-      <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">HIS Integration</h1>
+      <PageHeader icon="🔗" title="HIS Integration" />
 
       {/* Step indicator */}
       <div className="flex items-center gap-2 mb-8">

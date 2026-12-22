@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
 import { VerticalBarChart, SimpleLineChart } from '@/components/charts';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface FunnelData {
   impression: number;
@@ -83,7 +84,7 @@ export default function AnalyticsPage() {
   if (loading) {
     return (
       <div>
-        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget Analytics</h1>
+        <PageHeader icon="📊" title="Widget Analytics" />
         <div className="card animate-pulse h-96" />
       </div>
     );
@@ -92,7 +93,7 @@ export default function AnalyticsPage() {
   if (!data || data.totalEvents === 0) {
     return (
       <div>
-        <h1 className="relative ps-4 text-2xl font-bold text-ink mb-6 before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget Analytics</h1>
+        <PageHeader icon="📊" title="Widget Analytics" />
         <div className="card">
           <div className="text-center py-12">
             <div className="text-4xl mb-3">📊</div>
@@ -115,27 +116,24 @@ export default function AnalyticsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Widget Analytics</h1>
-        <div className="flex gap-2">
-          {[7, 14, 30, 90].map((d) => (
-            <button
-              key={d}
-              onClick={() => setDays(d)}
-              className={`px-3 py-1.5 text-sm rounded-lg transition-colors ${
-                days === d
-                  ? 'bg-teal-600 text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              {d}d
-            </button>
-          ))}
-        </div>
-      </div>
+      <PageHeader
+        className="!mb-0"
+        icon="📊"
+        title="Widget Analytics"
+        action={[7, 14, 30, 90].map((d) => (
+          <button
+            key={d}
+            onClick={() => setDays(d)}
+            aria-pressed={days === d}
+            className={days === d ? 'btn-on-brand' : 'btn-on-brand-soft'}
+          >
+            {d}d
+          </button>
+        ))}
+      />
 
       {/* Conversion Cards */}
-      <div className="grid grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="card">
           <p className="text-xs text-gray-500 uppercase tracking-wide">Click Rate</p>
           <p className="text-2xl font-bold text-teal-600 mt-1">{data.conversions.clickRate}%</p>
@@ -143,7 +141,7 @@ export default function AnalyticsPage() {
         </div>
         <div className="card">
           <p className="text-xs text-gray-500 uppercase tracking-wide">Session Rate</p>
-          <p className="text-2xl font-bold text-cyan-600 mt-1">{data.conversions.sessionRate}%</p>
+          <p className="text-2xl font-bold text-teal-700 mt-1">{data.conversions.sessionRate}%</p>
           <p className="text-xs text-gray-400 mt-1">Click → Session</p>
         </div>
         <div className="card">
