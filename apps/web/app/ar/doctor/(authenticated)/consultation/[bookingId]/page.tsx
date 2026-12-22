@@ -7,6 +7,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
 import ExamFieldsCard from '@/components/doctor/ExamFieldsCard';
+import { PastAssessments, useVisitAssessments, VisitAssessmentCard } from '@/components/doctor/VisitAssessments';
 import PatientFileCard from '@/components/doctor/PatientFileCard';
 import LabResultsCard, { type ExamLabResult } from '@/components/doctor/LabResultsCard';
 import { openExamFor } from '@/components/doctor/OpenExamButton';
@@ -319,6 +320,7 @@ export default function ConsultationPage() {
 
   const [completing, setCompleting] = useState(false);
   const { flow, reload: reloadFlow } = useExamFlow(bookingId, 'ar');
+  const assessments = useVisitAssessments(bookingId, 'ar');
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   // Tab system
@@ -563,7 +565,10 @@ export default function ConsultationPage() {
   const patientName = walkIn?.name ?? patient?.name_ar ?? null;
   const otherName = walkIn && !samePersonName(walkIn.name, patient?.name_ar) ? patient.name_ar : null;
 
+  const assessed = assessments.current[0];
+
   const jumpItems: JumpItem[] = [
+    ...(assessed ? [{ id: 'exam-assessment', icon: '⚡', label: 'التقييم السريع' }] : []),
     ...(profile ? [{ id: 'exam-patient', icon: '👤', label: 'بيانات المريض' }] : []),
     ...(summary ? [{ id: 'exam-complaint', icon: '🩺', label: 'الشكوى' }] : []),
     ...(profile ? [{ id: 'exam-history', icon: '📋', label: 'التاريخ الطبي' }] : []),
@@ -688,6 +693,8 @@ export default function ConsultationPage() {
 
       {/* ═══════════ TAB: Summary ═══════════ */}
       {activeTab === 'summary' && (<>
+
+      <VisitAssessmentCard loaded={assessments} lang="ar" />
 
       {/* Card 1: Patient basic info */}
       {profile && (
@@ -861,7 +868,13 @@ export default function ConsultationPage() {
 
       {/* Card 4: Health records (consent-gated) */}
       <section id="exam-file" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 shadow-card">
-        <PatientFileCard bookingId={bookingId} lang="ar" />
+        <PatientFileCard
+          bookingId={bookingId}
+          lang="ar"
+          // The number is registered to someone else: their file is not the place for these.
+          suggest={assessed && !otherName ? { allergies: assessed.entered.allergies, conditions: assessed.entered.conditions } : undefined}
+        />
+        <PastAssessments loaded={assessments} lang="ar" />
       </section>
 
       <section id="exam-records" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 shadow-card">
@@ -1125,9 +1138,11 @@ export default function ConsultationPage() {
             </button>
             {openAccordion === 'consultation_summary' && (
               <div className="px-6 pb-6 border-t border-gray-100">
+                {assessed && <p className="my-4 rounded-xl bg-teal-50 p-3 text-sm text-teal-800">⚡ ملينا الشكوى والقياسات من التقييم السريع. راجعها قبل ما تبعت الملخص.</p>}
                 <ConsultationSummaryForm
                   lang="ar"
                   defaultOpen
+                  initialData={assessed?.draft ?? undefined}
                   onAutoSave={() => {/* auto-save handled by form */}}
                   onSubmit={(formData) => handleDocSubmit('consultation_summary', formData as unknown as Record<string, unknown>)}
                   loading={docLoading}

@@ -42,6 +42,7 @@ const db = { from, rpc: async () => ({ data: h.tables.clinic_queue!.length + 1, 
 
 vi.mock('@/lib/auth/doctor-account', () => ({
   authenticateDoctorWorkspace: async () => ({ id: 'a1', doctor_id: h.doctor, name_ar: 'د', actor: { role: h.role, user_id: 'u1', name: 'x' } }),
+  authenticateDoctorAccount: async () => (h.role === 'doctor' ? { id: 'a1', doctor_id: h.doctor, name_ar: 'د' } : null),
   getDoctorServiceClient: () => db,
 }));
 vi.mock('@anthropic-ai/sdk', () => ({
@@ -55,6 +56,8 @@ vi.mock('@anthropic-ai/sdk', () => ({
 }));
 import { POST as assess } from '@/app/api/doctor/quick-intake/route';
 import { GET as today, POST as act } from '@/app/api/doctor/today/route';
+import { GET as visit } from '@/app/api/doctor/consultation/[bookingId]/assessments/route';
+import { entered, visitDraft } from '@/lib/doctor/quick-assessment/visit';
 import { unseal } from '@/lib/doctor/quick-assessment/saved';
 
 const call = async (fn: (r: never) => Promise<Response>, body: Record<string, unknown>) => {
@@ -145,5 +148,68 @@ describe('saving a quick assessment', () => {
     expect(r.status).toBe(200);
     expect(r.body).not.toHaveProperty('assessment_saved');
     expect(r.body.entry.chief_complaint_ar).toBeNull();
+  });
+});
+
+describe('a saved assessment on the visit page', () => {
+  const PHONE = '+201000000000';
+  const row = (id: string, more: Record<string, unknown>) => ({ id, doctor_id: DOCTOR, patient_name_ar: id, booking_id: null, patient_id: null, patient_phone: null, arrived_at: id, ...more });
+  const input = { sex: 'female', ageMonths: 360, smoker: false, pregnant: true, conditions: ['asthma'], allergies: [], medicines: ['وارفارين'], symptoms: [{ name: 'كحة', since: '', severity: 'mild' }], answers: { fever: false, blood_cough: true }, vitals: { systolic: 120, diastolic: 80, oxygen: 95, temperature: 38.5 } };
+  const saved = (id: string, queue_id: string, doctor_id = DOCTOR) => ({ id, queue_id, doctor_id, input, result: { summary_ar: 'سري', possible_causes: [{ name: 'سبب سري' }] }, assessed_at: `2026-12-22T1${id}:00:00Z`, created_by_role: 'assistant' });
+  const open = async (id: string) => {
+    const res = await visit({ nextUrl: new URL('http://x/?locale=en') } as never, { params: Promise.resolve({ bookingId: id }) });
+    return { status: res.status, body: await res.json() };
+  };
+  beforeEach(() => {
+    Object.assign(h, {
+      role: 'doctor',
+      doctor: DOCTOR,
+      down: false,
+      tables: {
+        bookings: [{ id: 'b1', doctor_id: DOCTOR, patient_id: 'p1' }, { id: 'b9', doctor_id: 'other', patient_id: 'p1' }],
+        patients: [{ id: 'p1', phone_number: PHONE }],
+        clinic_queue: [
+          row('now', { booking_id: 'b1', patient_id: 'p1' }),
+          row('before', { booking_id: 'b0', patient_id: 'p1' }),
+          row('never-opened', { patient_phone: PHONE }),
+          row('someone-else', { patient_id: 'p2', patient_phone: '+201000000001' }),
+          row('other-doctor', { patient_id: 'p1', doctor_id: 'other' }),
+        ],
+        quick_assessments: [saved('1', 'now'), saved('2', 'before'), saved('3', 'never-opened'), saved('4', 'someone-else'), saved('5', 'other-doctor', 'other')],
+      },
+    });
+  });
+
+  it('shows this visit and the patient’s earlier ones, and nobody else’s', async () => {
+    const { body } = await open('b1');
+    expect(body.current.map((a: { id: string }) => a.id)).toEqual(['1']);
+    expect(body.earlier.map((a: { id: string }) => a.id).sort()).toEqual(['2', '3']);
+    expect(body.current[0]).toMatchObject({ patient_name: 'now', by_role: 'assistant', entered: { conditions: ['Asthma'], symptoms: ['Cough, mild'], vitals: ['Blood pressure: 120/80 mmHg', 'Temperature: 38.5 °C', 'Oxygen: 95%'] } });
+    expect(body.earlier.every((a: { draft: unknown }) => a.draft === null)).toBe(true);
+  });
+  it('is for the visit’s own doctor only', async () => {
+    expect((await open('b9')).status).toBe(404);
+    h.role = 'assistant';
+    expect((await open('b1')).status).toBe(401);
+  });
+  it('says so when it cannot load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    h.down = true;
+    expect((await open('b1')).status).toBe(500);
+  });
+  it('drafts both languages from what was entered, never from the AI', async () => {
+    const { draft } = (await open('b1')).body.current[0];
+    expect(draft.historyEn).toContain('- Cough, mild\nPresent: ');
+    expect(draft.historyEn).toMatch(/Not present: .*[Ff]ever/);
+    expect(draft.historyAr).toContain('- كحة، خفيف');
+    expect(draft.historyAr).toContain('أمراض مزمنة: ربو');
+    expect(draft.examinationAr).toContain('الضغط: 120/80 mmHg');
+    expect(Object.keys(draft)).toHaveLength(4);
+    expect(JSON.stringify(draft)).not.toContain('سري');
+  });
+  it('keeps words typed by hand, and leaves out what was not entered', () => {
+    const p = { ...input, sex: 'male', pregnant: null, conditions: [], medicines: [], answers: {}, vitals: {}, symptoms: [{ name: 'حاجة غريبة', since: '', severity: '' }] } as never;
+    expect(visitDraft(p)).toEqual({ historyAr: '- حاجة غريبة', historyEn: '- حاجة غريبة', examinationAr: '', examinationEn: '' });
+    expect(entered(p, 'ar').who).toBe('ذكر، 30 سنة');
   });
 });
