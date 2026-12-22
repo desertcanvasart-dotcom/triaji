@@ -508,7 +508,7 @@ async function finalizeBooking(
   }
 
   // Update booking status to confirmed
-  await supabase
+  const { error: confirmError } = await supabase
     .from('bookings')
     .update({
       status: 'confirmed',
@@ -516,6 +516,8 @@ async function finalizeBooking(
       confirmation_channel: confirmationChannel,
     })
     .eq('id', bookingId);
+  // The patient has the slot and the message by now, so the booking stands.
+  if (confirmError) console.error(`[Booking] ${bookingId} not marked confirmed:`, confirmError.message);
 
   // ─── Chain Patient Registry (non-blocking side effect) ──────────────────
   // AMENDMENT: Triggered ONLY on status → 'confirmed'
@@ -558,13 +560,17 @@ async function finalizeBooking(
 
 // ─── Payment-Pending Booking Flow ─────────────────────────────────────────────
 //
-// Creates a booking with status='payment_pending', then initiates a payment
-// transaction. The booking is confirmed only after the payment webhook fires.
-// No confirmation WhatsApp is sent at this stage.
+// Creates a booking, then initiates a payment transaction. The booking stays
+// 'pending' until the payment webhook fires: a pending booking with an open payment
+// is one awaiting payment (bookingsAwaitingPayment). No confirmation WhatsApp is
+// sent at this stage.
+//
+// If the payment cannot be started, this becomes an ordinary confirmed booking, paid
+// at the clinic, and the caller gets the same answer as for one.
 
 export async function createBookingPaymentPending(
   input: BookingInput,
-): Promise<BookingPaymentPendingResult> {
+): Promise<BookingPaymentPendingResult | BookingResult> {
   const supabase = createServerClient();
 
   // 1. Get session to find patient_id
@@ -613,13 +619,7 @@ export async function createBookingPaymentPending(
 
   await attachClinic(supabase, bookingId, clinicId);
 
-  // 3. Set booking status to payment_pending (not confirmed yet)
-  await supabase
-    .from('bookings')
-    .update({ status: 'payment_pending' })
-    .eq('id', bookingId);
-
-  // 4. Fee: the booked clinic's visit price, else the doctor's
+  // 3. Fee: the booked clinic's visit price, else the doctor's
   const [{ data: doctor }, { data: bookedRow }] = await Promise.all([
     supabase.from('doctors').select('consultation_fee_egp').eq('id', input.doctorId).single(),
     supabase.from('bookings').select(PLACE_EMBED).eq('id', bookingId).maybeSingle(),
@@ -632,7 +632,7 @@ export async function createBookingPaymentPending(
     ) ?? 0;
   const tenantId = clinicId ?? (session.tenant_id as string);
 
-  // 5. Determine preferred payment provider from tenant config
+  // 4. Determine preferred payment provider from tenant config
   const { data: tenantConfig } = await supabase
     .from('tenant_config')
     .select('accepts_online_payment, payment_providers')
@@ -644,7 +644,7 @@ export async function createBookingPaymentPending(
   const enabled = (tenantConfig?.payment_providers ?? []) as PaymentProvider[];
   const provider = enabled.find((p) => OFFERED_PAYMENT_PROVIDERS.includes(p)) ?? 'fawry';
 
-  // 6. Initiate payment transaction in-process (shared with /api/payments/initiate)
+  // 5. Initiate payment transaction in-process (shared with /api/payments/initiate)
   const payment = await initiatePayment({
     payableType: 'booking',
     payableId: bookingId,
@@ -653,19 +653,8 @@ export async function createBookingPaymentPending(
   });
 
   if (!payment.ok) {
-    // Payment initiation failed — still return booking but without payment
     console.error('[createBookingPaymentPending] Payment initiation failed:', payment.error);
-    // Revert to confirmed status so booking is not stuck
-    await supabase
-      .from('bookings')
-      .update({ status: 'confirmed' })
-      .eq('id', bookingId);
-
-    return {
-      bookingId,
-      paymentReference: '',
-      status: 'payment_pending',
-    };
+    return finalizeBooking(input, bookingId, 'native');
   }
 
   return {

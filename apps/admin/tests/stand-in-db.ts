@@ -43,7 +43,11 @@ const COLUMNS: Record<string, string[]> = {
   doctor_tenants: ['doctor_id', 'tenant_id', 'is_primary', 'created_at'],
   specialties: ['id', 'name_ar', 'name_en', 'is_active'],
   governorates: ['id', 'name_ar', 'name_en', 'code'],
-  bookings: ['id', 'tenant_id', 'status', 'appointment_datetime', 'created_at'],
+  bookings: ['id', 'tenant_id', 'status', 'appointment_datetime', 'created_at', 'doctor_id', 'patient_id'],
+  clinic_queue: [
+    'id', 'tenant_id', 'doctor_id', 'patient_id', 'patient_name_ar', 'patient_phone', 'queue_number', 'source',
+    'booking_id', 'queue_date',
+  ],
   clinic_invoices: [
     'id', 'tenant_id', 'patient_pays_egp', 'subtotal_egp', 'status', 'payment_method', 'invoice_number',
     'invoice_date', 'patient_name_ar', 'doctor_id', 'created_at',

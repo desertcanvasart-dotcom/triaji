@@ -18,6 +18,8 @@ interface BookingRow {
   patient_phone: string;
   appointment_datetime: string;
   status: string;
+  /** Pending because the patient still has to pay online. */
+  awaiting_payment?: boolean;
   patient_id?: string;
   cancelled_by?: string | null;
   cancellation_reason?: string | null;
@@ -224,7 +226,7 @@ export default function BookingsPage() {
                         </td>
                         <td className="px-6 py-4">
                           <span className={`badge ${STATUS_COLORS[b.status] ?? 'badge-gray'}`}>
-                            {b.status}
+                            {b.awaiting_payment ? 'awaiting payment' : b.status}
                           </span>
                           {b.status === 'cancelled' && (b.cancelled_by || b.cancellation_reason) && (
                             <span className="block mt-1 text-xs text-gray-500" title={b.cancellation_note ?? undefined}>
@@ -342,7 +344,7 @@ export default function BookingsPage() {
               <div>
                 <p className="text-xs text-gray-500">Status</p>
                 <span className={`badge ${STATUS_COLORS[selectedBooking.status] ?? 'badge-gray'}`}>
-                  {selectedBooking.status}
+                  {selectedBooking.awaiting_payment ? 'awaiting payment' : selectedBooking.status}
                 </span>
               </div>
               <div>

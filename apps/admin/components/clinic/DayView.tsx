@@ -384,6 +384,9 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
                     </td>
                     <td className="px-3 py-3">
                       <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${st.className}`}>{st.label}</span>
+                      {row.awaiting_payment && (
+                        <span className="mt-1 block text-xs font-medium text-amber-700">في انتظار الدفع أونلاين</span>
+                      )}
                       {row.status === 'cancelled' && (row.cancelled_by || row.cancellation_reason) && (
                         <span className="mt-1 block text-xs text-gray-500">
                           {row.cancelled_by && row.cancelled_by in CANCELLED_BY_LABEL
