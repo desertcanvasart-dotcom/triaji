@@ -1,6 +1,7 @@
 import { EMERGENCY_RULES, type RulesInput } from '@triaji/rules-engine';
 import { normalise } from '@/lib/doctor/choices/lists';
 import type { Lang, Patient, Symptom } from './input';
+import { QUESTION_KEYS, QUESTIONS, type Question } from './questions';
 
 /**
  * Fixed safety checks for the quick assessment. They run before the AI, never
@@ -58,13 +59,16 @@ const DENIAL = /(?:^|\s)(?:مفيش|بدون|من غير|لا يوجد|لا تو
 const SUDDEN = /فجاه|مفاجئ|sudden/;
 const RECENT = /ساع|دقيق|دقايق|النهارده|hour|minute|today/;
 
+/** The words before a denial, normalised. */
+export const affirmed = (name: string) => normalise(name).split(DENIAL)[0] ?? '';
+
 export function signsOf(symptoms: Symptom[]): Set<string> {
   const found = new Set<string>();
   for (const s of symptoms) {
     const full = normalise(s.name);
     // Checked on the whole line: "مفيش نبض" is a sign, not a denial.
     if (SIGNS[0]![1].test(full)) found.add('cardiac_arrest');
-    const text = full.split(DENIAL)[0] ?? '';
+    const text = affirmed(s.name);
     const when = normalise(s.since);
     const codes = SIGNS.filter(([, p]) => p.test(text)).flatMap(([c]) => c);
     codes.forEach((c) => found.add(c));
@@ -119,6 +123,13 @@ export function safetyFindings(p: Patient): Finding[] {
   const add = (level: Finding['level'], ar: string, en: string) => out.push({ level, ar, en });
   const has = (...c: string[]) => c.some((x) => signs.has(x));
 
+  // A follow-up answered yes counts as the sign it asks about.
+  const yes: Question[] = QUESTION_KEYS.filter((k) => p.answers[k] === true).map((k) => QUESTIONS[k]);
+  for (const q of yes) {
+    q.codes?.forEach((c) => signs.add(c));
+    if (q.level) add(q.level, q.ar, q.en);
+  }
+
   // A measured temperature counts as the symptom.
   if (v.temperature !== undefined && v.temperature >= 38) signs.add('fever');
   if (v.temperature !== undefined && v.temperature >= 38.5) signs.add('high_fever');
@@ -149,6 +160,7 @@ export function safetyFindings(p: Patient): Finding[] {
 
   // Signs the shared rules do not cover.
   if (has('fever') && has('neck_stiffness')) add('emergency', RULE_NAMES.meningism_signs!.ar, RULE_NAMES.meningism_signs!.en);
+  if (has('purpura')) add(has('fever') ? 'emergency' : 'urgent', 'طفح مابيختفيش مع الضغط', 'Rash that does not fade when pressed');
   if (has('seizure') && !child) add('emergency', 'تشنج', 'Seizure');
   if (has('confusion')) add('emergency', 'تشوش أو تغيّر في الوعي', 'Confusion or altered consciousness');
   if (has('blue_lips')) add('emergency', 'زرقة في الشفايف أو الجلد', 'Blue lips or skin');

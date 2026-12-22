@@ -3,11 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMERGENCY_RULES } from '@triaji/rules-engine';
 import { readyChoices } from '@/lib/doctor/choices/lists';
 import { canBePregnant, toNumber, vitalsProblem, type Patient, type Severity } from '@/lib/doctor/quick-assessment/input';
+import { addGroup } from '@/components/doctor/SymptomList';
+import { currentAnswers, questionsFor } from '@/lib/doctor/quick-assessment/ask';
+import { GROUPS, QUESTION_KEYS, QUESTIONS, TOPICS, type Question } from '@/lib/doctor/quick-assessment/questions';
 import { floorOf, higher, RULE_NAMES, safetyFindings, signsOf } from '@/lib/doctor/quick-assessment/safety';
 
 const sym = (name: string, severity: Severity = '', since = '') => ({ name, since, severity });
 const patient = (p: Partial<Patient> = {}): Patient => ({
-  sex: 'male', ageMonths: 45 * 12, smoker: false, pregnant: false, conditions: [], allergies: [], medicines: [], symptoms: [sym('كحة')], vitals: {}, ...p,
+  sex: 'male', ageMonths: 45 * 12, smoker: false, pregnant: false, conditions: [], allergies: [], medicines: [], symptoms: [sym('كحة')], answers: {}, vitals: {}, ...p,
 });
 const level = (p: Partial<Patient>) => floorOf(safetyFindings(patient(p)));
 const said = (p: Partial<Patient>) => safetyFindings(patient(p)).map((f) => f.en);
@@ -101,6 +104,73 @@ describe('readings', () => {
   it('higher never lowers', () => expect([higher('routine', 'urgent'), higher('emergency', 'urgent')]).toEqual(['urgent', 'emergency']));
 });
 
+const adult = { sex: 'male' as const, ageMonths: 45 * 12, pregnant: null };
+const ask = (symptoms: Patient['symptoms'], who: Parameters<typeof questionsFor>[1] = adult) => questionsFor(symptoms, who);
+
+describe('follow-up questions', () => {
+  it('asks the same in Arabic and English, five or six at most', () => {
+    for (const c of readyChoices('complaint')) {
+      const ar = ask([sym(c.ar)]);
+      expect(ar, c.en).toEqual(ask([sym(c.en)]));
+      expect(ar[0]!.length, c.en).toBeLessThanOrEqual(6);
+    }
+  });
+  it('uses every question somewhere', () => {
+    expect([...new Set(TOPICS.flatMap((t) => t.ask))].sort()).toEqual([...QUESTION_KEYS].sort());
+  });
+  it('never asks twice, nor what is already on the list', () => {
+    const all = ask([sym('ألم بالصدر'), sym('ضيق في التنفس'), sym('كحة')]).flat();
+    expect(new Set(all).size).toBe(all.length);
+    expect(all).not.toContain('breathless');
+    expect(all).not.toContain('chest_pain');
+  });
+  it('asks only what fits the patient', () => {
+    expect(ask([sym('ارتفاع في الحرارة')]).flat()).not.toContain('not_feeding');
+    expect(ask([sym('ارتفاع في الحرارة')], { sex: 'male', ageMonths: 8, pregnant: null }).flat()).toContain('not_feeding');
+    expect(ask([sym('ألم بالبطن')]).flat()).not.toContain('late_period');
+    expect(ask([sym('ألم بالبطن')], { sex: 'female', ageMonths: 360, pregnant: null }).flat()).toContain('late_period');
+    expect(ask([sym('ألم بالبطن')], { sex: 'female', ageMonths: 360, pregnant: true }).flat()).not.toContain('late_period');
+  });
+  it('mixes up neither confusion with a blow nor a denied symptom with a real one', () => {
+    expect(ask([sym('لخبطة')]).flat()).not.toContain('bleeding_on');
+    expect(ask([sym('مفيش كحة')]).flat()).toEqual([]);
+  });
+  it('drops answers when their symptom goes, and unknown keys', () => {
+    const given = { chest_spreads: true, breathless: false, constructor: true, nonsense: true, chest_sweat: 'yes' };
+    expect(currentAnswers(given, [sym('ألم بالصدر')], adult)).toEqual({ chest_spreads: true, breathless: false });
+    expect(currentAnswers(given, [sym('صداع')], adult)).toEqual({});
+  });
+  it('a yes raises the level; a no or no answer never does', () => {
+    expect(level({ symptoms: [sym('ألم بالصدر')] })).toBe('urgent');
+    expect(level({ symptoms: [sym('ألم بالصدر')], answers: { chest_spreads: true } })).toBe('emergency');
+    expect(said({ symptoms: [sym('ألم بالصدر')], answers: { breathless: true } })).toContain('Chest pain with shortness of breath');
+    expect(level({ symptoms: [sym('صداع')], answers: { head_sudden: true } })).toBe('emergency');
+    expect(level({ symptoms: [sym('تنميل بالأطراف')], answers: { one_side: true } })).toBe('emergency');
+    expect(level({ symptoms: [sym('طفح جلدي')], answers: { purpura: true } })).toBe('urgent');
+    expect(level({ symptoms: [sym('ارتفاع في الحرارة')], answers: { purpura: true } })).toBe('emergency');
+    const no = Object.fromEntries(QUESTION_KEYS.map((k) => [k, false]));
+    expect(level({ symptoms: [sym('صداع')], answers: no })).toBe('routine');
+  });
+  it('every yes with a stated level reaches it', () => {
+    for (const k of QUESTION_KEYS) {
+      const q: Question = QUESTIONS[k];
+      if (q.level) expect(safetyFindings(patient({ answers: { [k]: true } })).some((f) => f.level === q.level && f.en === q.en), k).toBe(true);
+    }
+  });
+});
+
+describe('symptom groups', () => {
+  it('uses ready symptoms only, and adds each once', () => {
+    const ready = readyChoices('complaint').map((c) => c.ar);
+    for (const g of GROUPS) {
+      for (const s of g.symptoms) expect(ready, s).toContain(s);
+      const once = addGroup([], g, 'en');
+      expect(once).toHaveLength(g.symptoms.length);
+      expect(addGroup(once, g, 'en')).toEqual(once);
+    }
+  });
+});
+
 // ---- the route
 const h = vi.hoisted(() => ({ signedIn: true, answer: '' as string | Error, sent: '' }));
 vi.mock('@/lib/auth/doctor-account', () => ({ authenticateDoctorWorkspace: async () => (h.signedIn ? { id: 'd1' } : null) }));
@@ -160,6 +230,15 @@ describe('/api/doctor/quick-intake', () => {
     expect(h.sent).toContain('حامل: نعم');
     await post({ ...base, pregnant: true });
     expect(h.sent).not.toContain('حامل');
+  });
+  it('tells the AI what is present, absent and not asked', async () => {
+    const r = await post({ ...base, symptoms: [sym('كحة')], answers: { fever: false, blood_cough: true, belly_hard: true } });
+    expect(h.sent).toContain('- موجود: كحة بدم');
+    expect(h.sent).toContain('- غير موجود: ارتفاع في الحرارة');
+    expect(h.sent).toMatch(/لم يُسأل عنه: .*ضيق في التنفس/);
+    // Not a question a cough asks.
+    expect(h.sent).not.toContain('البطن');
+    expect(r.body).toMatchObject({ urgency_level: 'urgent', safety: [{ text: 'Coughing blood' }] });
   });
   it('accepts the older request shape and months', async () => {
     expect((await post({ sex: 'female', age: 30, conditions: ['diabetes'], symptoms_text: '- ألم بالصدر، شديد', locale: 'en' })).body.urgency_level).toBe('urgent');

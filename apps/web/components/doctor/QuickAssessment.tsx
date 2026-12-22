@@ -5,8 +5,9 @@ import { onlyDigits } from '@triaji/shared/constants/phone';
 import type { ChoiceKind } from '@/lib/doctor/choices/kinds';
 import {
   canBePregnant, CONDITION_KEYS, CONDITIONS, toNumber, VITALS, vitalsProblem,
-  type Lang, type Symptom, type VitalKey, type Vitals,
+  type Answers, type Lang, type Symptom, type VitalKey, type Vitals,
 } from '@/lib/doctor/quick-assessment/input';
+import { currentAnswers, questionsFor } from '@/lib/doctor/quick-assessment/ask';
 import ChoiceInput from './ChoiceInput';
 import SymptomList, { addSymptom } from './SymptomList';
 
@@ -93,6 +94,7 @@ const EMPTY = {
   medicines: [] as string[],
   vitals: {} as Partial<Record<VitalKey, string>>,
   symptoms: [] as Symptom[],
+  answers: {} as Answers,
 };
 const NO_DRAFTS = { condition: '', allergy: '', drug: '', symptom: '' };
 
@@ -179,10 +181,13 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
   const [result, setResult] = useState<Result | null>(null);
 
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
+  const setVital = (key: VitalKey, typed: string) => setForm((f) => ({ ...f, vitals: { ...f.vitals, [key]: typed.slice(0, 6) } }));
   const setDraft = (patch: Partial<typeof NO_DRAFTS>) => setDrafts((d) => ({ ...d, ...patch }));
 
   const ageMonths = form.age === '' ? null : Number(form.age) * (form.unit === 'months' ? 1 : 12);
   const askPregnant = canBePregnant(form.sex, ageMonths);
+
+  const who = { sex: form.sex, ageMonths, pregnant: askPregnant ? form.pregnant : null };
 
   const vitals: Vitals = {};
   let badVital: string | null = null;
@@ -233,6 +238,7 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
           medicines: full.medicines,
           vitals,
           symptoms: full.symptoms,
+          answers: currentAnswers(full.answers, full.symptoms, who),
           locale: lang,
         }),
       });
@@ -265,7 +271,7 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
         inputMode="decimal"
         dir="ltr"
         value={form.vitals[key] ?? ''}
-        onChange={(e) => set({ vitals: { ...form.vitals, [key]: e.target.value.slice(0, 6) } })}
+        onChange={(e) => setVital(key, e.target.value)}
         aria-label={`${VITALS[key][lang]} (${VITALS[key].unit})`}
         className={`${FIELD} pr-16 text-left`}
       />
@@ -322,7 +328,7 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
 
           <section className={CARD}>
             <h2 className="text-lg font-bold text-navy">{t('symptoms')}</h2>
-            <SymptomList lang={lang} value={form.symptoms} onChange={(symptoms) => set({ symptoms })} draft={drafts.symptom} onDraft={(symptom) => setDraft({ symptom })} />
+            <SymptomList lang={lang} value={form.symptoms} onChange={(symptoms) => set({ symptoms })} questions={questionsFor(form.symptoms, who)} answers={form.answers} onAnswer={(key, a) => setForm((f) => ({ ...f, answers: { ...f.answers, [key]: a } }))} draft={drafts.symptom} onDraft={(symptom) => setDraft({ symptom })} />
           </section>
 
           <section className={CARD}>
@@ -340,7 +346,7 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
                       inputMode="numeric"
                       placeholder="120"
                       value={form.vitals.systolic ?? ''}
-                      onChange={(e) => set({ vitals: { ...form.vitals, systolic: e.target.value.slice(0, 6) } })}
+                      onChange={(e) => setVital('systolic', e.target.value)}
                       aria-label={VITALS.systolic[lang]}
                       className={`${FIELD} text-center`}
                     />

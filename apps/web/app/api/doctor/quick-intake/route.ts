@@ -6,6 +6,8 @@ import {
   ageText, canBePregnant, CONDITIONS, VITAL_KEYS, VITALS, vitalsProblem,
   type ConditionKey, type Patient, type Symptom, type Vitals,
 } from '@/lib/doctor/quick-assessment/input';
+import { currentAnswers, questionsFor } from '@/lib/doctor/quick-assessment/ask';
+import { QUESTIONS } from '@/lib/doctor/quick-assessment/questions';
 import { findingText, floorOf, higher, safetyFindings, type Finding } from '@/lib/doctor/quick-assessment/safety';
 
 export const dynamic = 'force-dynamic';
@@ -76,15 +78,18 @@ function readPatient(raw: Record<string, unknown>): Patient {
   // Anything sent that is not a number becomes NaN, which is refused, not ignored.
   for (const key of VITAL_KEYS) if (given[key] !== undefined && given[key] !== null) vitals[key] = typeof given[key] === 'number' ? (given[key] as number) : NaN;
 
+  const pregnant = typeof raw.pregnant === 'boolean' && canBePregnant(sex, ageMonths) ? raw.pregnant : null;
+
   return {
     sex,
     ageMonths,
     smoker: raw.is_smoker === true,
-    pregnant: typeof raw.pregnant === 'boolean' && canBePregnant(sex, ageMonths) ? raw.pregnant : null,
+    pregnant,
     conditions: texts(raw.chronic_conditions ?? raw.conditions, 30),
     allergies: texts(raw.allergies, 20),
     medicines: texts(raw.medicines, 40),
     symptoms,
+    answers: currentAnswers((raw.answers ?? {}) as Record<string, unknown>, symptoms, { sex, ageMonths, pregnant }),
     vitals,
   };
 }
@@ -123,6 +128,7 @@ const QUICK_INTAKE_SYSTEM_PROMPT = `أنت نظام فرز طبي متخصص. س
 لا تطرح أسئلة. حلل ما هو موجود وأعط نتيجة واضحة.
 خد في الاعتبار العلامات الحيوية والحمل والحساسية والأدوية الحالية لو مكتوبة.
 القيم المكتوب عنها "لم تُقَس" غير معروفة: لا تفترض أنها طبيعية، ولو قياسها مهم للحالة اذكره في الخطوات المقترحة.
+في "أسئلة المتابعة": "غير موجود" يعني المريض نفاه، فلا تذكره كعرض. "لم يُسأل عنه" غير معروف، ولو مهم اقترح السؤال عنه في الخطوات المقترحة.
 لو فيه "فحوصات أمان" في البيانات، درجة الإلحاح لا تقل عن المستوى المذكور فيها.
 
 أعط النتيجة بتنسيق JSON فقط بدون أي نص إضافي:
@@ -142,6 +148,10 @@ function describe(p: Patient, findings: Finding[]): string {
   const measured = VITAL_KEYS.filter((k) => p.vitals[k] !== undefined).map((k) => `- ${VITALS[k].ar}: ${p.vitals[k]} ${VITALS[k].unit}`);
   const missing = VITAL_KEYS.filter((k) => p.vitals[k] === undefined).map((k) => VITALS[k].ar);
   const floor = floorOf(findings);
+  const asked = questionsFor(p.symptoms, p).flat();
+  const answered = (a: boolean | undefined) => asked.filter((k) => p.answers[k] === a).map((k) => QUESTIONS[k].ar);
+  const line = (title: string, list: string[]) => (list.length ? [`- ${title}: ${list.join('، ')}`] : []);
+  const followUps = [...line('موجود', answered(true)), ...line('غير موجود', answered(false)), ...line('لم يُسأل عنه', answered(undefined))];
   return [
     'بيانات المريض:',
     `- الجنس: ${p.sex === 'male' ? 'ذكر' : 'أنثى'}`,
@@ -158,6 +168,7 @@ function describe(p: Patient, findings: Finding[]): string {
     '',
     'الأعراض التي يشكو منها:',
     ...p.symptoms.map((s) => `- ${[s.name, s.since, s.severity && SEVERITY[s.severity]].filter(Boolean).join('، ')}`),
+    ...(followUps.length ? ['', 'أسئلة المتابعة:', ...followUps] : []),
     ...(findings.length ? ['', `فحوصات أمان (أقل درجة إلحاح مسموحة: ${floor}):`, ...findings.map((f) => `- ${f.ar}`)] : []),
   ].join('\n');
 }
