@@ -23,7 +23,7 @@ export const canBill = (kind: ProviderKind, role: string) => ROLES[kind].include
 const METHODS: CollectMethod[] = ['cash', 'card', 'bank_transfer'];
 const COLUMNS =
   'id, routing_id, invoice_number, invoice_date, status, patient_name_ar, line_items, subtotal_egp, discount_egp, insurance_covered, patient_pays_egp, payment_method, paid_at, collected_by_name, notes_ar';
-const TABLE = { lab: 'lab_invoices', pharmacy: 'pharmacy_invoices' } as const;
+export const TABLE = { lab: 'lab_invoices', pharmacy: 'pharmacy_invoices' } as const;
 const MAX_LIST = 1000;
 
 type Supabase = ReturnType<typeof createAdminClient>;
@@ -65,7 +65,7 @@ const toInvoice = (r: Row): ProviderInvoice => ({
   paid_on: r.paid_at ? clinicToday(new Date(r.paid_at as string)) : null,
 });
 
-async function access(
+export async function access(
   request: NextRequest,
   kind: ProviderKind,
 ): Promise<{ admin: AdminUser; tenantId: string; db: Supabase } | NextResponse> {
@@ -77,7 +77,7 @@ async function access(
   return { admin, tenantId: admin.tenant_id, db: createAdminClient() };
 }
 
-function failure(kind: ProviderKind, where: string, err: unknown): NextResponse {
+export function failure(kind: ProviderKind, where: string, err: unknown): NextResponse {
   console.error(`[${kind}-invoices] ${where} failed:`, err instanceof Error ? err.message : err);
   return bad('حصل خطأ، حاول تاني.', 500);
 }
@@ -344,12 +344,14 @@ export async function updateInvoice(request: NextRequest, kind: ProviderKind, id
     }
 
     // Only while it is still unpaid, so a double click or a second desk can't act twice.
+    // Money the insurer paid on it has to be undone first.
     const { data, error } = await a.db
       .from(TABLE[kind])
       .update(update)
       .eq('id', id)
       .eq('tenant_id', a.tenantId)
       .eq('status', 'issued')
+      .lte('insurance_paid_egp', body.action === 'cancel' ? 0 : 1e9)
       .select(COLUMNS)
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -357,6 +359,7 @@ export async function updateInvoice(request: NextRequest, kind: ProviderKind, id
 
     const { data: now } = await a.db.from(TABLE[kind]).select('status').eq('id', id).eq('tenant_id', a.tenantId).maybeSingle();
     if (!now) return bad('الفاتورة دي مش موجودة.', 404);
+    if (now.status === 'issued') return bad('شركة التأمين سددت على الفاتورة دي — امسح السداد من صفحة التأمين الأول.', 409);
     return bad(now.status === 'paid' ? 'الفاتورة دي اتحصّلت قبل كده.' : 'الفاتورة دي ملغية.', 409);
   } catch (err) {
     return failure(kind, 'update', err);
