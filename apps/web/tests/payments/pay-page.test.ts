@@ -1,8 +1,8 @@
 // Paying from the pay page: the page's own request goes through the real route, webhook
 // processor and expiry job. The database and the payment companies are small stand-ins.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Row } from './stand-in-db';
 
-type Row = Record<string, any>;
 const h = vi.hoisted(() => ({
   tables: {} as Record<string, Record<string, any>[]>,
   created: [] as Record<string, any>[],
@@ -10,38 +10,10 @@ const h = vi.hoisted(() => ({
   whatsapp: [] as string[],
 }));
 
-vi.mock('@triaji/shared/supabase', () => ({
-  createServerClient: () => ({
-    rpc: async () => ({ data: `PAY-2026-00000${h.tables.payment_transactions!.length + 1}`, error: null }),
-    from: (table: string) => {
-      const tests: ((r: Row) => boolean)[] = [];
-      let change: Row | null = null;
-      const run = () => {
-        const rows = h.tables[table]!.filter((r) => tests.every((ok) => ok(r)));
-        if (change) rows.forEach((r) => Object.assign(r, change));
-        return structuredClone(rows);
-      };
-      const one = async () => ({ data: run()[0] ?? null, error: null });
-      const query: Row = {
-        select: () => query,
-        limit: () => query,
-        update: (c: Row) => ((change = c), query),
-        eq: (k: string, v: unknown) => (tests.push((r) => r[k] === v), query),
-        neq: (k: string, v: unknown) => (tests.push((r) => r[k] !== v), query),
-        in: (k: string, v: unknown[]) => (tests.push((r) => v.includes(r[k])), query),
-        lt: (k: string, v: string) => (tests.push((r) => r[k] < v), query),
-        single: one,
-        maybeSingle: one,
-        insert: async (row: Row) => {
-          h.tables[table]!.push({ id: `txn-${h.tables[table]!.length + 1}`, created_at: new Date().toISOString(), ...row });
-          return { error: null };
-        },
-        then: (done: (v: unknown) => void) => done({ data: run(), error: null }),
-      };
-      return query;
-    },
-  }),
-}));
+vi.mock('@triaji/shared/supabase', async () => {
+  const { standInClient } = await import('./stand-in-db');
+  return { createServerClient: () => standInClient(h) };
+});
 vi.mock('@triaji/payment-adapters', () => ({
   getPaymentAdapter: (provider: string) => ({
     createPayment: async (req: Row) => {

@@ -6,13 +6,16 @@
 
 import { createServerClient } from '@triaji/shared/supabase';
 import { PLACE_EMBED, mapUrl, onePlace, placeAddressAr, placeFee } from '@/lib/booking/place';
-import { sendPaymentReceipt } from './notifications';
+import { sendPaidButNotConfirmed, sendPaymentReceipt } from './notifications';
+import { alertTeamPaidButNotConfirmed } from './team-alert';
 import { sendWhatsAppMessage } from '@/lib/whatsapp/client';
 import { bookingConfirmationMessage, type BookingTemplateData } from '@/lib/whatsapp/templates';
 import type { Lang } from '@triaji/shared/i18n/strings';
 import { getChainForTenant, upsertChainPatient } from '@/lib/chain/patient-recognition';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
+
+type Supabase = ReturnType<typeof createServerClient>;
 
 interface ProviderDetails {
   providerOrderId: string;
@@ -33,20 +36,46 @@ interface ProcessResult {
 
 // ─── Payable Updaters ──────────────────────────────────────────────────────────
 
-async function updateBookingPayable(
-  supabase: ReturnType<typeof createServerClient>,
-  payableId: string,
-  patientPhone: string,
-  lang: Lang,
-) {
-  // Mark booking as confirmed. Patient name, doctor name/specialty, fee and the
-  // formatted date/time are not `bookings` columns — they come from the embedded
-  // patients/doctors/tenants rows (specialty via doctors→specialties) and from
-  // formatting appointment_datetime here.
-  const { data: booking, error } = await supabase
+/**
+ * Confirm the booking that was paid for.
+ *
+ * 'unconfirmed': the money is in but there is no appointment, because the booking was
+ * cancelled first and its slot could not be taken back. 'failed': the database did not
+ * answer, so nothing is known about the appointment.
+ */
+async function settleBooking(
+  supabase: Supabase,
+  bookingId: string,
+): Promise<{ result: 'confirmed' | 'unchanged' } | { result: 'unconfirmed' | 'failed'; why: string }> {
+  const { data: confirmed, error } = await supabase
     .from('bookings')
     .update({ status: 'confirmed' })
-    .eq('id', payableId)
+    .eq('id', bookingId)
+    .in('status', ['pending', 'confirmed'])
+    .select('id');
+  if (error) return { result: 'failed', why: error.message };
+  if (confirmed && confirmed.length > 0) return { result: 'confirmed' };
+
+  // Cancelled, or the visit is already over. Only the database can take the slot back
+  // without another patient getting it at the same moment (migration 108).
+  const { data: outcome, error: retakeError } = await supabase.rpc('retake_expired_booking', {
+    p_booking_id: bookingId,
+  });
+  if (retakeError) {
+    const { data: now } = await supabase.from('bookings').select('status').eq('id', bookingId).maybeSingle();
+    return { result: now?.status === 'cancelled' ? 'unconfirmed' : 'failed', why: retakeError.message };
+  }
+  if (outcome === 'RESTORED') return { result: 'confirmed' };
+  if (outcome === 'NOT_CANCELLED') return { result: 'unchanged' };
+  return { result: 'unconfirmed', why: String(outcome) };
+}
+
+async function sendBookingConfirmation(supabase: Supabase, bookingId: string, patientPhone: string) {
+  // Patient name, doctor name/specialty, fee and the formatted date/time are not
+  // `bookings` columns — they come from the embedded patients/doctors/tenants rows
+  // (specialty via doctors→specialties) and from formatting appointment_datetime here.
+  const { data: booking, error } = await supabase
+    .from('bookings')
     .select(`
       id, appointment_datetime, patient_id, tenant_id,
       patients:patient_id ( name_ar ),
@@ -59,10 +88,11 @@ async function updateBookingPayable(
       ),
       ${PLACE_EMBED}
     `)
+    .eq('id', bookingId)
     .single();
 
   if (error || !booking) {
-    console.error('[processWebhook] Failed to update booking:', error?.message);
+    console.error('[processWebhook] Failed to read booking:', error?.message);
     return;
   }
 
@@ -125,7 +155,7 @@ async function updateBookingPayable(
 }
 
 async function updateClinicInvoice(
-  supabase: ReturnType<typeof createServerClient>,
+  supabase: Supabase,
   payableId: string,
   providerName: string,
 ) {
@@ -144,7 +174,7 @@ async function updateClinicInvoice(
 }
 
 async function updatePharmacyInvoice(
-  supabase: ReturnType<typeof createServerClient>,
+  supabase: Supabase,
   payableId: string,
 ) {
   const { error } = await supabase
@@ -161,7 +191,7 @@ async function updatePharmacyInvoice(
 }
 
 async function updateLabInvoice(
-  _supabase: ReturnType<typeof createServerClient>,
+  _supabase: Supabase,
   _payableId: string,
 ) {
   // lab_order_routing has no payment_status/paid_at columns — the authoritative
@@ -170,7 +200,7 @@ async function updateLabInvoice(
 }
 
 async function updateInsuranceCopay(
-  supabase: ReturnType<typeof createServerClient>,
+  supabase: Supabase,
   payableId: string,
 ) {
   // insurance_claims has no copay_paid/copay_paid_at columns; record the
@@ -186,6 +216,9 @@ async function updateInsuranceCopay(
     console.error('[processWebhook] Failed to update insurance_claim copay:', error.message);
   }
 }
+
+/** Anything else has been paid already. */
+const UNPAID_STATUSES = ['pending', 'processing', 'failed', 'expired'];
 
 // ─── Main Processor ────────────────────────────────────────────────────────────
 
@@ -207,8 +240,8 @@ export async function processPaymentCompletion(
     return { success: false, error: 'Transaction not found' };
   }
 
-  // 2. Idempotent — if already completed, return success
-  if (txn.status === 'completed') {
+  // 2. Idempotent — if already completed (or refunded since), return success
+  if (!UNPAID_STATUSES.includes(txn.status)) {
     return { success: true };
   }
 
@@ -223,7 +256,7 @@ export async function processPaymentCompletion(
   }
 
   // 3. Update payment_transactions
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from('payment_transactions')
     .update({
       status: 'completed',
@@ -233,12 +266,16 @@ export async function processPaymentCompletion(
       webhook_received_at: new Date().toISOString(),
       webhook_payload: providerDetails.webhookPayload,
     })
-    .eq('id', txn.id);
+    .eq('id', txn.id)
+    .in('status', UNPAID_STATUSES)
+    .select('id');
 
   if (updateError) {
     console.error('[processWebhook] Failed to update transaction:', updateError.message);
     return { success: false, error: updateError.message };
   }
+  // The same confirmation sent twice at once: the other one is handling it.
+  if (!updated || updated.length === 0) return { success: true };
 
   // 4. Look up patient for phone + language preference
   const { data: patient } = await supabase
@@ -254,9 +291,23 @@ export async function processPaymentCompletion(
 
   // 5. Update the payable based on payable_type
   switch (txn.payable_type) {
-    case 'booking':
-      await updateBookingPayable(supabase, txn.payable_id, patientPhone, lang);
+    case 'booking': {
+      const settled = await settleBooking(supabase, txn.payable_id);
+      if (settled.result === 'confirmed') {
+        await sendBookingConfirmation(supabase, txn.payable_id, patientPhone);
+      }
+      if (settled.result === 'unconfirmed' || settled.result === 'failed') {
+        console.error(`[processWebhook] ${triaji_reference} paid, booking not confirmed: ${settled.why}`);
+        const paid = { reference: triaji_reference, amount: Number(txn.amount_egp) };
+        await alertTeamPaidButNotConfirmed({ ...paid, bookingId: txn.payable_id, why: settled.why });
+        // Instead of the receipt, which would read as if the appointment went through.
+        if (settled.result === 'unconfirmed') {
+          if (patientPhone) await sendPaidButNotConfirmed(patientPhone, lang, paid);
+          return { success: true };
+        }
+      }
       break;
+    }
     case 'clinic_invoice':
       await updateClinicInvoice(supabase, txn.payable_id, txn.provider);
       break;

@@ -18,6 +18,9 @@
  * Every method the patient tries is its own transaction. While another one for the
  * same booking or invoice is paid or still open, only step 1 applies: an abandoned
  * first try must not cancel a booking that was paid with the second.
+ *
+ * A confirmation can arrive while this runs, so each step only changes what is still
+ * waiting: a payment still pending, and a booking nobody confirmed or cancelled.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -25,6 +28,7 @@ import { createServerClient } from '@triaji/shared/supabase';
 import { sendWhatsAppMessage } from '@/lib/whatsapp/client';
 import { bookingPaymentExpiredMessage } from '@/lib/whatsapp/templates';
 import { sendPaymentExpiredNotification } from '@/lib/payments/notifications';
+import { PAYMENT_EXPIRED_REASON } from '@triaji/shared/constants/cancellation';
 import type { Lang } from '@triaji/shared/i18n/strings';
 
 export const dynamic = 'force-dynamic';
@@ -102,13 +106,17 @@ export async function POST(request: NextRequest) {
         if (othersError) throw new Error(othersError.message);
 
         // 1. Mark transaction as expired
-        await supabase
+        const { data: expired, error: expireError } = await supabase
           .from('payment_transactions')
           .update({
             status: 'expired',
             expired_at: now.toISOString(),
           })
-          .eq('id', txn.id);
+          .eq('id', txn.id)
+          .eq('status', 'pending')
+          .select('id');
+        if (expireError) throw new Error(expireError.message);
+        if (!expired || expired.length === 0) continue;
 
         totalExpired++;
 
@@ -129,34 +137,33 @@ export async function POST(request: NextRequest) {
 
         // 3. Handle based on payable_type
         if (txn.payable_type === 'booking') {
-          // Get booking details before cancelling
-          const { data: booking } = await supabase
+          // Cancel first and give the slot back only if this did it: a booking somebody
+          // already cancelled may have lost its slot to another patient.
+          const { data: cancelled, error: cancelError } = await supabase
             .from('bookings')
+            .update({
+              status: 'cancelled',
+              cancelled_at: now.toISOString(),
+              cancelled_by: 'system',
+              cancellation_reason: PAYMENT_EXPIRED_REASON.code,
+            })
+            .eq('id', txn.payable_id)
+            .eq('status', 'pending')
             .select(`
               id, slot_id, doctor_id,
               doctors:doctor_id ( name_ar, name_en, tenant_id )
-            `)
-            .eq('id', txn.payable_id)
-            .single();
+            `);
+          if (cancelError) throw new Error(cancelError.message);
+          const booking = cancelled?.[0];
 
           if (booking) {
-            // Release the slot
             if (booking.slot_id) {
-              await supabase
+              const { error: slotError } = await supabase
                 .from('doctor_availability')
                 .update({ is_booked: false })
                 .eq('id', booking.slot_id);
+              if (slotError) errors.push(`txn ${txn.id}: slot not released: ${slotError.message}`);
             }
-
-            // Cancel the booking.
-            // `bookings` has no cancelled_reason column; record the reason in notes_ar.
-            await supabase
-              .from('bookings')
-              .update({
-                status: 'cancelled',
-                notes_ar: 'تم الإلغاء — انتهت صلاحية الدفع',
-              })
-              .eq('id', booking.id);
 
             bookingsReleased++;
 

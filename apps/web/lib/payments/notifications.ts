@@ -4,6 +4,8 @@
  */
 
 import { sendWhatsAppMessage, type WhatsAppResult } from '@/lib/whatsapp/client';
+import { sendSMS } from '@triaji/shared/lib/sms/client';
+import { CONTACT_EMAIL } from '@/lib/contact/message';
 import type { Lang } from '@triaji/shared/i18n/strings';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -80,6 +82,44 @@ ${data.description}
 Thank you — DoctorTrio 🏥`;
 
   return sendWhatsAppMessage(phone, message);
+}
+
+// ─── Paid, But Not Confirmed ───────────────────────────────────────────────────
+
+/** The payment came in after the booking was cancelled. Promises nothing about the money. */
+export async function sendPaidButNotConfirmed(
+  phone: string,
+  lang: Lang,
+  data: { reference: string; amount: number },
+): Promise<void> {
+  const amountStr = formatAmount(data.amount, lang);
+  const message =
+    lang === 'ar'
+      ? `استلمنا دفعتك بمبلغ ${amountStr}، لكن موعدك مش مؤكد ⚠️
+
+الدفع وصل بعد ما الحجز اتلغى، وماقدرناش نرجّع الموعد.
+من فضلك ماتدفعش تاني.
+
+كلّمنا على ${CONTACT_EMAIL} وابعت رقم المرجع:
+🔖 ${data.reference}
+
+دكتور تريو 🏥`
+      : `We received your payment of ${amountStr}, but your appointment is not confirmed ⚠️
+
+The payment arrived after the booking was cancelled, and we could not get the appointment back.
+Please do not pay again.
+
+Contact us at ${CONTACT_EMAIL} with your reference:
+🔖 ${data.reference}
+
+DoctorTrio 🏥`;
+
+  try {
+    const result = await sendWhatsAppMessage(phone, message);
+    if (!result.success) await sendSMS(phone, message);
+  } catch (err) {
+    console.error('[payments] Failed to tell the patient the booking is not confirmed:', err);
+  }
 }
 
 // ─── Payment Expired ───────────────────────────────────────────────────────────
