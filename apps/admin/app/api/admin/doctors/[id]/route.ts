@@ -1,38 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin } from '@/lib/auth/api-auth';
-import type { AdminUser } from '@/lib/auth/types';
+import { doctorNotFound, mayUse } from '@/lib/auth/doctor-access';
 import { createAdminClient } from '@/lib/supabase/server';
 import { readableDbError } from '@/lib/db-error';
 
 export const dynamic = 'force-dynamic';
-
-/**
- * May this admin open the doctor (`view`), or change them (`change`)?
- * Platform admins: always. Everyone else: only a doctor of their own facility;
- * a doctor who also works there from another facility can be viewed, not changed.
- */
-async function mayUse(admin: AdminUser, doctorId: string, action: 'view' | 'change'): Promise<boolean> {
-  if (admin.role === 'platform_admin') return true;
-  if (!admin.tenant_id) return false;
-  const supabase = createAdminClient();
-  const { data: own } = await supabase
-    .from('doctors')
-    .select('id')
-    .eq('id', doctorId)
-    .eq('tenant_id', admin.tenant_id)
-    .maybeSingle();
-  if (own) return true;
-  if (action === 'change') return false;
-  const { data: shared } = await supabase
-    .from('doctor_tenants')
-    .select('doctor_id')
-    .eq('doctor_id', doctorId)
-    .eq('tenant_id', admin.tenant_id)
-    .maybeSingle();
-  return !!shared;
-}
-
-const notFound = () => NextResponse.json({ error: 'Doctor not found.' }, { status: 404 });
 
 /** GET /api/admin/doctors/[id] — single doctor */
 export async function GET(
@@ -43,7 +15,7 @@ export async function GET(
   if (authResult instanceof NextResponse) return authResult;
 
   const { id } = await params;
-  if (!(await mayUse(authResult.admin, id, 'view'))) return notFound();
+  if (!(await mayUse(authResult.admin, id, 'view'))) return doctorNotFound();
   const supabase = createAdminClient();
 
   const { data, error } = await supabase
@@ -56,7 +28,7 @@ export async function GET(
     .eq('id', id)
     .single();
 
-  if (error || !data) return notFound();
+  if (error || !data) return doctorNotFound();
 
   return NextResponse.json({ doctor: data });
 }
@@ -71,7 +43,7 @@ export async function PUT(
 
   const { admin } = authResult;
   const { id } = await params;
-  if (!(await mayUse(admin, id, 'change'))) return notFound();
+  if (!(await mayUse(admin, id, 'change'))) return doctorNotFound();
   const supabase = createAdminClient();
 
   const body = await request.json();
@@ -118,7 +90,7 @@ export async function PUT(
     .single();
 
   if (error) {
-    if (error.code === 'PGRST116') return notFound();
+    if (error.code === 'PGRST116') return doctorNotFound();
     return NextResponse.json({ error: readableDbError(error, 'save this doctor') }, { status: 500 });
   }
 
@@ -134,7 +106,7 @@ export async function DELETE(
   if (authResult instanceof NextResponse) return authResult;
 
   const { id } = await params;
-  if (!(await mayUse(authResult.admin, id, 'change'))) return notFound();
+  if (!(await mayUse(authResult.admin, id, 'change'))) return doctorNotFound();
   const supabase = createAdminClient();
 
   const { error } = await supabase

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin } from '@/lib/auth/api-auth';
+import { doctorNotFound, mayUse } from '@/lib/auth/doctor-access';
 import { createAdminClient } from '@/lib/supabase/server';
 import {
   slotsConflict,
@@ -19,6 +20,7 @@ export async function GET(
   if (authResult instanceof NextResponse) return authResult;
 
   const { id } = await params;
+  if (!(await mayUse(authResult.admin, id, 'view'))) return doctorNotFound();
   const supabase = createAdminClient();
 
   const { searchParams } = request.nextUrl;
@@ -60,6 +62,7 @@ export async function POST(
 
   const { admin } = authResult;
   const { id } = await params;
+  if (!(await mayUse(admin, id, 'change'))) return doctorNotFound();
   const supabase = createAdminClient();
   const body = await request.json();
 
