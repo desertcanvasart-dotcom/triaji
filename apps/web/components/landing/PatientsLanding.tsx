@@ -79,7 +79,6 @@ const T = {
         { icon: '🛡️', tag: '', title: 'التأمين والدفع', desc: 'اسأل المكان اللي هتحجز فيه لو بيقبل تأمينك — نصيب التأمين بيتسجّل في الفاتورة وانت بتدفع الباقي' },
         { icon: '👶', tag: '', title: 'ملفات الأطفال', desc: 'منحنيات النمو، جدول التطعيمات المصري، مراحل التطور — كل ده لطفلك' },
         { icon: '💻', tag: '', title: 'دكتور تريو', desc: 'موعد أونلاين + زيارة واحدة للعيادة + متابعة أونلاين — بدل 3 زيارات' },
-        { icon: '📞', tag: 'AI 24/7', title: 'مركز الاتصال الذكي', desc: 'ذكاء اصطناعي يرد على مكالمتك في أي وقت — بدون أخطاء، بدون انتظار' },
         { icon: '🌍', tag: '', title: 'عربي وإنجليزي', desc: 'كل المنصة بالعربي والإنجليزي — اختار اللغة اللي تريحك' },
       ],
       en: [
@@ -92,7 +91,6 @@ const T = {
         { icon: '🛡️', tag: '', title: 'Insurance & Payment', desc: 'Ask the place you book with if it takes your insurance — the insurer\'s share goes on the invoice and you pay the rest' },
         { icon: '👶', tag: '', title: 'Paediatric Profiles', desc: 'Growth charts, Egyptian vaccination schedule, developmental milestones — all for your child' },
         { icon: '💻', tag: '', title: 'Doctor Trio', desc: 'Online consult + one clinic visit + online follow-up — instead of 3 trips' },
-        { icon: '📞', tag: 'AI 24/7', title: 'AI Call Center', desc: 'AI answers your call any time — zero errors, zero waiting' },
         { icon: '🌍', tag: '', title: 'Arabic & English', desc: 'The entire platform in Arabic and English — choose your preferred language' },
       ],
     },

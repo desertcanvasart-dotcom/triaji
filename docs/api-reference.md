@@ -145,7 +145,7 @@ entry is `METHOD /api/path — purpose`. Some routes expose multiple verbs on on
 - `GET /api/clinical-document/[id]/pdf` — authorize + redirect to document PDF
 - `POST /api/interactions/check` — general drug-interaction check
 - `POST /api/embed` — widget triage entrypoint · `GET /api/embed/config` · `POST /api/embed/event`
-- `POST /api/contact` — contact form · `GET /api/health` — liveness + dependency check
+- `POST /api/contact` — contact form (stored in `contact_messages`, then emailed to support) · `GET /api/health` — liveness + dependency check
 - `GET /api/admin/bookings/[id]/patient-history` — doctor view of patient history (consent-gated)
 - `GET,POST /api/admin/doctors/[id]/insurance` — get / set a doctor's accepted insurers
 
