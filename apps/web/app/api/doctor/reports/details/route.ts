@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { isAt, onlyAt, reportPlaces } from '@/lib/doctor/work-place';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,6 +15,7 @@ export const dynamic = 'force-dynamic';
  *   kind=collections  one row per patient payment in the range (payment_date),
  *                     with who took it, plus a total per person.
  *
+ * location=<id> narrows either one to one of the doctor's clinics.
  * format=csv returns the same rows as a CSV file (UTF-8 with BOM, for Excel).
  */
 
@@ -27,6 +29,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const T = {
   unauthorized: { ar: 'سجّل دخولك الأول', en: 'Please sign in' },
   range: { ar: 'اختار فترة صحيحة (لحد سنة)', en: 'Choose a valid range (up to a year)' },
+  clinic: { ar: 'العيادة دي مش موجودة', en: 'That clinic was not found' },
   failed: { ar: 'حصل خطأ، حاول تاني', en: 'Something went wrong, please try again' },
 } as const;
 
@@ -107,13 +110,24 @@ export async function GET(request: NextRequest) {
     if (!account.doctor_id) return NextResponse.json(kind === 'visits' ? { rows: [], totals: null } : { rows: [], by_collector: [] });
     const doctorId = account.doctor_id;
     const supabase = getDoctorServiceClient();
+    const picked = await reportPlaces(supabase, doctorId, sp.get('location'));
+    if (!picked) return NextResponse.json({ error: T.clinic[locale] }, { status: 400 });
+    const { at, places } = picked;
+    // The clinic column: only when there is more than one to tell apart.
+    const several = places.length > 1;
+    const mainPlace = places.find((p) => p.is_main) ?? null;
+    const placeName = (id: unknown): string | null => {
+      if (!several) return null;
+      const p = places.find((x) => x.id === id) ?? mainPlace;
+      return p ? (locale === 'en' ? p.name_en || p.name_ar : p.name_ar) : null;
+    };
 
     if (kind === 'collections') {
-      const payments = await fetchAll((a, b) =>
+      const allPayments = await fetchAll((a, b) =>
         supabase
           .from('clinic_invoice_payments')
           .select(
-            'id, amount_egp, payment_method, payment_date, paid_at, collected_by_name, clinic_invoices!inner(doctor_id, status, invoice_number, patient_name_ar)'
+            'id, amount_egp, payment_method, payment_date, paid_at, collected_by_name, clinic_invoices!inner(doctor_id, status, invoice_number, patient_name_ar, location_id)'
           )
           .eq('clinic_invoices.doctor_id', doctorId)
           .neq('clinic_invoices.status', 'cancelled')
@@ -121,6 +135,9 @@ export async function GET(request: NextRequest) {
           .lte('payment_date', to)
           .order('paid_at', { ascending: false })
           .range(a, b)
+      );
+      const payments = allPayments.filter((p) =>
+        isAt((one(p['clinic_invoices'] as Row | Row[] | null)?.['location_id'] as string | null) ?? null, at)
       );
       const unknownName = locale === 'ar' ? 'مش مسجّل' : 'Not recorded';
       const rows = payments.map((p) => {
@@ -133,6 +150,7 @@ export async function GET(request: NextRequest) {
           collected_by: ((p['collected_by_name'] as string | null) ?? '').trim() || null,
           patient_name: (inv?.['patient_name_ar'] as string | null) ?? null,
           invoice_number: (inv?.['invoice_number'] as string | null) ?? null,
+          clinic: placeName(inv?.['location_id']),
         };
       });
       const byPerson = new Map<string, { name: string | null; count: number; total_egp: number }>();
@@ -154,8 +172,16 @@ export async function GET(request: NextRequest) {
         return csvResponse(
           `collections-${from}-to-${to}.csv`,
           csv(
-            header,
-            rows.map((r) => [r.payment_date, r.patient_name, r.invoice_number, r.amount_egp, M[r.method] ?? r.method, r.collected_by ?? unknownName])
+            several ? [...header, locale === 'ar' ? 'العيادة' : 'Clinic'] : header,
+            rows.map((r) => [
+              r.payment_date,
+              r.patient_name,
+              r.invoice_number,
+              r.amount_egp,
+              M[r.method] ?? r.method,
+              r.collected_by ?? unknownName,
+              ...(several ? [r.clinic] : []),
+            ])
           )
         );
       }
@@ -171,7 +197,7 @@ export async function GET(request: NextRequest) {
       let query = supabase
         .from('clinic_invoices')
         .select(
-          'id, invoice_date, invoice_number, patient_name_ar, status, subtotal_egp, discount_egp, insurance_covered, patient_pays_egp, visit_type_id, insurer_id'
+          'id, invoice_date, invoice_number, patient_name_ar, status, subtotal_egp, discount_egp, insurance_covered, patient_pays_egp, visit_type_id, insurer_id, location_id'
         )
         .eq('doctor_id', doctorId)
         .gte('invoice_date', from)
@@ -179,7 +205,7 @@ export async function GET(request: NextRequest) {
       if ((STATUSES as readonly string[]).includes(status)) query = query.eq('status', status);
       if (UUID_RE.test(insurer)) query = query.eq('insurer_id', insurer);
       if (q) query = query.or(`patient_name_ar.ilike.*${q}*,invoice_number.ilike.*${q}*`);
-      return query.order('invoice_date', { ascending: false }).order('invoice_number', { ascending: false }).range(a, b);
+      return onlyAt(query, at).order('invoice_date', { ascending: false }).order('invoice_number', { ascending: false }).range(a, b);
     });
 
     const ids = invoices.map((i) => i['id'] as string);
@@ -227,6 +253,7 @@ export async function GET(request: NextRequest) {
         remaining_egp: cancelled ? 0 : round(Math.max(0, due - collected)),
         insurance_egp: round(num(i['insurance_covered'])),
         insurer: insurerName.get(i['insurer_id'] as string) ?? null,
+        clinic: placeName(i['location_id']),
       };
     });
     const live = rows.filter((r) => r.status !== 'cancelled');
@@ -248,7 +275,7 @@ export async function GET(request: NextRequest) {
       return csvResponse(
         `visits-${from}-to-${to}.csv`,
         csv(
-          header,
+          several ? [...header, locale === 'ar' ? 'العيادة' : 'Clinic'] : header,
           rows.map((r) => [
             r.invoice_date,
             r.invoice_number,
@@ -261,6 +288,7 @@ export async function GET(request: NextRequest) {
             r.remaining_egp,
             r.insurance_egp,
             r.insurer,
+            ...(several ? [r.clinic] : []),
           ])
         )
       );

@@ -308,7 +308,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
     // Open synchronously so popup blockers allow it, then point it at the link.
     const win = window.open('', '_blank');
     try {
-      const res = await fetch(`/api/doctor/display-link?locale=${lang}`);
+      const res = await fetch(`/api/doctor/display-link?locale=${lang}${placeQuery(workPlace)}`);
       const data = (await res.json()) as { path?: string; error?: string };
       if (!res.ok || !data.path) throw new Error(data.error);
       if (win) win.location.href = data.path;

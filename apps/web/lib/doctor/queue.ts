@@ -89,20 +89,23 @@ export async function enqueue<Row extends { queue_number: number } = QueueEntry>
   throw new Error('Could not assign a queue number');
 }
 
-/** How many patients are still waiting ahead of this number today. */
+/** How many patients are still waiting ahead of this number today (at the same clinic). */
 export async function waitingAhead(
   supabase: SupabaseClient,
   doctorId: string,
   day: string,
-  queueNumber: number
+  queueNumber: number,
+  locationId?: string | null
 ): Promise<number> {
-  const { count } = await supabase
+  let query = supabase
     .from('clinic_queue')
     .select('id', { count: 'exact', head: true })
     .eq('doctor_id', doctorId)
     .eq('queue_date', day)
     .eq('status', 'waiting')
     .lt('queue_number', queueNumber);
+  if (locationId) query = query.eq('location_id', locationId);
+  const { count } = await query;
   return count ?? 0;
 }
 
@@ -115,12 +118,12 @@ export async function announceRegistered(
   supabase: SupabaseClient,
   doctorId: string,
   day: string,
-  entry: { queue_number: number; patient_phone: string | null }
+  entry: { queue_number: number; patient_phone: string | null; location_id?: string | null }
 ): Promise<'sent' | 'failed' | 'not_configured' | 'no_phone'> {
   if (!entry.patient_phone) return 'no_phone';
   if (!queueMessagingConfigured()) return 'not_configured';
   try {
-    const ahead = await waitingAhead(supabase, doctorId, day, entry.queue_number);
+    const ahead = await waitingAhead(supabase, doctorId, day, entry.queue_number, entry.location_id);
     const result = await sendQueueRegisteredNotification(entry.patient_phone, entry.queue_number, ahead * AVG_VISIT_MINUTES);
     return result.success ? 'sent' : 'failed';
   } catch (err) {

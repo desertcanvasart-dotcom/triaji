@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createTicketToken } from '@/lib/display-token';
+import { onlyAt, placeNameIfSeveral, EVERY_PLACE, type PlaceFilter } from '@/lib/doctor/work-place';
 import { AVG_VISIT_MINUTES, cairoToday, shortName, waitingAhead } from '@/lib/doctor/queue';
 
 /**
@@ -45,13 +46,21 @@ export async function loadDoctorHeader(supabase: SupabaseClient, doctorId: strin
 }
 
 /** The number in the room right now (most recently called), if any. */
-export async function nowServing(supabase: SupabaseClient, doctorId: string, day: string): Promise<number | null> {
-  const { data } = await supabase
-    .from('clinic_queue')
-    .select('queue_number')
-    .eq('doctor_id', doctorId)
-    .eq('queue_date', day)
-    .eq('status', 'called')
+export async function nowServing(
+  supabase: SupabaseClient,
+  doctorId: string,
+  day: string,
+  at: PlaceFilter = EVERY_PLACE
+): Promise<number | null> {
+  const { data } = await onlyAt(
+    supabase
+      .from('clinic_queue')
+      .select('queue_number')
+      .eq('doctor_id', doctorId)
+      .eq('queue_date', day)
+      .eq('status', 'called'),
+    at
+  )
     .order('called_at', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -66,6 +75,8 @@ export interface TicketEntry {
   status: 'waiting' | 'called' | 'completed' | 'no_show' | 'left' | 'skipped';
   patient_name_ar: string | null;
   arrived_at: string;
+  /** The doctor's clinic (migration 097). */
+  location_id: string | null;
 }
 
 export type TicketState = 'waiting' | 'called' | 'done' | 'expired';
@@ -96,14 +107,18 @@ export async function ticketView(
       : entry.status === 'waiting' || entry.status === 'skipped'
         ? 'waiting'
         : 'done';
-  const [ahead, serving] = state === 'waiting'
-    ? await Promise.all([
-        waitingAhead(supabase, entry.doctor_id, day, entry.queue_number),
-        nowServing(supabase, entry.doctor_id, day),
-      ])
-    : [0, today ? await nowServing(supabase, entry.doctor_id, day) : null];
+  // Only the patient's own clinic counts: its queue, its room, its name.
+  const at: PlaceFilter = entry.location_id
+    ? { several: true, place: { id: entry.location_id, is_main: false } }
+    : EVERY_PLACE;
+  const [ahead, serving, placeName] = await Promise.all([
+    state === 'waiting' ? waitingAhead(supabase, entry.doctor_id, day, entry.queue_number, entry.location_id) : 0,
+    today ? nowServing(supabase, entry.doctor_id, day, at) : null,
+    placeNameIfSeveral(supabase, entry.doctor_id, entry.location_id),
+  ]);
   return {
     ...header,
+    clinic: placeName ?? header.clinic,
     ticket: createTicketToken(entry.id),
     number: entry.queue_number,
     name: shortName(entry.patient_name_ar),
@@ -116,7 +131,7 @@ export async function ticketView(
   };
 }
 
-export const TICKET_COLUMNS = 'id, doctor_id, queue_date, queue_number, status, patient_name_ar, arrived_at';
+export const TICKET_COLUMNS = 'id, doctor_id, queue_date, queue_number, status, patient_name_ar, arrived_at, location_id';
 
 /** "2026-12-21T14:30:00Z" (floating clinic-local) → minutes since midnight. */
 export function wallMinutes(iso: string): number {

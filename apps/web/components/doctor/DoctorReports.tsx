@@ -7,6 +7,12 @@ import type { Lang } from '@triaji/shared/i18n';
 import { expenseCategoryLabel } from '@/lib/doctor/expenses';
 
 const T = {
+  allClinics:  { ar: 'كل العيادات', en: 'All clinics' },
+  clinic:      { ar: 'العيادة', en: 'Clinic' },
+  clinicNote:  {
+    ar: 'المصروفات واللي بتدفعه شركات التأمين وصافي الربح بيتحسبوا لكل العيادات مع بعض، فمش ظاهرين هنا.',
+    en: 'Expenses, insurer payments and net profit are kept for all clinics together, so they are not shown here.',
+  },
   title:       { ar: 'التقارير', en: 'Reports' },
   subtitle:    {
     ar: 'أرقام عيادتك في الفترة اللي تختارها: المرضى، المواعيد، والدخل.',
@@ -96,6 +102,8 @@ interface Report {
   by_method: { method: string; collected_egp: number }[];
   expenses?: { total_egp: number; unpaid_egp?: number; by_category: { category: string; total_egp: number }[] } | null;
   net_profit_egp?: number | null;
+  /** The clinic picker's choices; empty for a doctor with one clinic. */
+  places?: { id: string; name_ar: string; name_en: string | null }[];
   insurers?: { received_egp: number; by_insurer: { name: string; received_egp: number }[] } | null;
 }
 
@@ -133,6 +141,8 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
   const [range, setRange] = useState(() => presetRange('thisMonth'));
   const [draft, setDraft] = useState(range);
   const [report, setReport] = useState<Report | null>(null);
+  const [place, setPlace] = useState('');
+  const [places, setPlaces] = useState<NonNullable<Report['places']>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -141,7 +151,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
       setLoading(true);
       setError('');
       try {
-        const res = await fetch(`/api/doctor/reports?from=${r.from}&to=${r.to}&locale=${lang}`);
+        const res = await fetch(`/api/doctor/reports?from=${r.from}&to=${r.to}&locale=${lang}${place ? `&location=${encodeURIComponent(place)}` : ''}`);
         const data = await res.json();
         if (!res.ok) {
           setError(data.error ?? T.loadFailed[lang]);
@@ -149,6 +159,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
           return;
         }
         setReport(data as Report);
+        setPlaces((data as Report).places ?? []);
       } catch {
         setError(T.loadFailed[lang]);
         setReport(null);
@@ -156,7 +167,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
         setLoading(false);
       }
     },
-    [lang]
+    [lang, place]
   );
 
   useEffect(() => {
@@ -213,6 +224,27 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
         <h1 className="flex items-center gap-2 text-2xl font-bold text-white"><span aria-hidden>📊</span>{t('title')}</h1>
         <p className="mt-1 text-sm text-white/85">{t('subtitle')}</p>
       </div>
+
+      {places.length > 1 && (
+        <div className="mt-5 space-y-2">
+          <label className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-700">
+            📍 {t('clinic')}
+            <select
+              value={place}
+              onChange={(e) => setPlace(e.target.value)}
+              className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900"
+            >
+              <option value="">{t('allClinics')}</option>
+              {places.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {lang === 'en' ? p.name_en || p.name_ar : p.name_ar}
+                </option>
+              ))}
+            </select>
+          </label>
+          {place && <p className="text-xs text-gray-500">{t('clinicNote')}</p>}
+        </div>
+      )}
 
       <div className="mt-5 flex flex-wrap items-end gap-2">
         {(['thisMonth', 'lastMonth', 'last7', 'thisYear'] as Preset[]).map((p) => (
@@ -434,7 +466,7 @@ export default function DoctorReports({ lang }: { lang: Lang }) {
         </div>
       )}
 
-      <ReportDetails lang={lang} from={range.from} to={range.to} />
+      <ReportDetails lang={lang} from={range.from} to={range.to} place={place} />
     </div>
   );
 }
