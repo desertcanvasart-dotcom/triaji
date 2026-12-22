@@ -103,17 +103,30 @@ function calculateAge(dateOfBirth: string): number {
   return age;
 }
 
-function buildDoctorAssets(account: DoctorAccount): DoctorAssets {
+/** The clinic the visit was at (migration 095); its details head the PDF. */
+interface VisitPlace {
+  name_ar: string | null;
+  name_en: string | null;
+  address_ar: string | null;
+  address_en: string | null;
+  area_ar: string | null;
+  phone: string | null;
+}
+
+function buildDoctorAssets(account: DoctorAccount, place: VisitPlace | null): DoctorAssets {
+  const street = place ? [place.address_ar, place.area_ar].filter((x) => x && x.trim()).join('، ') : '';
   return {
     name_ar: account.name_ar,
     name_en: account.name_en,
     specialty_ar: account.specialty_ar,
     syndicate_number: account.syndicate_number,
-    clinic_name_ar: account.clinic_name_ar,
-    clinic_name_en: account.clinic_name_en,
-    clinic_address_ar: account.clinic_address_ar,
-    clinic_address_en: account.clinic_address_en,
-    clinic_phone: account.clinic_phone,
+    // A visit at one of several clinics prints that clinic's name, address
+    // and phone; anything the clinic leaves empty falls back to the account.
+    clinic_name_ar: place?.name_ar || account.clinic_name_ar,
+    clinic_name_en: place?.name_en || account.clinic_name_en,
+    clinic_address_ar: street || account.clinic_address_ar,
+    clinic_address_en: place?.address_en || account.clinic_address_en,
+    clinic_phone: place?.phone || account.clinic_phone,
     signature_url: account.signature_url,
     stamp_url: account.stamp_url,
     use_text_stamp: account.use_text_stamp,
@@ -165,7 +178,7 @@ export async function POST(request: NextRequest) {
     // 3. Verify doctor owns this booking
     const { data: booking, error: bookingError } = await supabase
       .from('bookings')
-      .select('id, patient_id, doctor_id, session_id')
+      .select('id, patient_id, doctor_id, session_id, doctor_locations:location_id ( name_ar, name_en, address_ar, address_en, area_ar, phone )')
       .eq('id', bookingId)
       .single();
 
@@ -325,7 +338,11 @@ export async function POST(request: NextRequest) {
     const patientDob = typedPatient?.patient_profiles?.[0]?.date_of_birth ?? null;
 
     // 6. Build PDF assets
-    const doctorAssets = buildDoctorAssets(doctorAccount);
+    const placeEmbed = (booking as { doctor_locations?: VisitPlace | VisitPlace[] | null }).doctor_locations ?? null;
+    const doctorAssets = buildDoctorAssets(
+      doctorAccount,
+      Array.isArray(placeEmbed) ? (placeEmbed[0] ?? null) : placeEmbed
+    );
     const meta: DocumentMeta = {
       document_number: docNumber,
       date: new Date(),

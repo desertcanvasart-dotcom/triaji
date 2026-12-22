@@ -5,6 +5,7 @@
 // that calls POST /api/lab/route-order with the health_record_id + selected lab_tenant_id.
 // Use the GET /api/lab/nearby endpoint to let the doctor pick a lab.
 
+import { storedWorkPlace } from '@/lib/doctor/work-place-client';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -402,7 +403,7 @@ export default function ConsultationPage() {
             const called = await fetch('/api/doctor/today', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'call_next', locale: 'en' }),
+              body: JSON.stringify({ action: 'call_next', locale: 'en', location_id: storedWorkPlace() ?? undefined }),
             });
             if (called.ok) {
               const json = (await called.json()) as { entry?: { booking_id?: string | null } };

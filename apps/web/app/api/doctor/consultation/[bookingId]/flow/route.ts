@@ -33,7 +33,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
     const { data: booking } = await supabase
       .from('bookings')
-      .select('id, status, slot_id')
+      .select('id, status, slot_id, location_id, doctor_locations:location_id ( visit_fee_egp, is_main )')
       .eq('id', bookingId)
       .eq('doctor_id', doctorId)
       .maybeSingle();
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const [queueRes, invoicesRes, doctorRes, slotRes] = await Promise.all([
       supabase
         .from('clinic_queue')
-        .select('id, booking_id, queue_number, status, patient_name_ar, visit_type_id')
+        .select('id, booking_id, queue_number, status, patient_name_ar, visit_type_id, location_id')
         .eq('doctor_id', doctorId)
         .eq('queue_date', day)
         .order('queue_number', { ascending: true }),
@@ -62,7 +62,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         : Promise.resolve({ data: null }),
     ]);
 
-    const queue = queueRes.data ?? [];
+    // The booked clinic (migration 095): its price, and only its queue — a
+    // doctor with two clinics never calls a patient waiting at the other one.
+    const place = (Array.isArray(booking.doctor_locations) ? booking.doctor_locations[0] : booking.doctor_locations) as
+      | { visit_fee_egp: number | string | null; is_main: boolean }
+      | null;
+    const placeId = (booking.location_id as string | null) ?? null;
+    const atPlace = (loc: string | null) => !placeId || (loc ? loc === placeId : place?.is_main !== false);
+    const queue = (queueRes.data ?? []).filter((q) => atPlace((q.location_id as string | null) ?? null));
     const mine = queue.find((q) => q.booking_id === bookingId) ?? null;
     const waiting = queue.filter((q) => q.status === 'waiting');
     const next = waiting[0] ?? null;
@@ -94,7 +101,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         .maybeSingle();
       if (vt) visitType = { id: vt.id as string, name: vt.name as string, price_egp: vt.price_egp != null ? num(vt.price_egp) : null };
     }
-    const standardFee = doctorRes.data?.consultation_fee_egp != null ? num(doctorRes.data.consultation_fee_egp) : null;
+    const standardFee =
+      place?.visit_fee_egp != null
+        ? num(place.visit_fee_egp)
+        : doctorRes.data?.consultation_fee_egp != null
+          ? num(doctorRes.data.consultation_fee_egp)
+          : null;
 
     const billed = invoices.map((i) => {
       const paid = round(paidBy.get(i.id as string) ?? 0);

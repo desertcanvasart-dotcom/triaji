@@ -65,6 +65,8 @@ export async function enqueue<Row extends { queue_number: number } = QueueEntry>
     booking_id?: string | null;
     chief_complaint_ar?: string | null;
     visit_type_id?: string;
+    /** The doctor's clinic (migration 097); filled by a trigger when left out. */
+    location_id?: string;
   }
 ): Promise<Row> {
   for (let attempt = 0; attempt < 2; attempt++) {

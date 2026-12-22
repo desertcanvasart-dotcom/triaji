@@ -84,7 +84,19 @@ export async function GET(request: NextRequest) {
   const firstError = queueRes.error ?? bookingsRes.error ?? invoicesRes.error ?? typesRes.error;
   if (firstError) return NextResponse.json({ error: firstError.message }, { status: 500 });
 
-  const doctorFee = doctorRes.data.consultation_fee_egp == null ? null : Number(doctorRes.data.consultation_fee_egp);
+  // The price at this facility: the doctor's clinic linked to it (migration
+  // 094), else the doctor's own price.
+  const { data: herePlace } = await supabase
+    .from('doctor_locations')
+    .select('visit_fee_egp')
+    .eq('doctor_id', doctorId)
+    .eq('tenant_id', tenantId)
+    .eq('is_active', true)
+    .order('is_main', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const fee = herePlace?.visit_fee_egp ?? doctorRes.data.consultation_fee_egp;
+  const doctorFee = fee == null ? null : Number(fee);
   const types = new Map(
     (typesRes.data ?? []).map((t) => [
       t.id as string,

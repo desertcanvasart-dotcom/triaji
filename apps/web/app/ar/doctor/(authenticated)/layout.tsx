@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { DoctorViewProvider, ASSISTANT_PREVIEW_KEY } from '@/components/doctor/DoctorViewContext';
 import LanguageToggle from '@/components/shared/LanguageToggle';
+import WorkPlaceSwitcher from '@/components/doctor/WorkPlaceSwitcher';
 import { AREA, type Area } from '@/components/ui/kit';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -327,6 +328,7 @@ export default function DoctorAuthenticatedLayout({
               </span>
             </>
           )}
+          <WorkPlaceSwitcher lang="ar" />
           </div>
         </div>
 

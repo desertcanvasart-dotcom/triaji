@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { toVisitType } from '@/lib/doctor/visit-types';
+import { isAt, onlyAt, workDay } from '@/lib/doctor/work-place';
 import { announceRegistered as announce, cairoToday, enqueue as enqueueEntry, primaryTenant, type QueueSource } from '@/lib/doctor/queue';
 import {
   sendCalledNotification,
@@ -209,37 +210,45 @@ export async function GET(request: NextRequest) {
     const doctorId = account.doctor_id;
     const supabase = getDoctorServiceClient();
     const day = cairoToday();
+    // "I'm at": the clinic the day is at (only matters with several clinics).
+    const wd = await workDay(supabase, doctorId, request.nextUrl.searchParams.get('location'), day);
 
     const [bookingsRes, queueRes, invoicesRes, doctorRes] = await Promise.all([
       // bookings.session_id and triage_sessions.booking_id both relate these
       // tables; the embed names the session that led to the booking.
-      supabase
-        .from('bookings')
-        .select(`
-          id, tenant_id, slot_id, appointment_datetime, appointment_type, status,
-          patients(name_ar, phone_number),
-          triage_sessions!session_id(session_summaries(chief_complaint_ar, urgency_level))
-        `)
-        .eq('doctor_id', doctorId)
-        .gte('appointment_datetime', `${day}T00:00:00.000Z`)
-        .lt('appointment_datetime', `${nextDay(day)}T00:00:00.000Z`)
-        .order('appointment_datetime', { ascending: true }),
-      supabase
-        .from('clinic_queue')
-        // '*' so the screen keeps working whether or not migration 079
-        // (visit_type_id) is applied yet.
-        .select('*')
-        .eq('doctor_id', doctorId)
-        .eq('queue_date', day)
-        .order('queue_number', { ascending: true }),
-      supabase
-        .from('clinic_invoices')
-        .select(
-          'id, invoice_number, booking_id, queue_entry_id, subtotal_egp, discount_egp, insurance_covered, patient_pays_egp, status'
-        )
-        .eq('doctor_id', doctorId)
-        .eq('invoice_date', day)
-        .order('created_at', { ascending: true }),
+      onlyAt(
+        supabase
+          .from('bookings')
+          .select(`
+            id, tenant_id, slot_id, appointment_datetime, appointment_type, status,
+            patients(name_ar, phone_number),
+            triage_sessions!session_id(session_summaries(chief_complaint_ar, urgency_level))
+          `)
+          .eq('doctor_id', doctorId)
+          .gte('appointment_datetime', `${day}T00:00:00.000Z`)
+          .lt('appointment_datetime', `${nextDay(day)}T00:00:00.000Z`),
+        wd
+      ).order('appointment_datetime', { ascending: true }),
+      onlyAt(
+        supabase
+          .from('clinic_queue')
+          // '*' so the screen keeps working whether or not migration 079
+          // (visit_type_id) is applied yet.
+          .select('*')
+          .eq('doctor_id', doctorId)
+          .eq('queue_date', day),
+        wd
+      ).order('queue_number', { ascending: true }),
+      onlyAt(
+        supabase
+          .from('clinic_invoices')
+          .select(
+            'id, invoice_number, booking_id, queue_entry_id, subtotal_egp, discount_egp, insurance_covered, patient_pays_egp, status'
+          )
+          .eq('doctor_id', doctorId)
+          .eq('invoice_date', day),
+        wd
+      ).order('created_at', { ascending: true }),
       supabase
         .from('doctors')
         .select('tenant_id, consultation_fee_egp')
@@ -381,9 +390,15 @@ export async function GET(request: NextRequest) {
       viewer_role: account.actor.role,
       totals_hidden: !money,
       visit_types: visitTypes,
-      has_clinic: !!doctorRes.data?.tenant_id,
+      has_clinic: !!(wd.place?.tenant_id ?? doctorRes.data?.tenant_id),
+      // The day's clinic sets the visit price; the doctor's own is the fallback.
       consultation_fee_egp:
-        doctorRes.data?.consultation_fee_egp != null ? num(doctorRes.data.consultation_fee_egp) : null,
+        wd.place?.visit_fee_egp ??
+        (doctorRes.data?.consultation_fee_egp != null ? num(doctorRes.data.consultation_fee_egp) : null),
+      work_place: wd.place ? { id: wd.place.id, name_ar: wd.place.name_ar, name_en: wd.place.name_en } : null,
+      places: wd.places,
+      several_places: wd.several,
+      today_place_id: wd.today_place_id,
       rows,
       stats: money ? stats : { ...stats, collected: null, outstanding: null, insurance: null },
     });
@@ -406,6 +421,8 @@ interface ActionBody {
   patient_phone?: string;
   chief_complaint?: string;
   visit_type_id?: string;
+  /** "I'm at": the clinic the action happens at. */
+  location_id?: string;
   locale?: Locale;
 }
 
@@ -427,6 +444,7 @@ export async function POST(request: NextRequest) {
     const supabase = getDoctorServiceClient();
     const day = cairoToday();
     const now = new Date().toISOString();
+    const wd = await workDay(supabase, doctorId, body.location_id, day);
 
     /** A queue entry, only if it belongs to this doctor today. */
     async function ownQueueEntry(id: string | undefined): Promise<QueueRow | null> {
@@ -515,13 +533,15 @@ export async function POST(request: NextRequest) {
 
         const { data: waiting, error: waitingError } = await supabase
           .from('clinic_queue')
-          .select('patient_phone, booking_id')
+          .select('patient_phone, booking_id, location_id')
           .eq('doctor_id', doctorId)
           .eq('queue_date', day)
           .eq('status', 'waiting')
           .limit(MAX_ANNOUNCE);
         if (waitingError) throw new Error(waitingError.message);
-        for (const w of waiting ?? []) add(w.patient_phone as string | null);
+        for (const w of waiting ?? []) {
+          if (isAt(w.location_id as string | null, wd)) add(w.patient_phone as string | null);
+        }
 
         if (body.audience === 'all') {
           const { data: inQueue } = await supabase
@@ -533,7 +553,7 @@ export async function POST(request: NextRequest) {
           const arrived = new Set((inQueue ?? []).map((q) => q.booking_id as string));
           const { data: expected, error: expectedError } = await supabase
             .from('bookings')
-            .select('id, patients(phone_number)')
+            .select('id, location_id, patients(phone_number)')
             .eq('doctor_id', doctorId)
             .in('status', ['pending', 'confirmed'])
             .gte('appointment_datetime', `${day}T00:00:00.000Z`)
@@ -541,7 +561,7 @@ export async function POST(request: NextRequest) {
             .limit(MAX_ANNOUNCE);
           if (expectedError) throw new Error(expectedError.message);
           for (const b of expected ?? []) {
-            if (arrived.has(b.id as string)) continue;
+            if (arrived.has(b.id as string) || !isAt(b.location_id as string | null, wd)) continue;
             add(first(b.patients as PatientEmbed | PatientEmbed[] | null)?.phone_number);
           }
         }
@@ -628,12 +648,14 @@ export async function POST(request: NextRequest) {
         if (!walkInPhone) {
           return NextResponse.json({ error: T.phoneRequired[locale] }, { status: 400 });
         }
-        const tenantId = await primaryTenant(supabase, doctorId);
+        // The facility of the clinic the doctor is at, else their own.
+        const tenantId = wd.place?.tenant_id ?? (await primaryTenant(supabase, doctorId));
         if (!tenantId) {
           return NextResponse.json({ error: T.noClinic[locale] }, { status: 400 });
         }
 
         const entry = await enqueue(supabase, {
+          ...(wd.place ? { location_id: wd.place.id } : {}),
           tenant_id: tenantId,
           doctor_id: doctorId,
           queue_date: day,
@@ -648,12 +670,16 @@ export async function POST(request: NextRequest) {
       }
 
       case 'call_next': {
-        const { data: next } = await supabase
-          .from('clinic_queue')
-          .select('*')
-          .eq('doctor_id', doctorId)
-          .eq('queue_date', day)
-          .eq('status', 'waiting')
+        // The next patient waiting at the clinic the doctor is at.
+        const { data: next } = await onlyAt(
+          supabase
+            .from('clinic_queue')
+            .select('*')
+            .eq('doctor_id', doctorId)
+            .eq('queue_date', day)
+            .eq('status', 'waiting'),
+          wd
+        )
           .order('queue_number', { ascending: true })
           .limit(1)
           .maybeSingle();

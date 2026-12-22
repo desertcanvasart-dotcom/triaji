@@ -1,5 +1,6 @@
 'use client';
 
+import { placeQuery, storedWorkPlace, useWorkPlace } from '@/lib/doctor/work-place-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onSoundChange, playChime, setSoundOn, soundOn } from '@/lib/ui/notify-sound';
 import Link from 'next/link';
@@ -58,6 +59,9 @@ interface TodayData {
   doctor_name_ar: string;
   has_clinic: boolean;
   consultation_fee_egp: number | null;
+  /** "I'm at" (stage D): the clinic this day is shown for, with several clinics. */
+  work_place?: { id: string; name_ar: string; name_en: string | null } | null;
+  several_places?: boolean;
   viewer_role?: 'doctor' | 'assistant';
   visit_types?: VisitTypeOption[];
   rows: Row[];
@@ -242,9 +246,12 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
     return onSoundChange(() => setSound(soundOn()));
   }, []);
 
+  // "I'm at": the clinic this device works at today (stage D).
+  const workPlace = useWorkPlace();
+
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/doctor/today?locale=${lang}`, { cache: 'no-store' });
+      const res = await fetch(`/api/doctor/today?locale=${lang}${placeQuery(workPlace)}`, { cache: 'no-store' });
       if (!res.ok) {
         setLoadError(true);
         return;
@@ -260,7 +267,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
     } finally {
       setLoading(false);
     }
-  }, [lang]);
+  }, [lang, workPlace]);
 
   useEffect(() => {
     load();
@@ -279,7 +286,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
       const res = await fetch('/api/doctor/today', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, locale: lang, ...payload }),
+        body: JSON.stringify({ action, locale: lang, location_id: storedWorkPlace() ?? undefined, ...payload }),
       });
       const result = (await res.json()) as ActionResult;
       if (!res.ok || !result.success) {
@@ -521,7 +528,14 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
         <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><span aria-hidden>🩺</span>{t('title')}</h1>
-          <p className="text-sm text-white/85 mt-1">{formatDay(data.date, lang)}</p>
+          <p className="text-sm text-white/85 mt-1">
+            {formatDay(data.date, lang)}
+            {data.several_places && data.work_place && (
+              <span className="ms-2 inline-flex items-center rounded-full bg-white/20 px-2 py-0.5 text-xs font-semibold text-white">
+                📍 {lang === 'en' ? data.work_place.name_en || data.work_place.name_ar : data.work_place.name_ar}
+              </span>
+            )}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
