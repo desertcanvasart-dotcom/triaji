@@ -69,9 +69,6 @@ export default function SiteFooter({ lang }: { lang: Lang }) {
           <p className="text-xl font-bold text-white mb-1">
             {F.appName[lang]}
           </p>
-          <a href="tel:19009" className="text-teal-100 hover:text-white text-sm font-medium transition-colors" dir="ltr">
-            📞 19009
-          </a>
           <p className="text-teal-100/60 text-xs mt-2">
             {F.copyright[lang]}
           </p>
