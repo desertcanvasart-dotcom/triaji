@@ -7,6 +7,7 @@
 import { createServerClient } from '@triaji/shared/supabase';
 import type { MatchedDoctor, MatchedPlace } from '@triaji/shared/types';
 import { kmBetween, publicPlacesFor } from '@/lib/booking/place';
+import { hospitalDoctorIds } from './hospital';
 
 export interface DoctorMatchInput {
   specialtyId: string;
@@ -17,6 +18,8 @@ export interface DoctorMatchInput {
   radiusKm?: number;
   insuranceCode?: string | null;
 }
+
+const MAX_DOCTORS = 5;
 
 interface RpcDoctorRow {
   id: string;
@@ -159,10 +162,23 @@ async function withPlaces(
  * Strategy 1: PostGIS proximity search (if lat/lng available)
  * Strategy 2: Governorate fallback (if governorate known)
  * Strategy 3: Any doctor with that specialty in Egypt
+ *
+ * With a hospital (tenantId), all three offer only that hospital's doctors.
  */
 export async function matchDoctors(input: DoctorMatchInput): Promise<MatchedDoctor[]> {
   const supabase = createServerClient();
   let matched: MatchedDoctor[] = [];
+
+  // The database functions also return doctors who belong to no hospital, so a
+  // hospital's chat asks for more rows and keeps only its own doctors.
+  const hospital = input.tenantId ? await hospitalDoctorIds(supabase, input.tenantId, input.specialtyId) : null;
+  if (hospital?.length === 0) return [];
+  const limit = hospital ? 500 : MAX_DOCTORS;
+  const offered = (rows: unknown) =>
+    ((rows ?? []) as RpcDoctorRow[])
+      .filter((d) => !hospital || hospital.includes(d.id))
+      .slice(0, MAX_DOCTORS)
+      .map(mapDoctor);
 
   // Strategy 1: precise geo-match if lat/lng available
   if (input.patientLat !== null && input.patientLng !== null) {
@@ -172,26 +188,22 @@ export async function matchDoctors(input: DoctorMatchInput): Promise<MatchedDoct
       p_patient_lng: input.patientLng,
       p_radius_km: input.radiusKm ?? 100,
       p_tenant_id: input.tenantId,
-      p_limit: 5,
+      p_limit: limit,
     });
 
-    if (!error && data && (data as RpcDoctorRow[]).length > 0) {
-      matched = (data as RpcDoctorRow[]).map(mapDoctor);
-    }
+    if (!error) matched = offered(data);
 
     // Expand radius to 200km if no results within initial radius
-    if (matched.length === 0 && !error && (!data || (data as RpcDoctorRow[]).length === 0)) {
+    if (matched.length === 0 && !error) {
       const { data: wider } = await supabase.rpc('find_doctors_near', {
         p_specialty_id: input.specialtyId,
         p_patient_lat: input.patientLat,
         p_patient_lng: input.patientLng,
         p_radius_km: 200,
         p_tenant_id: input.tenantId,
-        p_limit: 5,
+        p_limit: limit,
       });
-      if (wider && (wider as RpcDoctorRow[]).length > 0) {
-        matched = (wider as RpcDoctorRow[]).map(mapDoctor);
-      }
+      matched = offered(wider);
     }
   }
 
@@ -201,23 +213,21 @@ export async function matchDoctors(input: DoctorMatchInput): Promise<MatchedDoct
       p_specialty_id: input.specialtyId,
       p_governorate_id: input.governorateId,
       p_tenant_id: input.tenantId,
-      p_limit: 5,
+      p_limit: limit,
     });
-    if (data && (data as RpcDoctorRow[]).length > 0) {
-      matched = (data as RpcDoctorRow[]).map(mapDoctor);
-    }
+    matched = offered(data);
   }
 
-  // Strategy 3: specialty-only fallback (any doctor in Egypt for this specialty)
+  // Strategy 3: specialty-only fallback (any doctor in Egypt, or in the hospital)
   if (matched.length === 0) {
-    const { data: fallback } = await supabase
+    let query = supabase
       .from('doctors')
       .select('id, name_ar, title_ar, specialty_id, clinic_address_ar, consultation_fee_egp, rating_avg, rating_count, languages, photo_url, governorate_id, offers_telehealth, telehealth_fee_egp')
       .eq('specialty_id', input.specialtyId)
       .eq('is_active', true)
-      .eq('accepting_new_patients', true)
-      .order('rating_avg', { ascending: false })
-      .limit(5);
+      .eq('accepting_new_patients', true);
+    if (hospital) query = query.in('id', hospital);
+    const { data: fallback } = await query.order('rating_avg', { ascending: false }).limit(MAX_DOCTORS);
 
     if (fallback && fallback.length > 0) {
       // Need to fetch specialty and governorate names separately

@@ -117,3 +117,18 @@ export async function createBooking(
 
   return res.json();
 }
+
+/**
+ * Ask the hospital's staff to phone the patient.
+ */
+export async function requestCallback(
+  apiUrl: string,
+  params: { sessionId: string; name: string; phone: string }
+): Promise<void> {
+  const res = await fetch(`${apiUrl}/api/session/callback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) throw new Error(`Callback request failed: ${res.status}`);
+}

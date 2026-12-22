@@ -114,6 +114,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [fromHospital, setFromHospital] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [sessionStatus, setSessionStatus] = useState<'idle' | 'active' | 'completed' | 'escalated'>('idle');
   const [recommendation, setRecommendation] = useState<DoctorRecommendation | null>(null);
@@ -208,18 +209,25 @@ export default function ChatClient({ lang }: ChatClientProps) {
     setPendingPreviews([]);
 
     try {
+      // A hospital's own link: ?tenant=<slug>, or ?t=<id> from its WhatsApp message.
+      const query = new URLSearchParams(window.location.search);
+      const tenantId = query.get('tenant') ?? query.get('t') ?? undefined;
       const sessionRes = await fetch('/api/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ patientId: null, channel: 'app' }),
+        body: JSON.stringify({ patientId: null, tenantId, channel: 'app' }),
       });
-      const sessionData = (await sessionRes.json()) as { session: { id: string }; error?: string };
+      const sessionData = (await sessionRes.json()) as {
+        session: { id: string; tenant_id: string | null };
+        error?: string;
+      };
       if (!sessionRes.ok || !sessionData.session) {
         throw new Error(sessionData.error ?? 'Failed to create session');
       }
 
       const newSessionId = sessionData.session.id;
       setSessionId(newSessionId);
+      setFromHospital(Boolean(sessionData.session.tenant_id));
       setSessionStatus('active');
       updateSessionLocation(newSessionId);
 
@@ -712,7 +720,12 @@ export default function ChatClient({ lang }: ChatClientProps) {
 
           {/* Doctor Recommendation */}
           {sessionStatus === 'completed' && recommendation && bookingStep !== 'confirmed' && (
-            <DoctorList recommendation={recommendation} onBookDoctor={handleBookDoctor} lang={lang} />
+            <DoctorList
+              recommendation={recommendation}
+              onBookDoctor={handleBookDoctor}
+              lang={lang}
+              hospitalSessionId={fromHospital ? sessionId : null}
+            />
           )}
 
           {/* Booking Confirmation */}

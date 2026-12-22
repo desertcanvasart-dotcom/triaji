@@ -3,6 +3,7 @@
  * Creates a new triage session or retrieves an existing one.
  *
  * Body: { patientId: string, tenantId?: string, channel?: string }
+ * tenantId is the hospital's id or slug, as its chat link or widget gives it.
  * Returns: { session: TriageSession }
  *
  * GET /api/session?id=<sessionId>
@@ -11,6 +12,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
+import { hospitalFromLink } from '@/lib/triage/hospital';
 import { createSession, getSession } from '@/lib/triage/session-manager';
 
 export async function POST(request: NextRequest) {
@@ -23,7 +25,7 @@ export async function POST(request: NextRequest) {
 
     const session = await createSession({
       patientId: body.patientId ?? null,
-      tenantId: body.tenantId,
+      tenantId: (await hospitalFromLink(createServerClient(), body.tenantId)) ?? undefined,
       channel: body.channel,
     });
 
