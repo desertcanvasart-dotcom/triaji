@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import ChoiceInput from './ChoiceInput';
 
 type ImagingType =
   | 'xray'
@@ -35,6 +36,7 @@ interface ImagingOrderFormProps {
   onPreview: (data: ImagingOrderFormData) => void;
   onSubmit: (data: ImagingOrderFormData) => Promise<void>;
   loading: boolean;
+  lang?: 'ar' | 'en';
 }
 
 const IMAGING_TYPES: { value: ImagingType; labelAr: string; labelEn: string }[] = [
@@ -74,7 +76,7 @@ const inputClass =
   'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-cairo focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
 const labelClass = 'block text-sm font-medium text-gray-700 font-cairo mb-1';
 
-export default function ImagingOrderForm({ onPreview, onSubmit, loading }: ImagingOrderFormProps) {
+export default function ImagingOrderForm({ onPreview, onSubmit, loading, lang = 'ar' }: ImagingOrderFormProps) {
   const [open, setOpen] = useState(false);
   const [clinicalIndicationAr, setClinicalIndicationAr] = useState('');
   const [clinicalIndicationEn, setClinicalIndicationEn] = useState('');
@@ -137,24 +139,32 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>السبب السريري بالعربي</label>
-              <input
-                type="text"
+              <ChoiceInput
+                kind="imaging_reason"
+                side="ar"
+                lang={lang}
+                value={clinicalIndicationAr}
+                onChange={setClinicalIndicationAr}
+                pair={clinicalIndicationEn}
+                onPairChange={setClinicalIndicationEn}
                 dir="rtl"
                 className={inputClass}
                 placeholder="مثال: ألم أسفل الظهر مزمن"
-                value={clinicalIndicationAr}
-                onChange={(e) => setClinicalIndicationAr(e.target.value)}
               />
             </div>
             <div>
               <label className={`${labelClass} text-left`}>Clinical indication in English</label>
-              <input
-                type="text"
+              <ChoiceInput
+                kind="imaging_reason"
+                side="en"
+                lang={lang}
+                value={clinicalIndicationEn}
+                onChange={setClinicalIndicationEn}
+                pair={clinicalIndicationAr}
+                onPairChange={setClinicalIndicationAr}
                 dir="ltr"
                 className={`${inputClass} text-left`}
                 placeholder="e.g. Chronic lower back pain"
-                value={clinicalIndicationEn}
-                onChange={(e) => setClinicalIndicationEn(e.target.value)}
               />
             </div>
           </div>
@@ -202,25 +212,33 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className={labelClass}>منطقة الجسم بالعربي *</label>
-                    <input
-                      type="text"
+                    <ChoiceInput
+                      kind="imaging_region"
+                      side="ar"
+                      lang={lang}
+                      value={req.bodyRegionAr}
+                      onChange={(v) => updateImaging(req.id, 'bodyRegionAr', v)}
+                      pair={req.bodyRegionEn}
+                      onPairChange={(v) => updateImaging(req.id, 'bodyRegionEn', v)}
                       dir="rtl"
                       required
                       className={inputClass}
                       placeholder="مثال: الفقرات القطنية"
-                      value={req.bodyRegionAr}
-                      onChange={(e) => updateImaging(req.id, 'bodyRegionAr', e.target.value)}
                     />
                   </div>
                   <div>
                     <label className={`${labelClass} text-left`}>Body region in English</label>
-                    <input
-                      type="text"
+                    <ChoiceInput
+                      kind="imaging_region"
+                      side="en"
+                      lang={lang}
+                      value={req.bodyRegionEn}
+                      onChange={(v) => updateImaging(req.id, 'bodyRegionEn', v)}
+                      pair={req.bodyRegionAr}
+                      onPairChange={(v) => updateImaging(req.id, 'bodyRegionAr', v)}
                       dir="ltr"
                       className={`${inputClass} text-left`}
                       placeholder="e.g. Lumbar spine"
-                      value={req.bodyRegionEn}
-                      onChange={(e) => updateImaging(req.id, 'bodyRegionEn', e.target.value)}
                     />
                   </div>
                 </div>
@@ -304,12 +322,14 @@ export default function ImagingOrderForm({ onPreview, onSubmit, loading }: Imagi
                 {/* Clinical reason */}
                 <div>
                   <label className={labelClass}>السبب السريري</label>
-                  <input
-                    type="text"
+                  <ChoiceInput
+                    kind="imaging_reason"
+                    side="ar"
+                    lang={lang}
+                    value={req.clinicalReason}
+                    onChange={(v) => updateImaging(req.id, 'clinicalReason', v)}
                     dir="rtl"
                     className={inputClass}
-                    value={req.clinicalReason}
-                    onChange={(e) => updateImaging(req.id, 'clinicalReason', e.target.value)}
                   />
                 </div>
               </div>

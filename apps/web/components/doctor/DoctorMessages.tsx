@@ -5,6 +5,7 @@ import type { Lang } from '@triaji/shared/i18n';
 import ChatThread, { type ChatMessage } from '@/components/messages/ChatThread';
 import ChatSettingsCard from '@/components/doctor/ChatSettingsCard';
 import { avatarClass, initials } from '@/lib/ui/avatar';
+import ChoiceInput from './ChoiceInput';
 
 /**
  * Doctor inbox: conversations on one side, the open conversation on the other
@@ -381,10 +382,15 @@ function NewConversation({
                 {t('back')}
               </button>
             </div>
-            <textarea
+            <ChoiceInput
+              kind="message"
+              side={lang}
+              lang={lang}
+              multiline
+              arrowOnly
               autoFocus
               value={body}
-              onChange={(e) => setBody(e.target.value.slice(0, 2000))}
+              onChange={(v) => setBody(v.slice(0, 2000))}
               rows={4}
               dir="auto"
               placeholder={t('firstMsg')}

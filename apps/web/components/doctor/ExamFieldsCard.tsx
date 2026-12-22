@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { ExamField } from '@/lib/doctor/exam-fields';
+import ChoiceInput from './ChoiceInput';
 
 /**
  * "Exam details" card on the consultation page: the doctor's custom fields
@@ -184,7 +185,7 @@ export default function ExamFieldsCard({ bookingId, lang }: { bookingId: string;
                     {!f.is_active && <span className="text-xs text-gray-400 font-normal"> {t('archived')}</span>}
                   </span>
                   {f.field_type === 'long_text' ? (
-                    <textarea value={v} onChange={(e) => set(e.target.value)} rows={3} maxLength={4000} className={input} />
+                    <ChoiceInput kind={`field:${f.id}`} side={lang} lang={lang} multiline value={v} onChange={set} rows={3} maxLength={4000} className={input} />
                   ) : f.field_type === 'number' ? (
                     <input value={v} onChange={(e) => set(e.target.value)} inputMode="decimal" dir="ltr" className={input} />
                   ) : f.field_type === 'select' ? (
@@ -221,7 +222,7 @@ export default function ExamFieldsCard({ bookingId, lang }: { bookingId: string;
                       onRemove={() => removeFile(f.id)}
                     />
                   ) : (
-                    <input value={v} onChange={(e) => set(e.target.value)} maxLength={500} className={input} />
+                    <ChoiceInput kind={`field:${f.id}`} side={lang} lang={lang} value={v} onChange={set} maxLength={500} className={input} />
                   )}
                 </Wrapper>
               );

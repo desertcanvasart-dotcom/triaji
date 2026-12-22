@@ -10,7 +10,7 @@
 export const MAX_TEMPLATES_PER_DOCTOR = 200;
 export const MAX_TEMPLATE_MEDICATIONS = 30;
 
-const ROUTES = ['oral', 'injection', 'topical', 'inhaled'] as const;
+const ROUTES = ['oral', 'injection', 'topical', 'inhaled', 'sublingual', 'eye', 'ear', 'nasal', 'rectal', 'vaginal'] as const;
 const FOLLOW_UP_UNITS = ['day', 'week', 'month'] as const;
 
 export type TemplateRoute = (typeof ROUTES)[number];

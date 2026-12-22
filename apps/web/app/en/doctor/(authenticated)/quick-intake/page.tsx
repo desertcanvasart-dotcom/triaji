@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import ChoiceInput from '@/components/doctor/ChoiceInput';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -273,9 +274,13 @@ export default function QuickIntakePage() {
           {/* Step 2: Symptoms */}
           <section className="bg-white rounded-2xl p-6 space-y-4 shadow-card">
             <h2 className="text-lg font-bold text-navy">Symptoms</h2>
-            <textarea
+            <ChoiceInput
+              kind="complaint"
+              side="en"
+              lang="en"
+              multiline
               value={form.symptoms}
-              onChange={(e) => updateSymptoms(e.target.value)}
+              onChange={updateSymptoms}
               placeholder="e.g. Severe headache since morning with fever and neck pain"
               rows={5}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none transition-colors focus:border-teal-500 bg-white resize-y leading-relaxed"

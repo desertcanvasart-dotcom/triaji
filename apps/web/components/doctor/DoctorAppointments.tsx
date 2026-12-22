@@ -9,6 +9,7 @@ import {
   type CancelledBy,
 } from '@triaji/shared/constants/cancellation';
 import { formatSlotClock } from '@/lib/slots';
+import ChoiceInput from './ChoiceInput';
 
 /**
  * "كل المواعيد": every booking of the doctor, with a status filter, dates,
@@ -497,9 +498,13 @@ export default function DoctorAppointments({ lang }: { lang: Lang }) {
             </fieldset>
             <label className="block text-sm text-gray-800">
               <span className="mb-1 block">{t('cancelNote')}</span>
-              <textarea
+              <ChoiceInput
+                kind="cancel_note"
+                side={lang}
+                lang={lang}
+                multiline
                 value={note}
-                onChange={(e) => setNote(e.target.value)}
+                onChange={setNote}
                 rows={2}
                 className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
               />

@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { Lang } from "@triaji/shared/i18n";
 import { formatSlotClock } from "@/lib/slots";
 import { normalizePatientPhone } from "@triaji/shared/constants/phone";
+import ChoiceInput from "./ChoiceInput";
 
 /**
  * Assistant screen: a full-screen front desk for a reception tablet. The big
@@ -462,13 +463,14 @@ export default function AssistantScreen({ lang }: { lang: Lang }) {
                     placeholder={t("phone")}
                     className="rounded-xl bg-white px-4 py-3 text-base text-gray-900 placeholder:text-gray-400 text-end"
                   />
-                  <input
+                  <ChoiceInput
+                    kind="complaint"
+                    side={lang}
+                    lang={lang}
                     value={walkIn.complaint}
-                    onChange={(e) =>
-                      setWalkIn((w) => ({ ...w, complaint: e.target.value }))
-                    }
+                    onChange={(v) => setWalkIn((w) => ({ ...w, complaint: v }))}
                     placeholder={t("complaint")}
-                    className="rounded-xl bg-white px-4 py-3 text-base text-gray-900 placeholder:text-gray-400"
+                    className="w-full rounded-xl bg-white px-4 py-3 text-base text-gray-900 placeholder:text-gray-400"
                   />
                   <div className="flex gap-2">
                     <button

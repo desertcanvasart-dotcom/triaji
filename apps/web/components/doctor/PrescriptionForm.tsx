@@ -3,9 +3,11 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import InteractionAlert from './InteractionAlert';
 import InteractionBadge from './InteractionBadge';
+import ChoiceInput, { QuickPicks } from './ChoiceInput';
+import { DRUG_STRENGTHS } from '@/lib/doctor/choices/drugs';
 import PaediatricDoseCalculator, { type CopyDosePayload } from './PaediatricDoseCalculator';
 import PrescriptionTemplates, { type TemplateDraft } from './PrescriptionTemplates';
-import type { PrescriptionTemplate } from '@/lib/doctor/prescription-templates';
+import type { PrescriptionTemplate, TemplateMedication } from '@/lib/doctor/prescription-templates';
 import type { CheckResult, InteractionOverride } from '@triaji/shared/types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -15,7 +17,7 @@ interface MedicationRow {
   drugNameAr: string;
   drugNameEn: string;
   dose: string;
-  route: 'oral' | 'injection' | 'topical' | 'inhaled';
+  route: TemplateMedication['route'];
   frequencyAr: string;
   frequencyEn: string;
   durationAr: string;
@@ -60,12 +62,30 @@ const ROUTE_OPTIONS: { value: MedicationRow['route']; labelAr: string }[] = [
   { value: 'injection', labelAr: 'حقن' },
   { value: 'topical', labelAr: 'موضعي' },
   { value: 'inhaled', labelAr: 'استنشاق' },
+  { value: 'sublingual', labelAr: 'تحت اللسان' },
+  { value: 'eye', labelAr: 'نقط / مرهم عين' },
+  { value: 'ear', labelAr: 'نقط أذن' },
+  { value: 'nasal', labelAr: 'أنف' },
+  { value: 'rectal', labelAr: 'شرجي' },
+  { value: 'vaginal', labelAr: 'مهبلي' },
 ];
 
 const FOLLOW_UP_UNITS: { value: PrescriptionFormData['followUpUnit']; labelAr: string }[] = [
   { value: 'day', labelAr: 'يوم' },
   { value: 'week', labelAr: 'أسبوع' },
   { value: 'month', labelAr: 'شهر' },
+];
+
+const ALL_STRENGTHS = new Set(Object.values(DRUG_STRENGTHS).flat());
+
+const FOLLOW_UP_PICKS = [
+  { value: '3 day', label: '3 أيام' },
+  { value: '1 week', label: 'أسبوع' },
+  { value: '10 day', label: '10 أيام' },
+  { value: '2 week', label: 'أسبوعين' },
+  { value: '1 month', label: 'شهر' },
+  { value: '3 month', label: '3 شهور' },
+  { value: '6 month', label: '6 شهور' },
 ];
 
 function createEmptyMedication(): MedicationRow {
@@ -102,6 +122,7 @@ const STRINGS = {
     ar: 'تم تطبيق قالب — راجع كل الجرعات حسب وزن وسن الطفل قبل الحفظ.',
     en: 'Template applied — review every dose against the child’s weight and age before saving.',
   },
+  strengths: { ar: 'تركيزات الدواء ده (إنت اللي بتحدد الجرعة)', en: 'Strengths of this medicine (you decide the dose)' },
   sickLeave: { ar: 'إجازة مرضية (أيام)', en: 'Sick leave (days)' },
   sickLeaveHint: { ar: 'سيبها فاضية لو مفيش إجازة. بتتطبع على الروشتة.', en: 'Leave empty for none. Printed on the prescription.' },
   saveBlocked: {
@@ -346,12 +367,26 @@ export default function PrescriptionForm({
     setMedications((prev) => [...prev, createEmptyMedication()]);
   };
 
+  // ── Strengths of the chosen medicine, offered in its dose list ────────────
+
+  // Adult packs: a child's dose comes from the calculator, not from the box.
+  const strengthsFor = (med: MedicationRow) => {
+    const list = isPaediatric ? [] : (DRUG_STRENGTHS[med.drugNameEn.trim().toLowerCase()] ?? []);
+    return { title: STRINGS.strengths[lang], choices: list.map((s) => ({ ar: s, en: '' })) };
+  };
+
   // ── Drug name blur handler ────────────────────────────────────────────────
 
   const handleDrugBlur = (med: MedicationRow) => {
     if (med.drugNameAr || med.drugNameEn) {
       checkInteractions(med.id, med.drugNameAr, med.drugNameEn);
     }
+  };
+
+  const handleDrugPick = (med: MedicationRow, c: { ar: string; en: string }) => {
+    // A strength picked for the previous medicine must not stay on this one.
+    if (c.en !== med.drugNameEn && ALL_STRENGTHS.has(med.dose)) updateMedication(med.id, 'dose', '');
+    checkInteractions(med.id, c.ar, c.en);
   };
 
   // ── Interaction callbacks ─────────────────────────────────────────────────
@@ -478,24 +513,32 @@ export default function PrescriptionForm({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>التشخيص بالعربي</label>
-              <input
-                type="text"
+              <ChoiceInput
+                kind="diagnosis"
+                side="ar"
+                lang={lang}
+                value={diagnosisAr}
+                onChange={setDiagnosisAr}
+                pair={diagnosisEn}
+                onPairChange={setDiagnosisEn}
                 dir="rtl"
                 className={inputClass}
                 placeholder="مثال: التهاب اللوزتين الحاد"
-                value={diagnosisAr}
-                onChange={(e) => setDiagnosisAr(e.target.value)}
               />
             </div>
             <div>
               <label className={`${labelClass} text-left`}>Diagnosis in English</label>
-              <input
-                type="text"
+              <ChoiceInput
+                kind="diagnosis"
+                side="en"
+                lang={lang}
+                value={diagnosisEn}
+                onChange={setDiagnosisEn}
+                pair={diagnosisAr}
+                onPairChange={setDiagnosisAr}
                 dir="ltr"
                 className={`${inputClass} text-left`}
                 placeholder="e.g. Acute tonsillitis"
-                value={diagnosisEn}
-                onChange={(e) => setDiagnosisEn(e.target.value)}
               />
             </div>
           </div>
@@ -555,25 +598,35 @@ export default function PrescriptionForm({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label className={labelClass}>اسم الدواء بالعربي *</label>
-                        <input
-                          type="text"
+                        <ChoiceInput
+                          kind="drug"
+                          side="ar"
+                          lang={lang}
+                          value={med.drugNameAr}
+                          onChange={(v) => updateMedication(med.id, 'drugNameAr', v)}
+                          pair={med.drugNameEn}
+                          onPairChange={(v) => updateMedication(med.id, 'drugNameEn', v)}
+                          onPick={(c) => handleDrugPick(med, c)}
+                          onBlur={() => handleDrugBlur(med)}
                           dir="rtl"
                           required
                           className={inputClass}
-                          value={med.drugNameAr}
-                          onChange={(e) => updateMedication(med.id, 'drugNameAr', e.target.value)}
-                          onBlur={() => handleDrugBlur(med)}
                         />
                       </div>
                       <div>
                         <label className={`${labelClass} text-left`}>Drug name in English</label>
-                        <input
-                          type="text"
+                        <ChoiceInput
+                          kind="drug"
+                          side="en"
+                          lang={lang}
+                          value={med.drugNameEn}
+                          onChange={(v) => updateMedication(med.id, 'drugNameEn', v)}
+                          pair={med.drugNameAr}
+                          onPairChange={(v) => updateMedication(med.id, 'drugNameAr', v)}
+                          onPick={(c) => handleDrugPick(med, c)}
+                          onBlur={() => handleDrugBlur(med)}
                           dir="ltr"
                           className={`${inputClass} text-left`}
-                          value={med.drugNameEn}
-                          onChange={(e) => updateMedication(med.id, 'drugNameEn', e.target.value)}
-                          onBlur={() => handleDrugBlur(med)}
                         />
                       </div>
                     </div>
@@ -582,14 +635,17 @@ export default function PrescriptionForm({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label className={labelClass}>الجرعة / Dose *</label>
-                        <input
-                          type="text"
+                        <ChoiceInput
+                          kind="dose"
+                          side="ar"
+                          lang={lang}
+                          value={med.dose}
+                          onChange={(v) => updateMedication(med.id, 'dose', v)}
+                          suggested={strengthsFor(med)}
                           dir="rtl"
                           required
                           className={inputClass}
                           placeholder="مثال: 500 مجم"
-                          value={med.dose}
-                          onChange={(e) => updateMedication(med.id, 'dose', e.target.value)}
                         />
                       </div>
                       <div>
@@ -614,25 +670,33 @@ export default function PrescriptionForm({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label className={labelClass}>عدد المرات بالعربي *</label>
-                        <input
-                          type="text"
+                        <ChoiceInput
+                          kind="frequency"
+                          side="ar"
+                          lang={lang}
+                          value={med.frequencyAr}
+                          onChange={(v) => updateMedication(med.id, 'frequencyAr', v)}
+                          pair={med.frequencyEn}
+                          onPairChange={(v) => updateMedication(med.id, 'frequencyEn', v)}
                           dir="rtl"
                           required
                           className={inputClass}
                           placeholder="مثال: 3 مرات يوميًا"
-                          value={med.frequencyAr}
-                          onChange={(e) => updateMedication(med.id, 'frequencyAr', e.target.value)}
                         />
                       </div>
                       <div>
                         <label className={`${labelClass} text-left`}>Frequency in English</label>
-                        <input
-                          type="text"
+                        <ChoiceInput
+                          kind="frequency"
+                          side="en"
+                          lang={lang}
+                          value={med.frequencyEn}
+                          onChange={(v) => updateMedication(med.id, 'frequencyEn', v)}
+                          pair={med.frequencyAr}
+                          onPairChange={(v) => updateMedication(med.id, 'frequencyAr', v)}
                           dir="ltr"
                           className={`${inputClass} text-left`}
                           placeholder="e.g. 3 times daily"
-                          value={med.frequencyEn}
-                          onChange={(e) => updateMedication(med.id, 'frequencyEn', e.target.value)}
                         />
                       </div>
                     </div>
@@ -641,24 +705,32 @@ export default function PrescriptionForm({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label className={labelClass}>المدة بالعربي</label>
-                        <input
-                          type="text"
+                        <ChoiceInput
+                          kind="duration"
+                          side="ar"
+                          lang={lang}
+                          value={med.durationAr}
+                          onChange={(v) => updateMedication(med.id, 'durationAr', v)}
+                          pair={med.durationEn}
+                          onPairChange={(v) => updateMedication(med.id, 'durationEn', v)}
                           dir="rtl"
                           className={inputClass}
                           placeholder="مثال: 7 أيام"
-                          value={med.durationAr}
-                          onChange={(e) => updateMedication(med.id, 'durationAr', e.target.value)}
                         />
                       </div>
                       <div>
                         <label className={`${labelClass} text-left`}>Duration in English</label>
-                        <input
-                          type="text"
+                        <ChoiceInput
+                          kind="duration"
+                          side="en"
+                          lang={lang}
+                          value={med.durationEn}
+                          onChange={(v) => updateMedication(med.id, 'durationEn', v)}
+                          pair={med.durationAr}
+                          onPairChange={(v) => updateMedication(med.id, 'durationAr', v)}
                           dir="ltr"
                           className={`${inputClass} text-left`}
                           placeholder="e.g. 7 days"
-                          value={med.durationEn}
-                          onChange={(e) => updateMedication(med.id, 'durationEn', e.target.value)}
                         />
                       </div>
                     </div>
@@ -667,24 +739,32 @@ export default function PrescriptionForm({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
                         <label className={labelClass}>تعليمات بالعربي</label>
-                        <input
-                          type="text"
+                        <ChoiceInput
+                          kind="instructions"
+                          side="ar"
+                          lang={lang}
+                          value={med.instructionsAr}
+                          onChange={(v) => updateMedication(med.id, 'instructionsAr', v)}
+                          pair={med.instructionsEn}
+                          onPairChange={(v) => updateMedication(med.id, 'instructionsEn', v)}
                           dir="rtl"
                           className={inputClass}
                           placeholder="مثال: بعد الأكل"
-                          value={med.instructionsAr}
-                          onChange={(e) => updateMedication(med.id, 'instructionsAr', e.target.value)}
                         />
                       </div>
                       <div>
                         <label className={`${labelClass} text-left`}>Instructions in English</label>
-                        <input
-                          type="text"
+                        <ChoiceInput
+                          kind="instructions"
+                          side="en"
+                          lang={lang}
+                          value={med.instructionsEn}
+                          onChange={(v) => updateMedication(med.id, 'instructionsEn', v)}
+                          pair={med.instructionsAr}
+                          onPairChange={(v) => updateMedication(med.id, 'instructionsAr', v)}
                           dir="ltr"
                           className={`${inputClass} text-left`}
                           placeholder="e.g. After meals"
-                          value={med.instructionsEn}
-                          onChange={(e) => updateMedication(med.id, 'instructionsEn', e.target.value)}
                         />
                       </div>
                     </div>
@@ -742,12 +822,16 @@ export default function PrescriptionForm({
           {/* Pharmacist notes */}
           <div>
             <label className={labelClass}>ملاحظات للصيدلي</label>
-            <textarea
+            <ChoiceInput
+              kind="pharmacist_note"
+              side="ar"
+              lang={lang}
+              value={pharmacistNotes}
+              onChange={setPharmacistNotes}
+              multiline
               dir="rtl"
               className={`${inputClass} min-h-[80px]`}
               placeholder="أي تعليمات إضافية للصيدلي..."
-              value={pharmacistNotes}
-              onChange={(e) => setPharmacistNotes(e.target.value)}
             />
           </div>
 
@@ -776,6 +860,15 @@ export default function PrescriptionForm({
                 ))}
               </select>
             </div>
+            <QuickPicks
+              options={FOLLOW_UP_PICKS}
+              value={`${followUpValue} ${followUpUnit}`}
+              onPick={(v) => {
+                const [n, unit] = v.split(' ');
+                setFollowUpValue(Number(n));
+                setFollowUpUnit(unit as typeof followUpUnit);
+              }}
+            />
           </div>
 
           {/* Sick leave */}
@@ -794,6 +887,11 @@ export default function PrescriptionForm({
               />
               <span className="text-sm text-gray-500 font-cairo">{STRINGS.sickLeaveHint[lang]}</span>
             </div>
+            <QuickPicks
+              options={[1, 2, 3, 5, 7, 10, 14].map((d) => ({ value: d, label: String(d) }))}
+              value={sickLeaveDays}
+              onPick={(d) => setSickLeaveDays(d === sickLeaveDays ? 0 : d)}
+            />
           </div>
 
           {/* Save blocked warning */}

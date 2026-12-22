@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Lang } from '@triaji/shared/i18n';
 import { useDoctorView } from './DoctorViewContext';
+import ChoiceInput from './ChoiceInput';
 
 type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show' | 'payment_pending';
 
@@ -604,9 +605,12 @@ function DayDetail({
             <div className="space-y-2">
               <p className="text-xs text-gray-500">{t('offNote')}</p>
               {active.length > 0 && <p className="text-xs text-rose-700">⚠️ {t('clashWarn')}</p>}
-              <input
+              <ChoiceInput
+                kind="day_off"
+                side={lang}
+                lang={lang}
                 value={reason}
-                onChange={(e) => setReason(e.target.value)}
+                onChange={setReason}
                 maxLength={200}
                 placeholder={t('reasonPh')}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"

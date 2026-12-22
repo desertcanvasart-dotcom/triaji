@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Lang } from '@triaji/shared/i18n';
 import { EXPENSE_CATEGORIES, FREQUENCIES, VENDOR_KINDS, expenseCategoryLabel } from '@/lib/doctor/expenses';
+import ChoiceInput from './ChoiceInput';
 
 /**
  * The other three tabs of the expenses page (migration 087): suppliers and
@@ -488,7 +489,7 @@ export function ExpenseRecurring({ lang, vendors }: { lang: Lang; vendors: Vendo
         <Modal title={form.id ? t('rEdit') : t('rAdd')} error={formError} saving={saving} onSave={save} onClose={() => setForm(null)} labels={{ save: t('save'), saving: t('saving'), cancel: t('cancel') }}>
           <label className="block text-xs text-gray-600">
             {t('rTitle')}
-            <input value={form.title} maxLength={160} onChange={(e) => setForm({ ...form, title: e.target.value })} className={input} autoFocus />
+            <ChoiceInput kind="expense" side={lang} lang={lang} value={form.title} maxLength={160} onChange={(v) => setForm({ ...form, title: v })} className={input} autoFocus />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-xs text-gray-600">

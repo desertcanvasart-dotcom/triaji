@@ -17,6 +17,7 @@ import LabResultsCard, { type ExamLabResult } from '@/components/doctor/LabResul
 import { openExamFor } from '@/components/doctor/OpenExamButton';
 import { samePersonName } from '@/lib/doctor/same-name';
 import { ExamBillingCard, ExamFlowStrip, useExamFlow, type JumpItem } from '@/components/doctor/ExamFlow';
+import ChoiceInput from '@/components/doctor/ChoiceInput';
 
 // The documents workflow (and its PDF preview) is behind a non-default tab, so
 // these heavy forms are code-split out of the consultation route's initial JS.
@@ -975,9 +976,13 @@ export default function ConsultationPage() {
       <section id="exam-notes" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 shadow-card">
         <h2 className="text-lg font-bold text-navy">Doctor notes</h2>
 
-        <textarea
+        <ChoiceInput
+          kind="visit_note"
+          side="en"
+          lang="en"
+          multiline
           value={notes}
-          onChange={(e) => handleNotesChange(e.target.value)}
+          onChange={handleNotesChange}
           placeholder="Write your notes here..."
           rows={5}
           className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none transition-colors focus:border-teal-500 bg-white resize-y leading-relaxed"
@@ -1073,6 +1078,7 @@ export default function ConsultationPage() {
             {openAccordion === 'lab_order' && (
               <div className="px-6 pb-6 border-t border-gray-100">
                 <LabOrderForm
+                  lang="en"
                   onPreview={(formData) => handleDocPreview('lab_order', formData as unknown as Record<string, unknown>)}
                   onSubmit={(formData) => handleDocSubmit('lab_order', formData as unknown as Record<string, unknown>)}
                   loading={docLoading}
@@ -1099,6 +1105,7 @@ export default function ConsultationPage() {
             {openAccordion === 'imaging_order' && (
               <div className="px-6 pb-6 border-t border-gray-100">
                 <ImagingOrderForm
+                  lang="en"
                   onPreview={(formData) => handleDocPreview('imaging_order', formData as unknown as Record<string, unknown>)}
                   onSubmit={(formData) => handleDocSubmit('imaging_order', formData as unknown as Record<string, unknown>)}
                   loading={docLoading}
@@ -1125,6 +1132,7 @@ export default function ConsultationPage() {
             {openAccordion === 'consultation_summary' && (
               <div className="px-6 pb-6 border-t border-gray-100">
                 <ConsultationSummaryForm
+                  lang="en"
                   defaultOpen
                   onAutoSave={() => {/* auto-save handled by form */}}
                   onSubmit={(formData) => handleDocSubmit('consultation_summary', formData as unknown as Record<string, unknown>)}

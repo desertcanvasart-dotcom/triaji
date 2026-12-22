@@ -12,6 +12,7 @@ import BookAppointmentForm from './BookAppointmentForm';
 import SelfCheckInDialog from './SelfCheckInDialog';
 import OpenExamButton from './OpenExamButton';
 import { NowSeeingCard, queueParts } from './NowSeeing';
+import ChoiceInput from './ChoiceInput';
 
 type RowState = 'expected' | 'waiting' | 'called' | 'completed' | 'no_show' | 'cancelled' | 'left';
 
@@ -754,11 +755,14 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
             dir="ltr"
             className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
-          <input
+          <ChoiceInput
+            kind="complaint"
+            side={lang}
+            lang={lang}
             value={walkIn.complaint}
-            onChange={(e) => setWalkIn({ ...walkIn, complaint: e.target.value })}
+            onChange={(v) => setWalkIn({ ...walkIn, complaint: v })}
             placeholder={t('complaint')}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
           {visitTypes.length > 0 && (
             <select
@@ -940,6 +944,7 @@ const INV = {
   item:       { ar: 'البند', en: 'Item' },
   qty:        { ar: 'العدد', en: 'Qty' },
   price:      { ar: 'السعر', en: 'Price' },
+  priceList:  { ar: 'قايمة أسعارك', en: 'Your price list' },
   addItem:    { ar: '+ بند', en: '+ Line' },
   consult:    { ar: 'كشف طبي', en: 'Consultation' },
   visitType:  { ar: 'نوع الكشف', en: 'Visit type' },
@@ -1003,6 +1008,22 @@ function InvoiceDialog({
     // Only the first line follows the type; extra lines stay as typed.
     setItems((prev) => [lineFor(type), ...prev.slice(1)]);
   }
+  // The doctor's saved price list (exam page): picking an item brings its price.
+  const [priced, setPriced] = useState<{ name: string; price_egp: number }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/doctor/price-items?locale=${lang}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => alive && Array.isArray(body?.items) && setPriced(body.items))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [lang]);
+  const priceChoices = {
+    title: INV.priceList[lang],
+    choices: priced.map((p) => ({ ar: p.name, en: '', hint: `${money(p.price_egp, lang)} ${INV.egp[lang]}` })),
+  };
   const [discount, setDiscount] = useState('');
   const [insurance, setInsurance] = useState('');
   const [insurerId, setInsurerId] = useState('');
@@ -1138,9 +1159,17 @@ function InvoiceDialog({
               </div>
               {items.map((item, i) => (
                 <div key={i} className="grid grid-cols-[1fr_4rem_6rem_1.5rem] gap-2 items-center">
-                  <input
+                  <ChoiceInput
+                    kind="invoice_item"
+                    side={lang}
+                    lang={lang}
                     value={item.description}
-                    onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))}
+                    onChange={(v) => setItems((prev) => prev.map((x, j) => (j === i ? { ...x, description: v } : x)))}
+                    onPick={(c) => {
+                      const price = priced.find((p) => p.name === c.ar)?.price_egp;
+                      if (price != null) setItems((prev) => prev.map((x, j) => (j === i ? { ...x, price: String(price) } : x)));
+                    }}
+                    suggested={priceChoices}
                     required
                     className={field}
                   />
