@@ -161,7 +161,7 @@ export async function POST(request: NextRequest) {
       supabase.from('patients').select('name_ar').eq('id', patient.patientId).maybeSingle(),
       supabase
         .from('doctors')
-        .select('id, tenant_id, is_active, available_for_booking')
+        .select('id, is_active, available_for_booking')
         .eq('id', doctorId)
         .maybeSingle(),
       supabase
@@ -190,7 +190,6 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await createDirectBooking({
-      tenantId: (doctor.tenant_id as string | null) ?? null,
       doctorId,
       slotId,
       patientName: name,

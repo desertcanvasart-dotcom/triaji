@@ -147,15 +147,12 @@ export async function POST(request: NextRequest) {
     const supabase = getDoctorServiceClient();
 
     // The slot must be one of this doctor's own, open, and still ahead.
-    const [{ data: slot }, { data: doctor }] = await Promise.all([
-      supabase
-        .from('doctor_availability')
-        .select('id, slot_datetime, is_booked')
-        .eq('id', slotId)
-        .eq('doctor_id', doctorId)
-        .maybeSingle(),
-      supabase.from('doctors').select('tenant_id').eq('id', doctorId).maybeSingle(),
-    ]);
+    const { data: slot } = await supabase
+      .from('doctor_availability')
+      .select('id, slot_datetime, is_booked')
+      .eq('id', slotId)
+      .eq('doctor_id', doctorId)
+      .maybeSingle();
     if (
       !slot ||
       slot.is_booked ||
@@ -169,7 +166,6 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await createDirectBooking({
-      tenantId: (doctor?.tenant_id as string | null) ?? null,
       doctorId,
       slotId,
       patientName: name,
