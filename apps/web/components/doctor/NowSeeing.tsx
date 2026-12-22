@@ -28,6 +28,7 @@ const T = {
   inRoom:     { ar: 'داخل الكشف الآن', en: 'In the room now' },
   noneInRoom: { ar: 'مفيش مريض داخل الكشف دلوقتي', en: 'No patient in the room right now' },
   openExam:   { ar: 'فتح الكشف', en: 'Open exam' },
+  prescribe:  { ar: 'اكتب روشتة', en: 'Write prescription' },
   markDone:   { ar: 'تم الكشف', en: 'Mark done' },
   callNext:   { ar: 'نداء المريض التالي', en: 'Call next patient' },
   next:       { ar: 'التالي', en: 'Next' },
@@ -120,6 +121,18 @@ export function NowSeeingCard({
               className="px-5 py-2.5 bg-coral-600 hover:bg-coral-700 shadow-glow-coral text-white rounded-xl text-sm font-bold transition-colors"
             >
               {t('openExam')}
+            </OpenExamButton>
+          )}
+          {current && canExam && (
+            <OpenExamButton
+              key={`${current.key}-rx`}
+              lang={lang}
+              bookingId={current.booking_id}
+              queueId={current.queue_id}
+              write="prescription"
+              className="px-5 py-2.5 bg-white border border-teal-600 text-teal-700 hover:bg-teal-50 rounded-xl text-sm font-bold transition-colors"
+            >
+              💊 {t('prescribe')}
             </OpenExamButton>
           )}
           {current && (

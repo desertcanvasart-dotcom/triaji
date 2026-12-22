@@ -32,19 +32,22 @@ export default function OpenExamButton({
   lang,
   bookingId,
   queueId,
+  write,
   className,
   children,
 }: {
   lang: Lang;
   bookingId: string | null;
   queueId: string | null;
+  /** Land on the open prescription form instead of the top of the exam page. */
+  write?: 'prescription';
   className: string;
   children: React.ReactNode;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const href = (id: string) => `/${lang}/doctor/consultation/${id}`;
+  const href = (id: string) => `/${lang}/doctor/consultation/${id}${write ? `?write=${write}` : ''}`;
 
   if (bookingId) {
     return (

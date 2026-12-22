@@ -102,6 +102,7 @@ const T = {
   screen:        { ar: 'شاشة الانتظار', en: 'Waiting-room screen' },
   deskScreen:    { ar: 'شاشة المساعد', en: 'Assistant screen' },
   openExam:      { ar: 'فتح الكشف', en: 'Open exam' },
+  prescribe:     { ar: 'اكتب روشتة', en: 'Write prescription' },
   markDone:      { ar: 'تم الكشف', en: 'Mark done' },
   checkIn:       { ar: 'تسجيل حضور', en: 'Check in' },
   call:          { ar: 'نداء', en: 'Call' },
@@ -465,6 +466,17 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
           <ActionButton tone="amber" disabled={busy !== null} onClick={() => setBilling({ row, mode: 'pay' })}>
             {t('recordPay')}
           </ActionButton>
+        )}
+        {canExam && (row.booking_id ? !['cancelled', 'no_show'].includes(row.state) : ['waiting', 'called', 'completed'].includes(row.state)) && (
+          <OpenExamButton
+            lang={lang}
+            bookingId={row.booking_id}
+            queueId={row.queue_id}
+            write="prescription"
+            className="px-3 py-1.5 text-xs font-medium text-teal-700 border border-teal-600 hover:bg-teal-50 rounded-lg transition-colors"
+          >
+            💊 {t('prescribe')}
+          </OpenExamButton>
         )}
         {canExam && (row.booking_id ? row.state !== 'cancelled' : ['waiting', 'called', 'completed'].includes(row.state)) && (
           <OpenExamButton
