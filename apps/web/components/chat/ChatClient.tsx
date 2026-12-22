@@ -1,6 +1,7 @@
 'use client';
 
 import { onlyDigits } from '@triaji/shared/constants/phone';
+import { waitsForSignUp } from '@/lib/triage/sign-up-gate';
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
 import type { DoctorRecommendation, MatchedDoctor } from '@triaji/shared/types';
 import { s, type Lang } from '@triaji/shared/i18n';
@@ -141,7 +142,10 @@ export default function ChatClient({ lang }: ChatClientProps) {
   const [showSignUpGate, setShowSignUpGate] = useState(false);
   const [gatePhone, setGatePhone] = useState('');
   const [gateConsent, setGateConsent] = useState(false);
-  const [guestMode, setGuestMode] = useState(false);
+  /** The patient signed up or chose to go on as a guest. */
+  const [gatePassed, setGatePassed] = useState(false);
+  /** The checked answer that waits behind the sign-up form. */
+  const [heldAnswer, setHeldAnswer] = useState<ChatResult | null>(null);
   const [gateStep, setGateStep] = useState<'phone' | 'otp'>('phone');
   const [gateOtp, setGateOtp] = useState('');
   const [gateLoading, setGateLoading] = useState(false);
@@ -202,6 +206,8 @@ export default function ChatClient({ lang }: ChatClientProps) {
     setMessages([]);
     setRecommendation(null);
     setEmergencyInfo(undefined);
+    setShowSignUpGate(false);
+    setHeldAnswer(null);
     setBookingStep('none');
     setSelectedDoctor(null);
     setSelectedSlot(null);
@@ -296,6 +302,24 @@ export default function ChatClient({ lang }: ChatClientProps) {
     setPendingPreviews((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const showAnswer = (data: ChatResult) => {
+    setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'ai', content: data.response }]);
+    if (data.isEmergency) {
+      setSessionStatus('escalated');
+      setEmergencyInfo(data.emergency);
+    } else if (data.sessionComplete) {
+      setSessionStatus('completed');
+      if (data.recommendation) setRecommendation(data.recommendation);
+    }
+  };
+
+  const passGate = () => {
+    setGatePassed(true);
+    setShowSignUpGate(false);
+    if (heldAnswer) showAnswer(heldAnswer);
+    setHeldAnswer(null);
+  };
+
   const sendMessage = async () => {
     const text = input.trim();
     if ((!text && pendingImages.length === 0) || !sessionId || isLoading || sessionStatus !== 'active') return;
@@ -339,20 +363,6 @@ export default function ChatClient({ lang }: ChatClientProps) {
     };
     setMessages((prev) => [...prev, patientMsg]);
 
-    // Sign-up gate: pause after 3rd patient message
-    const patientCount = messages.filter((m) => m.role === 'patient').length + 1; // +1 for the one just added
-    if (patientCount >= 3 && !guestMode && !showSignUpGate) {
-      const aiPauseMsg: ChatMessage = {
-        id: `a-gate-${Date.now()}`,
-        role: 'ai',
-        content: s.signUpGate.aiPause[lang],
-      };
-      setMessages((prev) => [...prev, aiPauseMsg]);
-      setShowSignUpGate(true);
-      setIsLoading(false);
-      return;
-    }
-
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -370,21 +380,18 @@ export default function ChatClient({ lang }: ChatClientProps) {
         throw new Error(data.error ?? 'Failed to send message');
       }
 
-      const aiMsg: ChatMessage = {
-        id: `a-${Date.now()}`,
-        role: 'ai',
-        content: data.response,
-      };
-      setMessages((prev) => [...prev, aiMsg]);
-
-      if (data.isEmergency) {
-        setSessionStatus('escalated');
-        setEmergencyInfo(data.emergency);
-      } else if (data.sessionComplete && data.recommendation) {
-        setSessionStatus('completed');
-        setRecommendation(data.recommendation);
-      } else if (data.sessionComplete) {
-        setSessionStatus('completed');
+      // The message is always checked first, so the form can never hide an emergency.
+      const patientMessages = messages.filter((m) => m.role === 'patient').length + 1;
+      if (waitsForSignUp(data, patientMessages, gatePassed)) {
+        setHeldAnswer(data);
+        setMessages((prev) => [...prev, {
+          id: `a-gate-${Date.now()}`,
+          role: 'ai',
+          content: s.signUpGate.aiPause[lang],
+        }]);
+        setShowSignUpGate(true);
+      } else {
+        showAnswer(data);
       }
     } catch (err) {
       console.error('Chat send failed:', err);
@@ -517,6 +524,11 @@ export default function ChatClient({ lang }: ChatClientProps) {
                 <h3 className="text-gray-900 font-bold text-base mb-4 text-center">
                   {s.signUpGate.cardTitle[lang]}
                 </h3>
+                <p className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-center text-sm font-semibold text-red-700">
+                  {s.home.emergencyWarning[lang]}{' '}
+                  <a href="tel:123" className="underline">{s.common.emergencyNumber[lang]}</a>{' '}
+                  {s.home.emergencyImmediately[lang]}
+                </p>
 
                 {gateStep === 'phone' ? (
                   <>
@@ -606,29 +618,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
 
                     {/* Guest option */}
                     <button
-                      onClick={() => {
-                        setGuestMode(true);
-                        setShowSignUpGate(false);
-                        // Re-send the last patient message through the API
-                        const lastPatientMsg = messages.filter((m) => m.role === 'patient').pop();
-                        if (lastPatientMsg) {
-                          setIsLoading(true);
-                          fetch('/api/chat', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ sessionId, message: lastPatientMsg.content, lang }),
-                          })
-                            .then((r) => r.json())
-                            .then((data) => {
-                              setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'ai', content: data.response }]);
-                              if (data.isEmergency) { setSessionStatus('escalated'); setEmergencyInfo(data.emergency); }
-                              else if (data.sessionComplete && data.recommendation) { setSessionStatus('completed'); setRecommendation(data.recommendation); }
-                              else if (data.sessionComplete) { setSessionStatus('completed'); }
-                            })
-                            .catch(() => {})
-                            .finally(() => setIsLoading(false));
-                        }
-                      }}
+                      onClick={passGate}
                       className="w-full text-gray-400 text-xs py-2 hover:text-gray-600 transition-colors"
                     >
                       {s.signUpGate.guestButton[lang]}
@@ -668,23 +658,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
                           });
                           const data = await res.json();
                           if (!res.ok) throw new Error(data.error ?? 'Failed');
-                          // OTP verified — dismiss gate and resume conversation
-                          setShowSignUpGate(false);
-                          setIsLoading(true);
-                          const lastPatientMsg = messages.filter((m) => m.role === 'patient').pop();
-                          if (lastPatientMsg) {
-                            const chatRes = await fetch('/api/chat', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ sessionId, message: lastPatientMsg.content, lang }),
-                            });
-                            const chatData = await chatRes.json();
-                            setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'ai', content: chatData.response }]);
-                            if (chatData.isEmergency) { setSessionStatus('escalated'); setEmergencyInfo(chatData.emergency); }
-                            else if (chatData.sessionComplete && chatData.recommendation) { setSessionStatus('completed'); setRecommendation(chatData.recommendation); }
-                            else if (chatData.sessionComplete) { setSessionStatus('completed'); }
-                          }
-                          setIsLoading(false);
+                          passGate();
                         } catch (err) {
                           setGateError(err instanceof Error ? err.message : s.common.error[lang]);
                         } finally {
