@@ -16,8 +16,8 @@ interface Assistant {
 const T = {
   title:       { ar: 'المساعدون', en: 'Assistants' },
   subtitle:    {
-    ar: 'المساعد بيدخل من صفحة دخول الأطباء بإيميله وكلمة المرور، وبيشوف "يوم العمل" و"التقويم" بس: تسجيل الحضور، المرضى من غير حجز، نداء المرضى وشاشة الانتظار. مش بيشوف الكشف أو الروشتات أو ملفات المرضى.',
-    en: 'Assistants sign in on the doctor login page with their own email and password and only see "Today" and "Calendar": check-ins, walk-ins, calling patients and the waiting-room screen. They never see exams, prescriptions or patient records.',
+    ar: 'المساعد بيدخل من صفحة دخول الأطباء بإيميله وكلمة المرور، وبيمسك الاستقبال: الطابور والحجوزات والرسايل والفواتير والمصروفات والتأمين. مش بيشوف الكشف أو الروشتات أو ملاحظاتك أو التقارير.',
+    en: 'Assistants sign in on the doctor login page with their own email and password and run the front desk: queue, bookings, messages, invoices, expenses and insurance. They never see exams, prescriptions, your notes or reports.',
   },
   add:         { ar: 'إضافة مساعد', en: 'Add assistant' },
   name:        { ar: 'الاسم', en: 'Name' },

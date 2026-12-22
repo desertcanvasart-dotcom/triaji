@@ -262,9 +262,9 @@ export default function ChoiceInput({
   return (
     <span className={`relative block ${wrapperClassName}`} dir={dir === 'auto' ? undefined : dir}>
       {multiline ? (
-        <textarea {...shared} rows={rows} className={`${className} pe-9`} />
+        <textarea {...shared} rows={rows} className={`${className} w-full pe-9`} />
       ) : (
-        <input {...shared} type="text" className={`${className} pe-9`} />
+        <input {...shared} type="text" className={`${className} w-full pe-9`} />
       )}
       <button
         type="button"
