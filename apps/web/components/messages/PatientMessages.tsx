@@ -107,7 +107,7 @@ export default function PatientMessages({ lang }: { lang: Lang }) {
     return (
       <main dir={dir} className="min-h-screen bg-slate-50">
         <Hero title={t('title')} subtitle={t('subtitle')} />
-        <div className="mx-auto -mt-10 max-w-md px-4">
+        <div className="relative mx-auto -mt-10 max-w-md px-4">
           <div className="rounded-3xl bg-white p-8 text-center shadow-xl shadow-teal-900/10">
             <p className="text-lg font-semibold text-slate-800">{t('signIn')}</p>
             <a
@@ -127,7 +127,7 @@ export default function PatientMessages({ lang }: { lang: Lang }) {
   return (
     <main dir={dir} className="min-h-screen bg-slate-50">
       <Hero title={t('title')} subtitle={t('subtitle')} link={{ href: `/${lang}/appointments`, label: t('appts') }} />
-      <div className="mx-auto -mt-10 max-w-5xl px-4 pb-10">
+      <div className="relative mx-auto -mt-10 max-w-5xl px-4 pb-10">
         <p className="mb-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900 ring-1 ring-rose-100">{t('emergency')}</p>
         <div className="grid h-[calc(100vh-16rem)] min-h-[460px] overflow-hidden rounded-3xl bg-white shadow-xl shadow-teal-900/5 ring-1 ring-slate-200 md:grid-cols-[300px_1fr]">
           <aside className={`min-h-0 flex-col overflow-y-auto md:flex md:border-e md:border-slate-200 ${inConversation ? 'hidden' : 'flex'}`}>
