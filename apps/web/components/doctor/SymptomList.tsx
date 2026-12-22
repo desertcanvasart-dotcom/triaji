@@ -1,11 +1,14 @@
 'use client';
 
-import type { Severity, Symptom } from '@/lib/doctor/quick-assessment/input';
+import type { Answers, Severity, Symptom } from '@/lib/doctor/quick-assessment/input';
+import { GROUPS, QUESTIONS, type QuestionKey } from '@/lib/doctor/quick-assessment/questions';
+import { readyChoices } from '@/lib/doctor/choices/lists';
 import ChoiceInput from './ChoiceInput';
 
 /**
  * Symptoms as a list: pick or type one, Enter adds it, and each can say since
- * when and how bad.
+ * when and how bad. Some ask short yes/no questions, and a group adds several
+ * symptoms in one tap.
  */
 
 type Lang = 'ar' | 'en';
@@ -18,8 +21,12 @@ const T = {
   mild: { ar: 'خفيف', en: 'Mild' },
   moderate: { ar: 'متوسط', en: 'Moderate' },
   severe: { ar: 'شديد', en: 'Severe' },
+  ask: { ar: 'اسأل المريض', en: 'Ask the patient' },
+  yes: { ar: 'نعم', en: 'Yes' },
+  no: { ar: 'لا', en: 'No' },
+  groups: { ar: 'إضافة سريعة:', en: 'Quick add:' },
   remove: { ar: 'شيل', en: 'Remove' },
-  hint: { ar: 'كل عرض في سطر لوحده. المدة والشدة اختياريين، بس بيخلّوا التقييم أدق.', en: 'One symptom per line. Since when and how bad are optional, but make the assessment more accurate.' },
+  hint: { ar: 'كل عرض في سطر لوحده. المدة والشدة والأسئلة اختياريين، بس بيخلّوا التقييم أدق.', en: 'One symptom per line. Since when, how bad and the questions are optional, but make the assessment more accurate.' },
 } as const;
 
 const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -30,16 +37,30 @@ export function addSymptom(list: Symptom[], name: string): Symptom[] {
   return !n || list.some((s) => s.name.toLowerCase() === n.toLowerCase()) ? list : [...list, { name: n, since: '', severity: '' }];
 }
 
+/** Every symptom of a group, in the page's language, skipping any already there. */
+export function addGroup(list: Symptom[], group: (typeof GROUPS)[number], lang: Lang): Symptom[] {
+  const ready = readyChoices('complaint');
+  return group.symptoms.reduce((all, ar) => addSymptom(all, ready.find((c) => c.ar === ar)?.[lang] ?? ar), list);
+}
+
 export default function SymptomList({
   lang,
   value,
   onChange,
+  questions,
+  answers,
+  onAnswer,
   draft,
   onDraft,
 }: {
   lang: Lang;
   value: Symptom[];
   onChange: (next: Symptom[]) => void;
+  /** The questions each symptom asks, in the same order as `value`. */
+  questions: QuestionKey[][];
+  answers: Answers;
+  /** Undefined takes the answer back. */
+  onAnswer: (key: QuestionKey, answer: boolean | undefined) => void;
   /** Typed but not added yet; the page includes it when the assessment starts. */
   draft: string;
   onDraft: (next: string) => void;
@@ -96,6 +117,36 @@ export default function SymptomList({
                   </option>
                 ))}
               </select>
+              {(questions[i]?.length ?? 0) > 0 && (
+                <div className="order-last col-span-full border-t border-teal-100 pt-2">
+                  <p className="text-xs font-semibold text-gray-600">{t('ask')}</p>
+                  <ul className="mt-1 grid gap-x-6 lg:grid-cols-2">
+                    {questions[i]!.map((key) => (
+                      <li key={key} role="group" aria-label={QUESTIONS[key][lang]} className="flex items-center justify-between gap-3 py-1">
+                        <span className="text-sm text-gray-800">{QUESTIONS[key][lang]}</span>
+                        <span className="flex shrink-0 gap-1.5">
+                          {[true, false].map((a) => {
+                            const on = answers[key] === a;
+                            return (
+                              <button
+                                key={String(a)}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => onAnswer(key, on ? undefined : a)}
+                                className={`min-w-12 rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${
+                                  !on ? 'border-gray-300 bg-white text-gray-600 hover:border-teal-500' : a ? 'border-orange-600 bg-orange-100 text-orange-900' : 'border-teal-700 bg-teal-700 text-white'
+                                }`}
+                              >
+                                {t(a ? 'yes' : 'no')}
+                              </button>
+                            );
+                          })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -124,6 +175,19 @@ export default function SymptomList({
         >
           {t('add')}
         </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-gray-600">{t('groups')}</span>
+        {GROUPS.map((g) => (
+          <button
+            key={g.en}
+            type="button"
+            onClick={() => onChange(addGroup(value, g, lang))}
+            className="rounded-full border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:border-teal-500"
+          >
+            + {g[lang]}
+          </button>
+        ))}
       </div>
       <p className="text-xs text-gray-500">{t('hint')}</p>
     </div>

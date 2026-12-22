@@ -2,6 +2,8 @@
  * What the quick assessment knows about a patient. Shared by the page and
  * /api/doctor/quick-intake, so both refuse the same impossible numbers.
  */
+import type { QuestionKey } from './questions';
+
 export type Lang = 'ar' | 'en';
 export type Severity = '' | 'mild' | 'moderate' | 'severe';
 
@@ -47,6 +49,9 @@ export const CONDITION_KEYS = Object.keys(CONDITIONS) as ConditionKey[];
 export const canBePregnant = (sex: string | null, ageMonths: number | null) =>
   sex === 'female' && ageMonths !== null && ageMonths >= 12 * 12 && ageMonths < 56 * 12;
 
+/** Follow-up questions answered yes or no; the rest were not asked. */
+export type Answers = Partial<Record<QuestionKey, boolean>>;
+
 export interface Patient {
   sex: 'male' | 'female';
   ageMonths: number;
@@ -58,6 +63,7 @@ export interface Patient {
   allergies: string[];
   medicines: string[];
   symptoms: Symptom[];
+  answers: Answers;
   vitals: Vitals;
 }
 
