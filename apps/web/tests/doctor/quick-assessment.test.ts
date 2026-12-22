@@ -172,8 +172,8 @@ describe('symptom groups', () => {
 });
 
 // ---- the route
-const h = vi.hoisted(() => ({ signedIn: true, answer: '' as string | Error, sent: '' }));
-vi.mock('@/lib/auth/doctor-account', () => ({ authenticateDoctorWorkspace: async () => (h.signedIn ? { id: 'd1' } : null) }));
+const h = vi.hoisted(() => ({ signedIn: true, role: 'doctor', answer: '' as string | Error, sent: '' }));
+vi.mock('@/lib/auth/doctor-account', () => ({ authenticateDoctorWorkspace: async () => (h.signedIn ? { id: 'd1', actor: { role: h.role } } : null) }));
 vi.mock('@anthropic-ai/sdk', () => ({
   default: class {
     messages = {
@@ -187,7 +187,7 @@ vi.mock('@anthropic-ai/sdk', () => ({
 }));
 import { POST } from '@/app/api/doctor/quick-intake/route';
 
-const ai = (urgency: string) => JSON.stringify({ urgency, specialty_ar: 'باطنة', summary_ar: 'ملخص', risk_factors: [], suggested_next_steps: ['خطوة'], red_flags: [] });
+const ai = (urgency: string) => JSON.stringify({ urgency, specialty_ar: 'باطنة', summary_ar: 'ملخص', risk_factors: [], suggested_next_steps: ['خطوة'], red_flags: [], why_urgency: 'سبب', do_now: ['قيس الضغط'], possible_causes: [{ name: 'التهاب شعبي', kind: 'likely', points_to: ['كحة'] }, { name: '', kind: 'likely' }, null, { name: 'جلطة رئة', kind: 'rule_out' }, { name: 'ربو', kind: 'odd', points_to: ['كحة'] }] });
 const post = async (body: Record<string, unknown>) => {
   // The route only reads the body here.
   const res = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify(body) }) as never);
@@ -199,6 +199,7 @@ describe('/api/doctor/quick-intake', () => {
   beforeEach(() => {
     process.env.ANTHROPIC_API_KEY = 'test';
     h.signedIn = true;
+    h.role = 'doctor';
     h.answer = ai('routine');
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -239,6 +240,27 @@ describe('/api/doctor/quick-intake', () => {
     // Not a question a cough asks.
     expect(h.sent).not.toContain('البطن');
     expect(r.body).toMatchObject({ urgency_level: 'urgent', safety: [{ text: 'Coughing blood' }] });
+  });
+  it('gives the doctor clean causes and the reason', async () => {
+    const r = await post(base);
+    expect(r.body).toMatchObject({ for_doctor: true, why: 'سبب', now_steps: ['قيس الضغط'], next_steps: ['خطوة'] });
+    expect(r.body.possible_causes).toEqual([
+      { name: 'التهاب شعبي', kind: 'likely', points_to: ['كحة'], points_against: [], confirm: [] },
+      { name: 'ربو', kind: 'likely', points_to: ['كحة'], points_against: [], confirm: [] },
+    ]);
+  });
+  it('sends an assistant no causes, summary or doctor steps', async () => {
+    for (const [role, extra] of [['assistant', {}], ['assistant', { as_assistant: false }], ['doctor', { as_assistant: true }]] as const) {
+      h.role = role;
+      const r = await post({ ...base, ...extra });
+      expect(r.body).toMatchObject({ for_doctor: false, possible_causes: [], summary_ar: '', next_steps: [], why: 'سبب', now_steps: ['قيس الضغط'] });
+      expect(JSON.stringify(r.body)).not.toContain('التهاب شعبي');
+    }
+    h.answer = new Error('down');
+    expect((await post({ ...base, vitals: { oxygen: 88 } })).body.summary_ar).toContain('did not answer');
+  });
+  it('explains a level the checks raised', async () => {
+    expect((await post({ ...base, vitals: { oxygen: 88 } })).body.why).toBe('The fixed safety checks raised the level because of: Low oxygen: 88%');
   });
   it('accepts the older request shape and months', async () => {
     expect((await post({ sex: 'female', age: 30, conditions: ['diabetes'], symptoms_text: '- ألم بالصدر، شديد', locale: 'en' })).body.urgency_level).toBe('urgent');
