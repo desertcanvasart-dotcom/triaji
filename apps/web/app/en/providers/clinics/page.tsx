@@ -24,7 +24,7 @@ const CONTENT: ProviderContent = {
     { icon: '💰', title: 'Automatic Invoicing', description: 'Invoices are generated instantly and sent to the patient as a PDF via WhatsApp' },
     { icon: '📊', title: 'Daily & Monthly Reports', description: 'Revenue, expenses, net profit — one-click Excel report' },
     { icon: '🏢', title: 'Multi-Doctor Support', description: 'Clinic with multiple doctors? Each doctor gets their own dashboard, schedule, and queue' },
-    { icon: '💳', title: 'Online Payment', description: 'Patients pay via Fawry, card, or Vodafone Cash — before or after the visit' },
+    { icon: '💳', title: 'Payments & Receipts', description: 'Record cash, card or bank transfer, in full or in parts, and print the receipt' },
   ],
   steps: [
     { number: '1', title: 'Register Your Clinic', description: 'Clinic name, specialty, doctors — in 5 minutes' },
@@ -32,9 +32,9 @@ const CONTENT: ProviderContent = {
     { number: '3', title: 'Start Receiving Patients', description: 'The receptionist opens the screen and starts — no complex training needed' },
   ],
   proofStats: [
-    { value: '5 min', label: 'Setup Time' },
-    { value: '0', label: 'Training Required' },
-    { value: '3x', label: 'Reception Speed' },
+    { value: '4', label: 'Staff Roles, Each with Its Own Access' },
+    { value: '2', label: 'Patient Languages: Arabic & English' },
+    { value: 'Free', label: 'Registration' },
   ],
 };
 

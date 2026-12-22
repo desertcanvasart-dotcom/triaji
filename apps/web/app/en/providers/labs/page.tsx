@@ -23,7 +23,7 @@ const CONTENT: ProviderContent = {
     { icon: '📅', title: 'Integrated Appointment Booking', description: 'Patients book their lab appointment through DoctorTrio directly' },
     { icon: '⚡', title: 'Automatic Result Delivery', description: 'Results are sent to the patient record and the doctor automatically — no phone calls' },
     { icon: '🔗', title: 'Connected to the Doctor Network', description: 'Every doctor registered on DoctorTrio can send you orders directly' },
-    { icon: '💰', title: 'Online Invoicing & Payment', description: 'Patients pay before the visit — no money left waiting' },
+    { icon: '💰', title: 'Invoices & Payments', description: 'Make the invoice, record cash, card or bank transfer, and print the receipt' },
     { icon: '📊', title: 'Performance Reports', description: 'Order count, turnaround time, and revenue — all in one report' },
   ],
   steps: [
@@ -32,9 +32,9 @@ const CONTENT: ProviderContent = {
     { number: '3', title: 'Deliver Results', description: 'Upload the results and they are automatically sent to the patient and doctor' },
   ],
   proofStats: [
-    { value: '35+', label: 'Test Types in Catalog' },
+    { value: '35', label: 'Test Types in Catalog' },
     { value: '0', label: 'Paper Required' },
-    { value: '100%', label: 'Automatic Notifications' },
+    { value: '4', label: 'Staff Roles, Each with Its Own Access' },
   ],
 };
 

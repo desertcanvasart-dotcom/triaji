@@ -13,8 +13,8 @@ const T = {
     badge:    { ar: 'لمقدمي الخدمة', en: 'For Providers' },
     title:    { ar: 'منصة واحدة لكل مؤسستك الصحية', en: 'One platform for your whole healthcare business' },
     subtitle: {
-      ar: 'عيادات، معامل، صيدليات، مستشفيات، أشعة، وتأمين — لوحات تحكم متخصصة لكل نوع، متصلة ببعضها في نظام واحد.',
-      en: 'Clinics, labs, pharmacies, hospitals, radiology, and insurance — a dedicated dashboard for each, connected in one system.',
+      ar: 'عيادات، معامل، صيدليات، مستشفيات، وأشعة — لوحة تحكم متخصصة لكل نوع في نظام واحد. ولشركات التأمين لوحة خاصة، لسه مش متصلة بيهم.',
+      en: 'Clinics, labs, pharmacies, hospitals and radiology — a dedicated dashboard for each, in one system. Insurers have their own panel, not connected to the others yet.',
     },
     primaryCta:  { ar: 'سجّل مؤسستك الآن', en: 'Register your facility' },
     ctaHref:     '/register/provider',
@@ -39,20 +39,20 @@ const T = {
 /* Provider type cards — order matches the links map below. */
 const CARDS = {
   ar: [
-    { icon: '🏥', color: 'teal',    title: 'المستشفيات', features: ['ربط مع HIS', 'إدارة الأقسام', 'أسرّة العناية', 'تقارير موحدة'] },
+    { icon: '🏥', color: 'teal',    title: 'المستشفيات', features: ['الأطباء والمواعيد', 'إدارة الأقسام', 'أسرّة العناية', 'تقارير موحدة'] },
     { icon: '🏪', color: 'indigo',  title: 'العيادات', features: ['قائمة انتظار ذكية', 'مواعيد بوقت محدد', 'فواتير ومحاسبة', 'فروع متعددة'] },
-    { icon: '🧪', color: 'emerald', title: 'المعامل', features: ['استقبال طلبات التحاليل', 'رفع النتايج', 'ربط مع البرج والمختبر وألفا', 'فواتير'] },
+    { icon: '🧪', color: 'emerald', title: 'المعامل', features: ['استقبال طلبات التحاليل', 'رفع النتايج', 'النتايج في سجل المريض', 'فواتير'] },
     { icon: '📷', color: 'sky',     title: 'مراكز الأشعة', features: ['استقبال طلبات الأشعة', 'رفع التقارير', 'ربط بالسجل الطبي', 'فواتير'] },
     { icon: '💊', color: 'purple',  title: 'الصيدليات', features: ['استقبال الروشتات', 'كتالوج الأدوية', 'صرف ومتابعة', 'فواتير'] },
-    { icon: '🛡️', color: 'amber',   title: 'التأمين', features: ['تحقق من البوليصات', 'موافقات مسبقة', 'مطالبات', 'تسويات مالية'] },
+    { icon: '🛡️', color: 'amber',   title: 'التأمين', features: ['مراجعة البوليصات', 'الموافقات المسبقة', 'المطالبات وتسجيل السداد', 'متاحة لأول تجربة'] },
   ],
   en: [
-    { icon: '🏥', color: 'teal',    title: 'Hospitals', features: ['HIS integration', 'Department management', 'ICU beds', 'Consolidated reports'] },
+    { icon: '🏥', color: 'teal',    title: 'Hospitals', features: ['Doctors & appointments', 'Department management', 'ICU beds', 'Consolidated reports'] },
     { icon: '🏪', color: 'indigo',  title: 'Clinics', features: ['Smart walk-in queue', 'Time slot booking', 'Billing & invoicing', 'Multi-branch'] },
-    { icon: '🧪', color: 'emerald', title: 'Labs', features: ['Receive lab orders', 'Upload results', 'Al-Borg, Al-Mokhtabar, Alfa', 'Billing'] },
+    { icon: '🧪', color: 'emerald', title: 'Labs', features: ['Receive lab orders', 'Upload results', 'Results in the patient record', 'Billing'] },
     { icon: '📷', color: 'sky',     title: 'Radiology', features: ['Receive imaging orders', 'Upload reports', 'Linked to the record', 'Billing'] },
     { icon: '💊', color: 'purple',  title: 'Pharmacies', features: ['Receive prescriptions', 'Medication catalog', 'Dispensing & tracking', 'Billing'] },
-    { icon: '🛡️', color: 'amber',   title: 'Insurance', features: ['Policy verification', 'Pre-authorization', 'Claims processing', 'Remittance'] },
+    { icon: '🛡️', color: 'amber',   title: 'Insurance', features: ['Policy review', 'Pre-approvals', 'Claims & payment records', 'Open for a first trial'] },
   ],
 };
 
