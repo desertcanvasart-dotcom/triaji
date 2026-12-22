@@ -23,7 +23,7 @@ const CONTENT: ProviderContent = {
     { icon: '📅', title: 'Integrated Appointment Booking', description: 'Patients book their lab appointment through DoctorTrio directly' },
     { icon: '⚡', title: 'Automatic Result Delivery', description: 'Results are sent to the patient record and the doctor automatically — no phone calls' },
     { icon: '🔗', title: 'Connected to the Doctor Network', description: 'Every doctor registered on DoctorTrio can send you orders directly' },
-    { icon: '💰', title: 'Online Invoicing & Payment', description: 'Patients pay before the visit — no money left waiting' },
+    { icon: '💰', title: 'Invoices & Payments', description: 'Make the invoice, record cash, card or bank transfer, and print the receipt' },
     { icon: '📊', title: 'Performance Reports', description: 'Order count, turnaround time, and revenue — all in one report' },
   ],
   steps: [

@@ -22,7 +22,7 @@ const CONTENT: ProviderContent = {
     { icon: '📋', title: 'Digital Radiology Orders', description: 'The doctor sends you the order directly with their diagnosis and full requirements' },
     { icon: '📅', title: 'Smart Appointment Scheduling', description: 'Patients see available times and book what suits them — 24/7' },
     { icon: '🖼️', title: 'Digital Report Delivery', description: 'Reports and images are sent to the doctor and patient automatically' },
-    { icon: '💰', title: 'Pre-Payment Online', description: 'Patients pay at booking time — no wasted time at the cashier' },
+    { icon: '💰', title: 'Invoices & Payments', description: 'Make the invoice, record cash, card or bank transfer, and print the receipt' },
     { icon: '🔗', title: 'Connected to the Referral Network', description: 'Every doctor on DoctorTrio can refer their patients to your center directly' },
     { icon: '📊', title: 'Revenue Reports', description: 'Daily and monthly revenue and performance per machine — all in one dashboard' },
   ],

@@ -20,13 +20,13 @@ const TRUST_STATS = {
   ar: [
     { icon: '🗺️', value: '27 محافظة', label: 'يغطي جميع محافظات مصر' },
     { icon: '🛡️', value: 'متابعة التأمين', label: 'كل جهة بتسجّل مطالباتها وسداد الشركات' },
-    { icon: '🧪', value: 'البرج · المختبر · ألفا', label: 'سلاسل المعامل المتكاملة' },
+    { icon: '🧪', value: 'معامل ومراكز أشعة', label: 'احجز في المراكز المسجّلة عندنا' },
     { icon: '🏥', value: '6 أنواع', label: 'مستشفيات · عيادات · معامل · أشعة · صيدليات · تأمين' },
   ],
   en: [
     { icon: '🗺️', value: '27 Governorates', label: 'Covering all of Egypt' },
     { icon: '🛡️', value: 'Insurance tracking', label: 'Providers record their own claims' },
-    { icon: '🧪', value: 'Al-Borg · Al-Mokhtabar · Alfa', label: 'Integrated lab chains' },
+    { icon: '🧪', value: 'Labs & radiology', label: 'Book at registered centres' },
     { icon: '🏥', value: '6 Provider Types', label: 'Hospitals · Clinics · Labs · Radiology · Pharmacies · Insurance' },
   ],
 };

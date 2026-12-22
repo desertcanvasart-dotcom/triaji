@@ -24,7 +24,7 @@ const CONTENT: ProviderContent = {
     { icon: '💰', title: 'Automatic Invoicing', description: 'Invoices are generated instantly and sent to the patient as a PDF via WhatsApp' },
     { icon: '📊', title: 'Daily & Monthly Reports', description: 'Revenue, expenses, net profit — one-click Excel report' },
     { icon: '🏢', title: 'Multi-Doctor Support', description: 'Clinic with multiple doctors? Each doctor gets their own dashboard, schedule, and queue' },
-    { icon: '💳', title: 'Online Payment', description: 'Patients pay via Fawry, card, or Vodafone Cash — before or after the visit' },
+    { icon: '💳', title: 'Payments & Receipts', description: 'Record cash, card or bank transfer, in full or in parts, and print the receipt' },
   ],
   steps: [
     { number: '1', title: 'Register Your Clinic', description: 'Clinic name, specialty, doctors — in 5 minutes' },

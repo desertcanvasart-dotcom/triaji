@@ -21,7 +21,7 @@ const C = {
           { heading: '\u0627\u0644\u0631\u0639\u0627\u064a\u0629 \u0627\u0644\u0635\u062d\u064a\u0629', items: [
             { icon: '\u{1F9E0}', title: '\u0627\u0644\u0641\u0631\u0632 \u0627\u0644\u0637\u0628\u064a \u0627\u0644\u0630\u0643\u064a', description: '\u0635\u0641 \u0623\u0639\u0631\u0627\u0636\u0643 \u2014 AI \u064a\u0648\u062c\u0647\u0643 \u0644\u0644\u062f\u0643\u062a\u0648\u0631 \u0627\u0644\u0645\u0646\u0627\u0633\u0628', href: '/ar/chat' },
             { icon: '\u{1F4CB}', title: '\u0633\u062c\u0644\u0643 \u0627\u0644\u0637\u0628\u064a \u0627\u0644\u0643\u0627\u0645\u0644', description: '\u062a\u062d\u0627\u0644\u064a\u0644\u060c \u0623\u062f\u0648\u064a\u0629\u060c \u0648\u0632\u064a\u0627\u0631\u0627\u062a \u0641\u064a \u0645\u0643\u0627\u0646 \u0648\u0627\u062d\u062f', href: '/ar/medical-record' },
-            { icon: '\u{1F9EA}', title: '\u0627\u0644\u062a\u062d\u0627\u0644\u064a\u0644 \u0648\u0627\u0644\u0623\u0634\u0639\u0629', description: '\u0627\u062d\u062c\u0632 \u0641\u064a \u0627\u0644\u0628\u0631\u062c \u0648\u0627\u0644\u0645\u062e\u062a\u0628\u0631 \u0648\u0623\u0644\u0641\u0627', href: '/ar/patients' },
+            { icon: '\u{1F9EA}', title: 'التحاليل والأشعة', description: 'احجز في المراكز المسجّلة عندنا', href: '/ar/patients' },
             { icon: '\u{1F48A}', title: '\u0627\u0644\u0631\u0648\u0634\u062a\u0629 \u0648\u0627\u0644\u0635\u064a\u062f\u0644\u064a\u0629', description: '\u062a\u062a\u0628\u0639 \u0648\u0635\u0641\u062a\u0643 \u0645\u0646 \u0627\u0644\u0637\u0628\u064a\u0628 \u0644\u0644\u0635\u064a\u062f\u0644\u064a\u0629', href: '/ar/patients' },
           ]},
           { heading: '\u062e\u062f\u0645\u0627\u062a \u0645\u062a\u0642\u062f\u0645\u0629', items: [
@@ -39,7 +39,7 @@ const C = {
           { heading: '\u0623\u062f\u0648\u0627\u062a \u0627\u0644\u0637\u0628\u064a\u0628', items: [
             { icon: '\u{1F4CB}', title: '\u0645\u0644\u062e\u0635 \u0642\u0628\u0644 \u0627\u0644\u0643\u0634\u0641', description: '\u0645\u0644\u0641 \u0637\u0628\u064a \u0643\u0627\u0645\u0644 \u0644\u0643\u0644 \u0645\u0631\u064a\u0636 \u0642\u0628\u0644 \u0627\u0644\u0632\u064a\u0627\u0631\u0629', href: '/ar/doctor/dashboard' },
             { icon: '\u26A0\uFE0F', title: '\u0641\u062d\u0635 \u062a\u0641\u0627\u0639\u0644\u0627\u062a \u0627\u0644\u0623\u062f\u0648\u064a\u0629', description: '\u062a\u0646\u0628\u064a\u0647 \u0641\u0648\u0631\u064a \u0644\u0644\u062a\u0641\u0627\u0639\u0644\u0627\u062a \u0627\u0644\u062f\u0648\u0627\u0626\u064a\u0629 \u0627\u0644\u062e\u0637\u064a\u0631\u0629', href: '/ar/doctor/dashboard' },
-            { icon: '\u{1F9EA}', title: '\u0637\u0644\u0628 \u062a\u062d\u0627\u0644\u064a\u0644 \u0630\u0643\u064a', description: '\u0623\u0631\u0633\u0644 \u0637\u0644\u0628\u0627\u062a \u0645\u0628\u0627\u0634\u0631\u0629 \u0644\u0644\u0628\u0631\u062c \u0648\u0627\u0644\u0645\u062e\u062a\u0628\u0631 \u0648\u0623\u0644\u0641\u0627', href: '/ar/doctor/dashboard' },
+            { icon: '\u{1F9EA}', title: 'طلبات التحاليل والأشعة', description: 'اكتب الطلب وانت بتكشف', href: '/ar/doctor/dashboard' },
             { icon: '\u{1F4F9}', title: '\u0645\u0643\u0627\u0644\u0645\u0627\u062a \u0641\u064a\u062f\u064a\u0648 \u0645\u0639 \u0645\u0631\u0636\u0627\u0643', description: '\u0644\u0648\u062d\u0629 \u0627\u0644\u0645\u0631\u0636\u0649 + \u0645\u0643\u0627\u0644\u0645\u0627\u062a GP \u0633\u0631\u064a\u0639\u0629', href: '/ar/doctor/dashboard' },
           ]},
           { heading: '\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0639\u064a\u0627\u062f\u0629', items: [
@@ -80,7 +80,7 @@ const C = {
           { heading: 'Healthcare', items: [
             { icon: '\u{1F9E0}', title: 'AI Medical Triage', description: 'Describe symptoms \u2014 AI guides you to the right doctor', href: '/en/chat' },
             { icon: '\u{1F4CB}', title: 'Complete Medical Record', description: 'Labs, medications, and visits in one place', href: '/en/medical-record' },
-            { icon: '\u{1F9EA}', title: 'Labs & Radiology', description: 'Book at Al-Borg, Al-Mokhtabar, and Alfa', href: '/en/patients' },
+            { icon: '\u{1F9EA}', title: 'Labs & Radiology', description: 'Book at registered centres', href: '/en/patients' },
             { icon: '\u{1F48A}', title: 'Prescriptions & Pharmacy', description: 'Track your prescription from doctor to pharmacy', href: '/en/patients' },
           ]},
           { heading: 'Advanced Services', items: [
@@ -98,7 +98,7 @@ const C = {
           { heading: 'Doctor Tools', items: [
             { icon: '\u{1F4CB}', title: 'Pre-consultation Summary', description: 'Complete patient file before every visit', href: '/en/doctor/dashboard' },
             { icon: '\u26A0\uFE0F', title: 'Drug Interaction Checker', description: 'Instant alert for dangerous drug interactions', href: '/en/doctor/dashboard' },
-            { icon: '\u{1F9EA}', title: 'Smart Lab Ordering', description: 'Send orders directly to Al-Borg and Al-Mokhtabar', href: '/en/doctor/dashboard' },
+            { icon: '\u{1F9EA}', title: 'Lab & Imaging Orders', description: 'Write orders during the visit', href: '/en/doctor/dashboard' },
             { icon: '\u{1F4F9}', title: 'Video Calls with Patients', description: 'Patient panel + quick GP video consultations', href: '/en/doctor/dashboard' },
           ]},
           { heading: 'Clinic Management', items: [
