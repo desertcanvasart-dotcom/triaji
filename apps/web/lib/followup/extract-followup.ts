@@ -64,7 +64,8 @@ export async function extractFollowUp(
 
     const response = await client.messages.create({
       model: CLAUDE_MODEL,
-      max_tokens: 256,
+      // The model thinks before it answers, and that counts here too.
+      max_tokens: 4000,
       system: EXTRACTION_PROMPT,
       messages: [
         {
@@ -74,11 +75,16 @@ export async function extractFollowUp(
       ],
     });
 
-    const text = response.content[0]?.type === 'text' ? response.content[0].text : '';
+    // The answer is not always the first block: a thinking block can precede it.
+    const block = response.content.find((b) => b.type === 'text');
+    const text = block?.type === 'text' ? block.text : '';
 
     // Parse JSON from response
     const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) return noResult;
+    if (!jsonMatch) {
+      console.error('[extract-followup] No usable answer, stop_reason:', response.stop_reason);
+      return noResult;
+    }
 
     const parsed = JSON.parse(jsonMatch[0]) as FollowUpExtraction;
 
