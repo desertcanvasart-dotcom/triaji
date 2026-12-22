@@ -24,6 +24,8 @@ interface Row {
   appointment_datetime: string;
   appointment_type: string | null;
   status: Status;
+  /** Pending because the patient still has to pay online. */
+  awaiting_payment?: boolean;
   cancellation_reason: string | null;
   cancelled_by: string | null;
   booked_by_role: string | null;
@@ -96,6 +98,8 @@ const STATUS_LABEL: Record<Status, { ar: string; en: string; cls: string }> = {
   no_show: { ar: 'فائت', en: 'Missed', cls: 'bg-rose-50 text-rose-800 ring-rose-200' },
   cancelled: { ar: 'ملغي', en: 'Cancelled', cls: 'bg-gray-100 text-gray-600 ring-gray-200' },
 };
+
+const AWAITING_PAYMENT = { ...STATUS_LABEL.pending, ar: 'في انتظار الدفع', en: 'Awaiting payment' };
 
 const NUM_LOCALE: Record<Lang, string> = { ar: 'ar-EG', en: 'en-GB' };
 
@@ -355,7 +359,7 @@ export default function DoctorAppointments({ lang }: { lang: Lang }) {
               data.rows.map((r) => {
                 const when = Date.parse(r.appointment_datetime);
                 const past = when <= nowMs;
-                const label = STATUS_LABEL[r.status] ?? STATUS_LABEL.pending;
+                const label = r.awaiting_payment ? AWAITING_PAYMENT : (STATUS_LABEL[r.status] ?? STATUS_LABEL.pending);
                 const canConfirm = r.status === 'pending';
                 const canCancel = (r.status === 'pending' || r.status === 'confirmed') && !past;
                 const canFinish = r.status === 'confirmed' && past;

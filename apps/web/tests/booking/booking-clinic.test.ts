@@ -8,6 +8,8 @@ const h = vi.hoisted(() => ({
   /** The booking's clinic at the moment its payment is started. */
   clinicAtPayment: undefined as unknown,
   slotReadFails: false,
+  paymentFails: false,
+  messages: 0,
 }));
 
 const STATUSES = ['pending', 'confirmed', 'cancelled', 'completed', 'no_show'];
@@ -56,7 +58,7 @@ vi.mock('@triaji/shared/supabase', () => ({
 }));
 vi.mock('@/lib/time-off', () => ({ slotIdIsBlocked: async () => false }));
 vi.mock('@triaji/shared/lib/whatsapp/client', () => ({
-  sendWhatsAppMessage: async () => ({ success: true }),
+  sendWhatsAppMessage: async () => (h.messages++, { success: true }),
   maskPhone: (p: string) => p,
 }));
 vi.mock('@/lib/chain/patient-recognition', () => ({ getChainForTenant: async () => null, upsertChainPatient: async () => {} }));
@@ -67,6 +69,7 @@ vi.mock('@triaji/his-adapters', () => ({
 vi.mock('@/lib/payments/initiate', () => ({
   initiatePayment: async () => {
     h.clinicAtPayment = h.tables.bookings![0]!.tenant_id;
+    if (h.paymentFails) return { ok: false, status: 502, error: 'provider down' };
     return { ok: true, reference: 'PAY-1', paymentUrl: null };
   },
 }));
@@ -93,6 +96,8 @@ beforeEach(() => {
   };
   h.clinicAtPayment = undefined;
   h.slotReadFails = false;
+  h.paymentFails = false;
+  h.messages = 0;
   slotAt(null, null, 'clinic-doctor');
   for (const level of ['error', 'warn'] as const) vi.spyOn(console, level).mockImplementation(() => {});
 });
@@ -125,6 +130,25 @@ describe('the booking carries its clinic', () => {
   it("and a clinic's own booking page keeps that clinic", async () => {
     await createDirectBooking({ ...direct, tenantId: 'clinic-page' });
     expect(booking().tenant_id).toBe('clinic-page');
+  });
+});
+
+describe('a booking paid online', () => {
+  it('stays pending, and unconfirmed to the patient, until it is paid', async () => {
+    const result = await createBookingPaymentPending(input);
+    expect(result).toMatchObject({ status: 'payment_pending', paymentReference: 'PAY-1' });
+    expect(booking().status).toBe('pending');
+    expect(h.messages).toBe(0);
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it('is an ordinary confirmed booking when the payment cannot start, and the caller is told so', async () => {
+    h.paymentFails = true;
+    const result = await createBookingPaymentPending(input);
+    expect(result).toMatchObject({ status: 'confirmed', bookingId: 'booking-1', confirmationChannel: 'whatsapp' });
+    expect(result).not.toHaveProperty('paymentReference');
+    expect(booking()).toMatchObject({ status: 'confirmed', tenant_id: 'clinic-doctor' });
+    expect(h.messages).toBe(1);
   });
 });
 

@@ -30,6 +30,8 @@ export interface DayRow {
   booking_id: string | null;
   /** Booking status, when the row comes from an appointment. */
   booking_status: string | null;
+  /** The patient still has to pay online for this booking. */
+  awaiting_payment: boolean;
   appointment_datetime: string | null;
   queue_number: number | null;
   patient_id: string | null;

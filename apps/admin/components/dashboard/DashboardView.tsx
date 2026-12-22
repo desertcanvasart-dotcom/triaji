@@ -29,6 +29,7 @@ const TONES = {
 
 const STATUS: Record<string, { label: string; className: string }> = {
   pending: { label: 'Pending', className: 'badge-amber' },
+  awaiting_payment: { label: 'Awaiting payment', className: 'badge-amber' },
   confirmed: { label: 'Confirmed', className: 'badge-green' },
   cancelled: { label: 'Cancelled', className: 'badge-red' },
   completed: { label: 'Completed', className: 'badge-teal' },

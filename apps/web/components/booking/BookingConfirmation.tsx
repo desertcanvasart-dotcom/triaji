@@ -17,6 +17,10 @@ const t = {
   fee: { ar: 'رسوم الكشف', en: 'Consultation fee' },
   egp: { ar: 'جنيه', en: 'EGP' },
   payAndConfirm: { ar: 'ادفع وأكد الحجز', en: 'Pay and confirm' },
+  paymentNotStarted: {
+    ar: 'الدفع الأونلاين مش شغال دلوقتي. حجزك مؤكد، وتقدر تدفع في العيادة.',
+    en: 'Online payment is not working right now. Your booking is confirmed and you can pay at the clinic.',
+  },
   bookWithoutPayment: { ar: 'احجز بدون دفع مسبق', en: 'Book without pre-payment' },
   redirectingToPayment: { ar: 'جاري التحويل للدفع...', en: 'Redirecting to payment...' },
   confirmationWhatsapp: {
@@ -129,6 +133,7 @@ export default function BookingConfirmation(props: BookingConfirmationProps) {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [bookingWithoutPayment, setBookingWithoutPayment] = useState(false);
   const [paymentPending, setPaymentPending] = useState(false);
+  const [paymentNotStarted, setPaymentNotStarted] = useState(false);
 
   const showPaymentOptions =
     props.acceptsOnlinePayment &&
@@ -193,6 +198,11 @@ export default function BookingConfirmation(props: BookingConfirmationProps) {
       if (data.paymentReference) {
         setPaymentPending(true);
         window.location.href = `/${lang}/pay/${data.paymentReference}`;
+      } else {
+        // The payment could not be started, so it was booked without one.
+        setPaymentNotStarted(true);
+        setBookingWithoutPayment(true);
+        setPaymentLoading(false);
       }
     } catch {
       alert(lang === 'ar' ? 'خطأ في الاتصال' : 'Connection error');
@@ -289,6 +299,12 @@ export default function BookingConfirmation(props: BookingConfirmationProps) {
       {paymentPending && (
         <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 mb-4">
           <p className="text-sm text-yellow-800">{t.paymentPendingNote[lang]}</p>
+        </div>
+      )}
+
+      {paymentNotStarted && (
+        <div role="status" className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 mb-4">
+          <p className="text-sm text-yellow-800">{t.paymentNotStarted[lang]}</p>
         </div>
       )}
 
