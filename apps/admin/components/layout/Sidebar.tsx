@@ -19,7 +19,7 @@ interface NavItem {
   href: string;
   icon: string;
   platformOnly?: boolean;
-  /** ICU pages: the hospital roles that see it (platform admins always do). */
+  /** Hospital-only pages: the hospital roles that see it (platform admins always do). */
   icuRoles?: AdminRole[];
   /** Menu group heading; none for the dashboard at the top. */
   group?: NavGroup;
@@ -38,6 +38,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: '🏥' },
   { label: 'Doctors', href: '/doctors', icon: '👨‍⚕️', group: 'Daily work' },
   { label: 'Bookings', href: '/bookings', icon: '📅', group: 'Daily work' },
+  { label: 'Patient Chats', href: '/chats', icon: '💬', group: 'Daily work', icuRoles: ['tenant_admin', 'tenant_manager'] },
   { label: 'Phone Calls', href: '/calls', icon: '📞', group: 'Daily work' },
   { label: 'Analytics', href: '/analytics', icon: '📊', group: 'Daily work' },
   { label: 'Widget & Embed', href: '/widget', icon: '⚙️', group: 'Daily work' },

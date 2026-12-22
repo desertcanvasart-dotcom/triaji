@@ -1,6 +1,8 @@
 import { requireAdmin } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/server';
 import { isPlatformAdmin } from '@/lib/auth/types';
+import { canCallPatients } from '@/lib/callback-requests';
+import { countChatsSince } from '@/lib/patient-chats';
 import DashboardView, { type StatCard } from '@/components/dashboard/DashboardView';
 
 export default async function DashboardPage() {
@@ -49,18 +51,11 @@ export default async function DashboardPage() {
   const { count: pendingBookings } = await pendingQuery;
 
   // Week sessions
-  let sessionsQuery = supabase
-    .from('triage_sessions')
-    .select('id', { count: 'exact', head: true })
-    .gte('created_at', weekAgo.toISOString());
-  if (!isPA && tenantId) {
-    sessionsQuery = sessionsQuery.eq('tenant_id', tenantId);
-  }
-  const { count: weekSessions } = await sessionsQuery;
+  const weekSessions = await countChatsSince(supabase, isPA ? null : tenantId, weekAgo);
 
   const tenantStats: StatCard[] = [
     { label: "Today's Bookings", value: todayBookings ?? 0, icon: '📅', tone: 'teal', href: '/bookings' },
-    { label: 'Triage Sessions (7d)', value: weekSessions ?? 0, icon: '💬', tone: 'green' },
+    { label: 'Triage Sessions (7d)', value: weekSessions ?? '—', icon: '💬', tone: 'green', href: canCallPatients(admin) ? '/chats' : undefined },
     { label: 'Pending Bookings', value: pendingBookings ?? 0, icon: '⏳', tone: 'amber', href: '/bookings' },
     { label: 'Active Doctors', value: doctorCount ?? 0, icon: '👨‍⚕️', tone: 'coral', href: '/doctors' },
   ];

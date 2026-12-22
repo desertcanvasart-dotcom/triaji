@@ -44,7 +44,7 @@ const CHAIN_ROLES = ['chain_owner', 'branch_manager'];
 
 const ICU_COORDINATOR_ALLOWED_PATHS = ['/icu/beds', '/icu/transfers', '/api/admin/icu'];
 
-const TENANT_ONLY_PREFIXES = ['/dashboard', '/doctors', '/bookings', '/analytics', '/calls', '/widget', '/his'];
+const TENANT_ONLY_PREFIXES = ['/dashboard', '/doctors', '/bookings', '/analytics', '/calls', '/chats', '/widget', '/his'];
 
 // ─── Middleware auth cache ───────────────────────────────────────────────────
 // Verifying every navigation costs two Supabase round-trips (JWT check via
