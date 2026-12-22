@@ -52,6 +52,7 @@ const T = {
   nidHint: { ar: '١٤ رقم', en: '14 digits' },
   allergies: { ar: 'الحساسية', en: 'Allergies' },
   conditions: { ar: 'الأمراض المزمنة', en: 'Chronic conditions' },
+  fromAssessment: { ar: 'من التقييم السريع، دوس عشان تضيف:', en: 'From the quick assessment, tap to add:' },
   fromPatient: { ar: 'من المريض', en: 'From the patient' },
   add: { ar: 'إضافة', en: 'Add' },
   addAllergy: { ar: 'أضف حساسية (مثلاً: بنسلين)', en: 'Add an allergy (e.g. penicillin)' },
@@ -81,7 +82,16 @@ function sizeLabel(bytes: number): string {
   return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-export default function PatientFileCard({ bookingId, lang }: { bookingId: string; lang: Lang }) {
+export default function PatientFileCard({
+  bookingId,
+  lang,
+  suggest,
+}: {
+  bookingId: string;
+  lang: Lang;
+  /** Named in this visit's quick assessment; added only when the doctor taps one. */
+  suggest?: { allergies: string[]; conditions: string[] };
+}) {
   const t = (k: keyof typeof T) => T[k][lang];
   const base = `/api/doctor/consultation/${bookingId}/patient-file`;
 
@@ -205,6 +215,11 @@ export default function PatientFileCard({ bookingId, lang }: { bookingId: string
   const input =
     'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:border-teal-500 focus:bg-white focus:outline-none';
 
+  const offered = (kind: 'allergy' | 'condition', own: string[], mine: string[]) => {
+    const have = [...own, ...mine].map((x) => x.toLowerCase());
+    return ((kind === 'allergy' ? suggest?.allergies : suggest?.conditions) ?? []).filter((x) => !have.includes(x.toLowerCase()));
+  };
+
   const listEditor = (
     kind: 'allergy' | 'condition',
     label: string,
@@ -241,6 +256,16 @@ export default function PatientFileCard({ bookingId, lang }: { bookingId: string
           </span>
         ))}
       </div>
+      {offered(kind, own, mine).length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-gray-500">{t('fromAssessment')}</span>
+          {offered(kind, own, mine).map((x) => (
+            <button key={x} type="button" onClick={() => addTo(mine, setMine, x, () => {})} className={`${chip} border border-dashed border-teal-600 font-medium text-teal-700 hover:bg-teal-50`}>
+              + <bdi>{x}</bdi>
+            </button>
+          ))}
+        </div>
+      )}
       <form
         className="flex gap-2"
         onSubmit={(e) => {

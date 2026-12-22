@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import type { Lang } from '@/lib/doctor/quick-assessment/input';
+import OpenExamButton from './OpenExamButton';
 import { placeQuery, storedWorkPlace } from '@/lib/doctor/work-place-client';
 
 /**
@@ -55,12 +56,13 @@ const T = {
   tell: { ar: 'مبعتنالوش رسالة، فقوله رقمه بنفسك.', en: 'No message was sent, so tell them their number yourself.' },
   notSaved: { ar: 'المريض في القايمة بس التقييم متحفظش.', en: 'The patient is in the queue, but the assessment was not saved.' },
   again: { ar: 'احفظ التقييم تاني', en: 'Save the assessment again' },
+  start: { ar: 'ابدأ الكشف', en: 'Start visit' },
   today: { ar: 'افتح يوم العمل', en: 'Open Today' },
 } as const;
 
 const FIELD = 'w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition-colors focus:border-teal-500';
 
-export default function AssessmentToQueue({ lang, sealed, complaint }: { lang: Lang; sealed: string; complaint: string }) {
+export default function AssessmentToQueue({ lang, sealed, complaint, canExam }: { lang: Lang; sealed: string; complaint: string; canExam: boolean }) {
   const t = (k: keyof typeof T) => T[k][lang];
   const [mode, setMode] = useState<'fresh' | 'waiting' | null>(null);
   const [day, setDay] = useState<Day | null>(null);
@@ -146,6 +148,8 @@ export default function AssessmentToQueue({ lang, sealed, complaint }: { lang: L
           </div>
         )}
         {problem}
+        {/* Not before it is saved: the visit page would open without it. */}
+        {canExam && done.saved && <OpenExamButton lang={lang} bookingId={null} queueId={done.id} className={main}>{t('start')}</OpenExamButton>}
         <Link href={`/${lang}/doctor/today`} className="block rounded-xl border-2 border-teal-600 py-2.5 text-center text-sm font-semibold text-teal-700 hover:bg-teal-50">
           {t('today')}
         </Link>
