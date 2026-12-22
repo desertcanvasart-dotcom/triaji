@@ -26,12 +26,13 @@ export function getRole(slug: string): RoleDoc | undefined {
 export const GROUPS: { id: RoleDoc['group']; title: string; text: string }[] = [
   { id: 'patients', title: 'للمرضى وأهاليهم', text: 'احكي أعراضك، احجز، وتابع سجلك الطبي وسجل أطفالك.' },
   { id: 'doctors', title: 'للأطباء وفريقهم', text: 'بوابة الطبيب: يوم العمل، الكشف، الروشتة، العيادات، التقارير، والمساعدين.' },
-  { id: 'clinic', title: 'للعيادات', text: 'لوحة العيادة: الاستقبال، الفواتير، الإعدادات، وصفحة العيادة عند المرضى.' },
+  { id: 'clinic', title: 'للعيادات', text: 'لوحة العيادة: يوم العيادة، الاستقبال، التحصيل والفواتير، الباقات، والإعدادات.' },
   { id: 'providers', title: 'لمقدمي الخدمة', text: 'المعامل ومراكز الأشعة، الصيدليات، ووحدات العناية المركزة.' },
 ];
 
 export const POPULAR: { icon: string; title: string; href: string }[] = [
   { icon: '💬', title: 'إزاي أبدأ التوجيه الطبي وأحجز دكتور؟', href: '/ar/docs/patient#triage' },
+  { icon: '📍', title: 'إزاي ألاقي أقرب دكتور ليا؟', href: '/ar/docs/patient#booking' },
   { icon: '🔑', title: 'إزاي أدخل على حسابي كمريض؟', href: '/ar/docs/patient#login' },
   { icon: '📤', title: 'إزاي أرفع تحاليلي القديمة؟', href: '/ar/docs/patient#records' },
   { icon: '📝', title: 'إزاي أسجّل كطبيب وأوثّق حسابي؟', href: '/ar/docs/doctor#signup' },
@@ -42,6 +43,7 @@ export const POPULAR: { icon: string; title: string; href: string }[] = [
   { icon: '🧑‍💼', title: 'إزاي أضيف مساعد وأحدد صلاحياته؟', href: '/ar/docs/doctor#assistants' },
   { icon: '📺', title: 'إزاي أشغّل شاشة الانتظار على التليفزيون؟', href: '/ar/docs/doctor#display' },
   { icon: '🛎️', title: 'إزاي أضيف مريض للطابور من الاستقبال؟', href: '/ar/docs/receptionist#reception' },
+  { icon: '💵', title: 'إزاي أحصّل جزء من الكشف أو أعمل خصم؟', href: '/ar/docs/receptionist#collect' },
   { icon: '🧾', title: 'إزاي أصدر فاتورة من لوحة العيادة؟', href: '/ar/docs/clinic-billing#billing' },
   { icon: '⚙️', title: 'إزاي أختار بين الحجز بالدور وبالمواعيد؟', href: '/ar/docs/clinic-owner#settings' },
 ];
