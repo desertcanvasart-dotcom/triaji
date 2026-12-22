@@ -66,6 +66,19 @@ const round = (n: number): number => Math.round(n * 100) / 100;
 const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const one = (v: unknown): Row | null => ((Array.isArray(v) ? v[0] : v) as Row | null | undefined) ?? null;
 
+function receiptLines(items: unknown): ReceiptLine[] {
+  return (Array.isArray(items) ? (items as Row[]) : []).map((l) => {
+    const qty = Math.max(1, Math.floor(num(l.qty ?? l.quantity ?? 1)));
+    const unit = num(l.unit_price_egp ?? l.unit_price ?? l.price);
+    return {
+      description: text(l.description) ?? text(l.name) ?? '—',
+      qty,
+      unit_price_egp: unit,
+      total_egp: round(l.total_egp != null ? num(l.total_egp) : qty * unit),
+    };
+  });
+}
+
 export async function loadReceipt(
   supabase: unknown,
   invoiceId: string,
@@ -107,16 +120,7 @@ export async function loadReceipt(
   const doctor = one(doctorRes.data);
   const patient = one(patientRes.data);
 
-  const lines: ReceiptLine[] = (Array.isArray(inv.line_items) ? (inv.line_items as Row[]) : []).map((l) => {
-    const qty = Math.max(1, Math.floor(num(l.qty ?? l.quantity ?? 1)));
-    const unit = num(l.unit_price_egp ?? l.unit_price ?? l.price);
-    return {
-      description: text(l.description) ?? text(l.name) ?? '—',
-      qty,
-      unit_price_egp: unit,
-      total_egp: round(l.total_egp != null ? num(l.total_egp) : qty * unit),
-    };
-  });
+  const lines = receiptLines(inv.line_items);
 
   const payments: ReceiptPayment[] = ((paymentsRes.data as Row[] | null) ?? []).map((p) => ({
     amount_egp: num(p.amount_egp),
@@ -151,6 +155,65 @@ export async function loadReceipt(
     paid_egp: paid,
     remaining_egp: status === 'cancelled' ? 0 : round(Math.max(0, patientPays - paid)),
     payments,
+    notes: text(inv.notes_ar),
+  };
+}
+
+/** The same receipt for a lab's or a pharmacy's invoice (migration 100): paid in one go, no visit type. */
+export async function loadProviderReceipt(
+  supabase: unknown,
+  kind: 'lab' | 'pharmacy',
+  invoiceId: string,
+  tenantId: string
+): Promise<Receipt | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(invoiceId)) return null;
+  const db = supabase as Client;
+  const inv = (
+    await db
+      .from(kind === 'lab' ? 'lab_invoices' : 'pharmacy_invoices')
+      .select(
+        'id, invoice_number, invoice_date, status, patient_id, patient_name_ar, doctor_id, line_items, subtotal_egp, discount_egp, insurance_covered, patient_pays_egp, notes_ar'
+      )
+      .eq('id', invoiceId)
+      .eq('tenant_id', tenantId)
+      .maybeSingle()
+  ).data as Row | null;
+  if (!inv) return null;
+
+  const nobody = Promise.resolve({ data: null as unknown });
+  const [tenantRes, doctorRes, patientRes] = await Promise.all([
+    db.from('tenants').select('name_ar, address_ar, phone, logo_url').eq('id', tenantId).maybeSingle(),
+    inv.doctor_id ? db.from('doctors').select('name_ar, title_ar').eq('id', inv.doctor_id).maybeSingle() : nobody,
+    inv.patient_id ? db.from('patients').select('phone_number').eq('id', inv.patient_id).maybeSingle() : nobody,
+  ]);
+  const tenant = one(tenantRes.data);
+  const doctor = one(doctorRes.data);
+  const status = inv.status as Receipt['status'];
+  const patientPays = num(inv.patient_pays_egp);
+  const paid = status === 'paid' ? patientPays : 0;
+
+  return {
+    id: inv.id as string,
+    invoice_number: text(inv.invoice_number) ?? (inv.id as string).slice(0, 8),
+    invoice_date: String(inv.invoice_date ?? ''),
+    status,
+    patient_name: text(inv.patient_name_ar) ?? '—',
+    patient_phone: text(one(patientRes.data)?.phone_number),
+    doctor_name: doctor ? [text(doctor.title_ar) ?? 'د.', text(doctor.name_ar)].filter(Boolean).join(' ') : null,
+    clinic_name: text(tenant?.name_ar),
+    clinic_address: text(tenant?.address_ar),
+    clinic_phone: text(tenant?.phone),
+    clinic_logo_url: text(tenant?.logo_url),
+    visit_type: null,
+    lines: receiptLines(inv.line_items),
+    subtotal_egp: num(inv.subtotal_egp),
+    discount_egp: num(inv.discount_egp),
+    discount_reason: null,
+    insurance_egp: num(inv.insurance_covered),
+    patient_pays_egp: patientPays,
+    paid_egp: paid,
+    remaining_egp: status === 'cancelled' ? 0 : round(patientPays - paid),
+    payments: [],
     notes: text(inv.notes_ar),
   };
 }

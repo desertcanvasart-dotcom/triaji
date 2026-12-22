@@ -41,6 +41,7 @@ export const SHOTS: Record<string, { file: string; w: number; h: number }> = {
   'doctor-today': { file: 'doctor-today.jpg', w: 1280, h: 800 },
   'doctor-visit-types': { file: 'doctor-visit-types.jpg', w: 1280, h: 800 },
   'doctor-walkin': { file: 'doctor-walkin.jpg', w: 1280, h: 800 },
+  'lab-invoice': { file: 'lab-invoice.jpg', w: 1280, h: 800 },
   'patient-book-clinic': { file: 'patient-book-clinic.jpg', w: 741, h: 1482 },
   'patient-book-nearest': { file: 'patient-book-nearest.jpg', w: 741, h: 1482 },
   'patient-chat': { file: 'patient-chat.jpg', w: 741, h: 1482 },
@@ -52,5 +53,6 @@ export const SHOTS: Record<string, { file: string; w: number; h: number }> = {
   'patient-messages': { file: 'patient-messages.jpg', w: 741, h: 1482 },
   'patient-records': { file: 'patient-records.jpg', w: 741, h: 1482 },
   'patient-ticket': { file: 'patient-ticket.jpg', w: 741, h: 1482 },
+  'pharmacy-invoice': { file: 'pharmacy-invoice.jpg', w: 1280, h: 800 },
   'provider-register': { file: 'provider-register.jpg', w: 1280, h: 800 },
 };

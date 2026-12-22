@@ -20,7 +20,8 @@
     "./lib/clinic/queue-notifications": "./lib/clinic/queue-notifications.ts",
     "./lib/booking/manual-confirmation": "./lib/booking/manual-confirmation.ts",
     "./lib/billing/receipt": "./lib/billing/receipt.ts",
-    "./lib/billing/insurance-claim": "./lib/billing/insurance-claim.ts"
+    "./lib/billing/insurance-claim": "./lib/billing/insurance-claim.ts",
+    "./lib/billing/provider-invoice": "./lib/billing/provider-invoice.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
