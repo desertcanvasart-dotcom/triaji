@@ -6,6 +6,7 @@ import { TableSkeleton } from '@/components/ui/LoadingSkeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import LoadError from '@/components/ui/LoadError';
 import { showToast } from '@/components/ui/Toast';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface KBDocument {
   id: string;
@@ -102,17 +103,20 @@ export default function KnowledgeBasePage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Knowledge Base</h1>
-        <div className="flex gap-3">
-          <button onClick={handleReembedAll} disabled={reembedding} className="btn-secondary">
-            {reembedding ? 'Re-embedding...' : 'Re-embed All'}
-          </button>
-          <Link href="/knowledge-base/new" className="btn-primary">
-            Add Document
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        icon="📚"
+        title="Knowledge Base"
+        action={
+          <>
+            <button onClick={handleReembedAll} disabled={reembedding} className="btn-on-brand-soft">
+              {reembedding ? 'Re-embedding...' : 'Re-embed All'}
+            </button>
+            <Link href="/knowledge-base/new" className="btn-on-brand">
+              Add Document
+            </Link>
+          </>
+        }
+      />
 
       {/* Filters */}
       <div className="flex flex-wrap gap-3 mb-6">

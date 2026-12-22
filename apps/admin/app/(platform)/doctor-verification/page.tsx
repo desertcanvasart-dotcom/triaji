@@ -5,6 +5,7 @@ import { showToast } from '@/components/ui/Toast';
 import { TableSkeleton } from '@/components/ui/LoadingSkeleton';
 import EmptyState from '@/components/ui/EmptyState';
 import DoctorDocumentsPanel from '@/components/doctors/DoctorDocumentsPanel';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface DoctorRegistration {
   id: string;
@@ -172,14 +173,11 @@ export default function DoctorVerificationPage() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Doctor Verification</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Review and verify doctor registrations ({total} total)
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        icon="🩺"
+        title="Doctor Verification"
+        subtitle={<>Review and verify doctor registrations ({total} total)</>}
+      />
 
       {/* Status filter tabs */}
       <div className="flex gap-2 mb-6">

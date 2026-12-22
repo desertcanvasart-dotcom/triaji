@@ -13,6 +13,9 @@ const notoArabic = localFont({
   style: 'normal',
   display: 'swap',
   variable: '--font-noto-arabic',
+  // Without this Next adds an Arial fallback right after the Arabic file, and
+  // every Latin letter and digit came out in Arial instead of Noto.
+  adjustFontFallback: false,
 });
 const notoLatin = localFont({
   src: './fonts/NotoSansArabic-Latin-Variable.woff2',

@@ -26,7 +26,7 @@ interface CallbacksPanelProps {
 
 const STATUS_LABELS: Record<string, { label: string; labelAr: string; style: string }> = {
   scheduled:      { label: 'Scheduled',      labelAr: 'مجدول',         style: 'bg-amber-100 text-amber-800' },
-  attempting:     { label: 'Calling...',      labelAr: 'جارٍ الاتصال',  style: 'bg-blue-100 text-blue-800 animate-pulse' },
+  attempting:     { label: 'Calling...',      labelAr: 'جارٍ الاتصال',  style: 'bg-teal-100 text-teal-800 animate-pulse' },
   completed:      { label: 'Completed',       labelAr: 'مكتمل',        style: 'bg-green-100 text-green-800' },
   failed:         { label: 'Failed',          labelAr: 'فشل',          style: 'bg-rose-100 text-rose-800' },
   whatsapp_sent:  { label: 'WhatsApp Sent',   labelAr: 'واتساب أُرسل', style: 'bg-teal-100 text-teal-800' },

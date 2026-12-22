@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { showToast } from '@/components/ui/Toast';
 import type { ClinicPackage } from '@/lib/clinic/packages';
-import PageHeader from '@/components/clinic/PageHeader';
+import PageHeader from '@/components/ui/PageHeader';
 
 const EMPTY = { name: '', description: '', sessions_count: '', price_egp: '', validity_days: '' };
 

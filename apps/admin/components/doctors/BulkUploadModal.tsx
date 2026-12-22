@@ -120,19 +120,19 @@ export default function BulkUploadModal({ open, onClose, onSuccess }: BulkUpload
 
         <div className="p-6 space-y-6">
           {/* Template download */}
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-            <p className="text-sm text-blue-800 mb-2">
+          <div className="bg-teal-50 border border-teal-200 rounded-lg p-4">
+            <p className="text-sm text-teal-800 mb-2">
               <strong>Step 1:</strong> Download the CSV template, fill in your doctors&apos; data, then upload.
             </p>
             <div className="flex items-center gap-3">
               <a
                 href="/api/admin/doctors/csv-template"
                 download
-                className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-600 text-white text-sm rounded-md hover:bg-blue-700 transition-colors"
+                className="inline-flex items-center gap-2 px-3 py-1.5 bg-teal-600 text-white text-sm rounded-md hover:bg-teal-700 transition-colors"
               >
                 📄 Download Template
               </a>
-              <span className="text-xs text-blue-600">
+              <span className="text-xs text-teal-600">
                 Required columns: name_ar, specialty, governorate
               </span>
             </div>

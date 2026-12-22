@@ -331,9 +331,9 @@ export default function IcuSetupWizard() {
             ))}
           </div>
 
-          <div className="mt-6 bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-800">
+          <div className="mt-6 bg-teal-50 border border-teal-200 rounded-xl p-4 text-sm text-teal-800">
             <p className="mb-1 font-medium">Important</p>
-            <ul className="list-disc list-inside space-y-1 text-blue-700">
+            <ul className="list-disc list-inside space-y-1 text-teal-700">
               <li>Verified DoctorTrio doctors will be able to see your available beds in real time.</li>
               <li>Bed counts will show as 0 until your team updates them.</li>
             </ul>

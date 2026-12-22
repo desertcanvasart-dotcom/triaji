@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface IcuUnit {
   id: string;
@@ -165,23 +166,22 @@ export default function IcuBedManager({ tenantId }: { tenantId: string }) {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">ICU Bed Management</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Update bed availability in real time.
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            setLoading(true);
-            fetchUnits();
-          }}
-          className="btn-secondary text-sm"
-        >
-          Refresh All
-        </button>
-      </div>
+      <PageHeader
+        icon="🛏️"
+        title="ICU Bed Management"
+        subtitle="Update bed availability in real time."
+        action={
+          <button
+            onClick={() => {
+              setLoading(true);
+              fetchUnits();
+            }}
+            className="btn-on-brand"
+          >
+            Refresh All
+          </button>
+        }
+      />
 
       {error && (
         <div className="bg-red-50 text-red-700 text-sm px-4 py-3 rounded-lg mb-4">

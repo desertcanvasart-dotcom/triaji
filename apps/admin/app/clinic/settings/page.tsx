@@ -1,7 +1,7 @@
 import { requireAdmin } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/server';
 import SettingsForm from '@/components/clinic/SettingsForm';
-import PageHeader from '@/components/clinic/PageHeader';
+import PageHeader from '@/components/ui/PageHeader';
 
 export default async function ClinicSettingsPage() {
   const admin = await requireAdmin();

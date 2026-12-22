@@ -12,6 +12,7 @@ import {
   nextDayStart,
   intervalsOverlap,
 } from '@/lib/slots';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Slot {
   id: string;
@@ -495,28 +496,31 @@ export default function AvailabilityPage({ params }: { params: Promise<{ id: str
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-4">
-          <button onClick={() => router.push('/doctors')} className="text-gray-500 hover:text-gray-700">
-            &larr; Back
+      <PageHeader
+        icon="🗓️"
+        title="Availability Manager"
+        subtitle={
+          <button onClick={() => router.push('/doctors')} className="text-white/85 hover:text-white hover:underline">
+            &larr; Back to doctors
           </button>
-          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">Availability Manager</h1>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <button onClick={() => setShowVisitTypes(!showVisitTypes)} className="btn-secondary">
-            {showVisitTypes ? 'Hide Visit Types' : '🩺 Visit Types'}
-          </button>
-          <button onClick={() => setShowPolicy(!showPolicy)} className="btn-secondary">
-            {showPolicy ? 'Hide Policy' : '⚙️ Booking Policy'}
-          </button>
-          <button onClick={() => setShowBlock(!showBlock)} className="btn-secondary">
-            {showBlock ? 'Hide Time Off' : '🚫 Block Time Off'}
-          </button>
-          <button onClick={() => setShowBulk(!showBulk)} className="btn-secondary">
-            {showBulk ? 'Hide Bulk Add' : 'Add Weekly Schedule'}
-          </button>
-        </div>
-      </div>
+        }
+        action={
+          <>
+            <button onClick={() => setShowVisitTypes(!showVisitTypes)} className="btn-on-brand-soft">
+              {showVisitTypes ? 'Hide Visit Types' : '🩺 Visit Types'}
+            </button>
+            <button onClick={() => setShowPolicy(!showPolicy)} className="btn-on-brand-soft">
+              {showPolicy ? 'Hide Policy' : '⚙️ Booking Policy'}
+            </button>
+            <button onClick={() => setShowBlock(!showBlock)} className="btn-on-brand-soft">
+              {showBlock ? 'Hide Time Off' : '🚫 Block Time Off'}
+            </button>
+            <button onClick={() => setShowBulk(!showBulk)} className="btn-on-brand-soft">
+              {showBulk ? 'Hide Bulk Add' : 'Add Weekly Schedule'}
+            </button>
+          </>
+        }
+      />
 
       {/* Visit Types panel */}
       {showVisitTypes && (

@@ -2,7 +2,7 @@ import { requireAdmin } from '@/lib/auth/session';
 import { createAdminClient } from '@/lib/supabase/server';
 import BillingView from '@/components/clinic/BillingView';
 import PaymentStatsPanel from '@/components/clinic/PaymentStatsPanel';
-import PageHeader from '@/components/clinic/PageHeader';
+import PageHeader from '@/components/ui/PageHeader';
 
 export default async function BillingPage() {
   const admin = await requireAdmin();

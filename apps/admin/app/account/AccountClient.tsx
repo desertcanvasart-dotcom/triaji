@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { getRoleBadge, type AdminRole } from '@/lib/auth/types';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface Props {
   name: string;
@@ -55,12 +56,11 @@ export default function AccountClient({ name, email, role, initialPhone, homeHre
   return (
     <div className="min-h-screen px-4 py-10 bg-canvas bg-[radial-gradient(ellipse_at_top,rgb(23_153_143/0.12),transparent_50%)]">
       <div className="w-full max-w-lg mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="relative ps-4 text-2xl font-bold text-ink before:absolute before:start-0 before:top-1 before:bottom-1 before:w-1.5 before:rounded-full before:bg-gradient-to-b before:from-teal-400 before:to-teal-700 before:content-['']">My account</h1>
-          <Link href={homeHref} className="text-sm text-gray-500 hover:text-teal-600">
-            ← Back
-          </Link>
-        </div>
+        <PageHeader
+          icon="👤"
+          title="My account"
+          action={<Link href={homeHref} className="btn-on-brand">← Back</Link>}
+        />
 
         <div className="card mb-4">
           <dl className="space-y-3 text-sm">

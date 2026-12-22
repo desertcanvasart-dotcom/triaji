@@ -10,7 +10,7 @@ import PatientPackages from './PatientPackages';
 import FastAddForm from './FastAddForm';
 import ClinicPicker from './ClinicPicker';
 import { usePanelPlace } from '@/lib/clinic/use-panel-place';
-import PageHeader from '@/components/clinic/PageHeader';
+import PageHeader from '@/components/ui/PageHeader';
 
 interface DayViewProps {
   tenantId: string;
