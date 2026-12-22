@@ -1,82 +1,69 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateAdmin, requireInsuranceAccess } from '@/lib/auth/api-auth';
-import { createAdminClient } from '@/lib/supabase/server';
+import { isUuid } from '@/lib/clinic/claims';
+import { clinicToday } from '@/lib/clinic/today';
+import { OPEN_PREAUTH, bad, insurerAccess, insurerFailure, isDate, str } from '@/lib/insurance/insurer';
 
 export const dynamic = 'force-dynamic';
 
-// ─── PUT /api/admin/insurance/preauth/[id]/decide ───────────────────────────
-// Pre-authorization decision by insurer.
-// Auth: insurance_reviewer or platform_admin.
-export async function PUT(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const authResult = await authenticateAdmin(request);
-  if (authResult instanceof NextResponse) return authResult;
-  const { admin } = authResult;
-
-  const insuranceCheck = requireInsuranceAccess(admin);
-  if (insuranceCheck) return insuranceCheck;
-
+/**
+ * PUT { decision: approved | approved_partial | denied, approved_amount_egp?, approval_conditions_ar?,
+ *       preauth_reference?, valid_from?, valid_until?, denial_reason_ar?, denial_code? }
+ */
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const a = await insurerAccess(request, 'review');
+  if (a instanceof NextResponse) return a;
+  const { admin, tenant, db: supabase } = a;
   const { id } = await params;
-  const supabase = createAdminClient();
+  if (!isUuid(id)) return bad('الطلب مش موجود.', 404);
+  const body = await request.json().catch(() => null);
+  if (!['approved', 'approved_partial', 'denied'].includes(body?.decision)) return bad('اختار القرار.');
 
-  const body = await request.json();
-
-  // Validate decision
-  const validDecisions = ['approved', 'approved_partial', 'denied'];
-  if (!body.decision || !validDecisions.includes(body.decision)) {
-    return NextResponse.json(
-      { error: "decision is required and must be one of: 'approved', 'approved_partial', 'denied'" },
-      { status: 400 }
-    );
+  const denied = body.decision === 'denied';
+  const reason = str(body.denial_reason_ar);
+  const amount = body.approved_amount_egp ?? null;
+  const from = body.valid_from ?? clinicToday();
+  const until = body.valid_until ?? null;
+  if (denied && !reason) return bad('اكتب سبب الرفض.');
+  if (!denied) {
+    if (amount !== null && !(typeof amount === 'number' && amount > 0 && amount <= 10_000_000)) return bad('المبلغ غير صحيح.');
+    if (body.decision === 'approved_partial' && amount === null) return bad('اكتب المبلغ الموافق عليه.');
+    if (!isDate(from) || (until !== null && !isDate(until))) return bad('التاريخ غير صحيح.');
+    if (until !== null && until < from) return bad('تاريخ الانتهاء لازم يكون بعد تاريخ البداية.');
   }
 
-  // Fetch existing pre-auth
-  const { data: existing, error: fetchError } = await supabase
+  let query = supabase
     .from('pre_authorization_requests')
-    .select('id, status, patient_id, procedure_description_ar, procedure_description_en')
-    .eq('id', id)
-    .single();
+    .select('id, status, patient_id, estimated_cost_egp, procedure_description_ar, procedure_description_en')
+    .eq('id', id);
+  if (tenant) query = query.eq('insurer_tenant_id', tenant);
+  const { data: existing, error: fetchError } = await query.maybeSingle();
+  if (fetchError) return insurerFailure('preauth decision', fetchError);
+  if (!existing) return bad('الطلب مش موجود.', 404);
+  const approvedAmount = denied ? null : (amount ?? existing.estimated_cost_egp);
 
-  if (fetchError || !existing) {
-    return NextResponse.json({ error: 'Pre-authorization request not found' }, { status: 404 });
-  }
-
-  if (!['submitted', 'under_review'].includes(existing.status)) {
-    return NextResponse.json(
-      { error: `Cannot decide on pre-auth with status '${existing.status}'.` },
-      { status: 400 }
-    );
-  }
-
-  // Build update object
-  const updateData: Record<string, unknown> = {
-    status: body.decision,
-    reviewed_at: new Date().toISOString(),
-    reviewed_by: admin.id,
-    updated_at: new Date().toISOString(),
-  };
-
-  if (body.approved_amount_egp !== undefined) updateData.approved_amount_egp = body.approved_amount_egp;
-  if (body.approval_conditions_ar !== undefined) updateData.approval_conditions_ar = body.approval_conditions_ar;
-  if (body.denial_reason_ar !== undefined) updateData.denial_reason_ar = body.denial_reason_ar;
-  if (body.preauth_reference !== undefined) updateData.preauth_reference = body.preauth_reference;
-  if (body.valid_until !== undefined) {
-    updateData.valid_until = body.valid_until;
-    updateData.valid_from = new Date().toISOString().split('T')[0];
-  }
-
+  const now = new Date().toISOString();
+  // Only a request still waiting: of two people deciding at once, one is told.
   const { data: preauth, error } = await supabase
     .from('pre_authorization_requests')
-    .update(updateData)
+    .update({
+      status: body.decision,
+      reviewed_at: now,
+      reviewed_by: admin.id,
+      updated_at: now,
+      approved_amount_egp: approvedAmount,
+      approval_conditions_ar: denied ? null : str(body.approval_conditions_ar),
+      preauth_reference: denied ? null : str(body.preauth_reference, 60),
+      valid_from: denied ? null : from,
+      valid_until: denied ? null : until,
+      denial_reason_ar: denied ? reason : null,
+      denial_code: denied ? str(body.denial_code, 40) : null,
+    })
     .eq('id', id)
-    .select()
-    .single();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+    .in('status', OPEN_PREAUTH)
+    .select('id, status')
+    .maybeSingle();
+  if (error) return insurerFailure('preauth decision', error);
+  if (!preauth) return bad('الطلب ده اتاخد فيه قرار قبل كده. حدّث الصفحة.', 409);
 
   // Send WhatsApp notification to patient (fire-and-forget)
   try {
@@ -103,10 +90,10 @@ export async function PUT(
               procedureDescriptionAr: existing.procedure_description_ar,
               procedureDescriptionEn: existing.procedure_description_en,
               decision: body.decision,
-              approvedAmountEgp: body.approved_amount_egp,
-              denialReasonAr: body.denial_reason_ar,
-              approvalConditionsAr: body.approval_conditions_ar,
-              validUntil: body.valid_until,
+              approvedAmountEgp: approvedAmount,
+              denialReasonAr: denied ? reason : undefined,
+              approvalConditionsAr: denied ? undefined : str(body.approval_conditions_ar),
+              validUntil: denied ? undefined : until,
             },
           }),
         }).catch((err) => {
