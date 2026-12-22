@@ -24,6 +24,16 @@ export const dialectMap = new Map<string, string[]>([
   ['بتعب لما بمشي', ['exertional_dyspnea', 'shortness_of_breath']],
   ['كتمة', ['shortness_of_breath']],
 
+  // The same signs, said about someone else (a child, a parent)
+  ['مش قادر يتنفس', ['shortness_of_breath']],
+  ['مش قادرة تتنفس', ['shortness_of_breath']],
+  ['مش عارف يتنفس', ['shortness_of_breath']],
+  ['مش عارفة تتنفس', ['shortness_of_breath']],
+  ['مش عارف ياخد نفسه', ['shortness_of_breath']],
+  ['مش عارفة تاخد نفسها', ['shortness_of_breath']],
+  ['نفسه مخنوق', ['shortness_of_breath']],
+  ['نفسها مخنوق', ['shortness_of_breath']],
+
   // --- Abdominal ---
   ['بطني واجعاني', ['abdominal_pain']],
   ['معدتي بتوجعني', ['abdominal_pain', 'stomach_pain']],
@@ -32,6 +42,8 @@ export const dialectMap = new Map<string, string[]>([
 
   // --- Fever ---
   ['حرارتي عالية', ['fever', 'high_fever']],
+  ['حرارته عالية', ['fever', 'high_fever']],
+  ['حرارتها عالية', ['fever', 'high_fever']],
   ['سخن', ['fever']],
   ['جسمي ولعان', ['fever', 'body_aches']],
   ['بسخن وببرد', ['fever', 'chills']],

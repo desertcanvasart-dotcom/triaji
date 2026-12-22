@@ -33,12 +33,41 @@ export interface ParsedResponse {
   sessionComplete: boolean;
 }
 
+const DEFAULT_INSTRUCTIONS_AR = 'اتصل بالإسعاف 123 فوراً، أو روح أقرب طوارئ.';
+
+function emergencyResponse(textBefore: string, parsed: Record<string, unknown>): ParsedResponse {
+  const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+  const instructions = text(parsed.instructions_ar) || DEFAULT_INSTRUCTIONS_AR;
+  return {
+    textResponse: textBefore || instructions,
+    determination: {
+      emergency: true,
+      escalation_type:
+        (parsed.escalation_type as EmergencyDetermination['escalation_type']) ?? 'emergency_room',
+      reason_ar: text(parsed.reason_ar) || instructions,
+      instructions_ar: instructions,
+    },
+    sessionComplete: true,
+  };
+}
+
 /**
  * Parse the AI's response to extract any structured JSON determination.
  * The AI may include a JSON block at the end of its response when it has
  * enough information to determine a specialty or detect an emergency.
  */
 export function parseAIResponse(response: string): ParsedResponse {
+  const result = parseBlock(response);
+  // An emergency the AI flagged must not be lost because its JSON was cut off
+  // or sent without the code block.
+  if (!result.determination && /"emergency"\s*:\s*true/.test(response)) {
+    const start = response.search(/```|\{/);
+    return emergencyResponse(response.slice(0, start).trim(), {});
+  }
+  return result;
+}
+
+function parseBlock(response: string): ParsedResponse {
   // Try to extract JSON from code block
   const jsonBlockMatch = response.match(/```json\s*([\s\S]*?)\s*```/);
 
@@ -59,17 +88,7 @@ export function parseAIResponse(response: string): ParsedResponse {
     const parsed = JSON.parse(jsonStr) as Record<string, unknown>;
 
     if (parsed.emergency === true) {
-      const emergency: EmergencyDetermination = {
-        emergency: true,
-        escalation_type: (parsed.escalation_type as EmergencyDetermination['escalation_type']) ?? 'emergency_room',
-        reason_ar: (parsed.reason_ar as string) ?? '',
-        instructions_ar: (parsed.instructions_ar as string) ?? '',
-      };
-      return {
-        textResponse: textBefore || emergency.instructions_ar,
-        determination: emergency,
-        sessionComplete: true,
-      };
+      return emergencyResponse(textBefore, parsed);
     }
 
     if (parsed.determined_specialty_en || parsed.determined_specialty_ar) {
