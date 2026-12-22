@@ -37,7 +37,7 @@ export default async function BillingPage() {
       <PageHeader icon="💰" title="الفواتير" />
 
       {/* Online Payment Stats */}
-      <PaymentStatsPanel tenantId={tenantId} />
+      <PaymentStatsPanel />
 
       {/* Invoice List */}
       <BillingView tenantId={tenantId} doctors={doctorList} />

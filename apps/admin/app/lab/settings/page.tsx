@@ -38,7 +38,7 @@ export default async function LabSettingsPage() {
 
       {/* Online Payment Settings */}
       <div className="max-w-2xl" dir="rtl">
-        <PaymentSettingsSection tenantId={tenantId} />
+        <PaymentSettingsSection />
       </div>
     </div>
   );

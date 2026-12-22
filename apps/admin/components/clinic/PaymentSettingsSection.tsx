@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { getSupabaseBrowser } from '@/lib/supabase/browser';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -45,11 +44,7 @@ const PROVIDER_OPTIONS = [
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function PaymentSettingsSection({
-  tenantId,
-}: {
-  tenantId: string;
-}) {
+export default function PaymentSettingsSection() {
   const [config, setConfig] = useState<PaymentConfig>({
     accepts_online_payment: false,
     payment_providers: [],
@@ -60,37 +55,38 @@ export default function PaymentSettingsSection({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Load existing config
-  useEffect(() => {
-    async function load() {
-      try {
-        const supabase = getSupabaseBrowser();
-        const { data } = await supabase
-          .from('tenant_config')
-          .select(
-            'accepts_online_payment, payment_providers, fawry_merchant_code, paymob_integration_id, vf_merchant_code',
-          )
-          .eq('tenant_id', tenantId)
-          .single();
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
+    try {
+      const res = await fetch('/api/admin/payments/settings');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
 
-        if (data) {
-          setConfig({
-            accepts_online_payment: (data.accepts_online_payment as boolean) ?? false,
-            payment_providers: (data.payment_providers as string[]) ?? [],
-            fawry_merchant_code: (data.fawry_merchant_code as string) ?? '',
-            paymob_integration_id: (data.paymob_integration_id as string) ?? '',
-            vf_merchant_code: (data.vf_merchant_code as string) ?? '',
-          });
-        }
-      } catch {
-        // Silent — use defaults
-      } finally {
-        setLoading(false);
+      const saved = data.settings as Partial<Record<keyof PaymentConfig, unknown>> | null;
+      if (saved) {
+        setConfig({
+          accepts_online_payment: (saved.accepts_online_payment as boolean | null) ?? false,
+          payment_providers: (saved.payment_providers as string[] | null) ?? [],
+          fawry_merchant_code: (saved.fawry_merchant_code as string | null) ?? '',
+          paymob_integration_id: (saved.paymob_integration_id as string | null) ?? '',
+          vf_merchant_code: (saved.vf_merchant_code as string | null) ?? '',
+        });
       }
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
     load();
-  }, [tenantId]);
+  }, [load]);
 
   function toggleProvider(providerKey: string) {
     setConfig((prev) => {
@@ -100,52 +96,29 @@ export default function PaymentSettingsSection({
       return { ...prev, payment_providers: providers };
     });
     setSaved(false);
+    setSaveError(null);
   }
 
   function updateField(key: string, value: string | boolean) {
     setConfig((prev) => ({ ...prev, [key]: value }));
     setSaved(false);
+    setSaveError(null);
   }
 
   async function handleSave() {
     setSaving(true);
+    setSaved(false);
+    setSaveError(null);
     try {
-      const supabase = getSupabaseBrowser();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const token = session?.access_token;
-
-      const res = await fetch('/api/admin/clinic/payment-settings', {
+      const res = await fetch('/api/admin/payments/settings', {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify({ tenantId, ...config }),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config),
       });
-
-      if (res.ok) {
-        setSaved(true);
-      } else {
-        // Fallback: direct Supabase upsert
-        await supabase
-          .from('tenant_config')
-          .upsert(
-            {
-              tenant_id: tenantId,
-              accepts_online_payment: config.accepts_online_payment,
-              payment_providers: config.payment_providers,
-              fawry_merchant_code: config.fawry_merchant_code,
-              paymob_integration_id: config.paymob_integration_id,
-              vf_merchant_code: config.vf_merchant_code,
-            },
-            { onConflict: 'tenant_id' },
-          );
-        setSaved(true);
-      }
+      if (!res.ok) throw new Error();
+      setSaved(true);
     } catch {
-      // Silent fail
+      setSaveError('ماقدرناش نحفظ إعدادات الدفع. حاول تاني.');
     } finally {
       setSaving(false);
     }
@@ -156,6 +129,22 @@ export default function PaymentSettingsSection({
       <section className="bg-white rounded-2xl p-5 space-y-4 animate-pulse shadow-card" dir="rtl">
         <div className="h-6 bg-gray-100 rounded w-48" />
         <div className="h-20 bg-gray-100 rounded" />
+      </section>
+    );
+  }
+
+  // Showing the empty form here would let a save wipe the real settings.
+  if (loadFailed) {
+    return (
+      <section className="bg-white rounded-2xl p-5 shadow-card text-center" dir="rtl" role="alert">
+        <p className="text-sm text-gray-600">ماقدرناش نحمّل إعدادات الدفع الأونلاين.</p>
+        <button
+          type="button"
+          onClick={load}
+          className="mt-3 text-sm font-medium text-teal-700 hover:text-teal-800"
+        >
+          حاول تاني
+        </button>
       </section>
     );
   }
@@ -268,6 +257,9 @@ export default function PaymentSettingsSection({
         </button>
         {saved && (
           <span className="text-sm text-green-600 font-medium">تم الحفظ بنجاح</span>
+        )}
+        {saveError && (
+          <span role="alert" className="text-sm text-rose-600 font-medium">{saveError}</span>
         )}
       </div>
     </section>

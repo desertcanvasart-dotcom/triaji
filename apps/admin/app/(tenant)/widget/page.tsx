@@ -1,33 +1,23 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { getSupabaseBrowser } from '@/lib/supabase/browser';
 import { showToast } from '@/components/ui/Toast';
 import QRCode from 'qrcode';
 import PageHeader from '@/components/ui/PageHeader';
-
-interface WidgetConfig {
-  tenant_id: string;
-  logo_url: string | null;
-  primary_color: string;
-  welcome_message_ar: string;
-  widget_domains: string[];
-  booking_mode: string;
-}
+import { DEFAULT_COLOR, type WidgetSettings } from '@/lib/widget/settings';
 
 interface TenantInfo {
   slug: string;
-  tier: string;
 }
 
 export default function WidgetPage() {
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [tenant, setTenant] = useState<TenantInfo | null>(null);
-  const [config, setConfig] = useState<WidgetConfig>({
-    tenant_id: '',
-    logo_url: '',
-    primary_color: '#0D7A7A',
+  const [config, setConfig] = useState<WidgetSettings>({
+    logo_url: null,
+    primary_color: DEFAULT_COLOR,
     welcome_message_ar: 'أهلاً بيك في دكتور تريو! أنا هنا أساعدك تلاقي الدكتور المناسب.',
     widget_domains: [],
     booking_mode: 'native',
@@ -38,43 +28,18 @@ export default function WidgetPage() {
 
   useEffect(() => {
     async function load() {
-      const supabase = getSupabaseBrowser();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      try {
+        const res = await fetch('/api/admin/widget');
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
 
-      // Get admin user's tenant
-      const { data: adminUser } = await supabase
-        .from('admin_users')
-        .select('tenant_id')
-        .eq('id', user.id)
-        .single();
-
-      if (!adminUser?.tenant_id) {
+        setTenant(data.tenant as TenantInfo | null);
+        if (data.settings) setConfig(data.settings as WidgetSettings);
+      } catch {
+        setLoadFailed(true);
+      } finally {
         setLoading(false);
-        return;
       }
-
-      const [tenantRes, configRes] = await Promise.all([
-        supabase.from('tenants').select('slug, tier').eq('id', adminUser.tenant_id).single(),
-        supabase.from('tenant_config').select('*').eq('tenant_id', adminUser.tenant_id).single(),
-      ]);
-
-      if (tenantRes.data) {
-        setTenant(tenantRes.data as TenantInfo);
-      }
-
-      if (configRes.data) {
-        setConfig({
-          tenant_id: adminUser.tenant_id,
-          logo_url: configRes.data.logo_url ?? '',
-          primary_color: configRes.data.primary_color ?? '#0D7A7A',
-          welcome_message_ar: configRes.data.welcome_message_ar ?? '',
-          widget_domains: configRes.data.widget_domains ?? [],
-          booking_mode: configRes.data.booking_mode ?? 'native',
-        });
-      }
-
-      setLoading(false);
     }
     load();
   }, []);
@@ -93,23 +58,20 @@ export default function WidgetPage() {
 
   async function handleSave() {
     setSaving(true);
-    const supabase = getSupabaseBrowser();
-
-    const { error } = await supabase
-      .from('tenant_config')
-      .update({
-        logo_url: config.logo_url || null,
-        primary_color: config.primary_color,
-        welcome_message_ar: config.welcome_message_ar,
-        widget_domains: config.widget_domains,
-        booking_mode: config.booking_mode,
-      })
-      .eq('tenant_id', config.tenant_id);
-
-    if (error) {
-      showToast('Failed to save config.', 'error');
-    } else {
+    try {
+      // The other booking modes are set from the HIS page, so only send 'native'.
+      const { booking_mode, ...fields } = config;
+      const res = await fetch('/api/admin/widget', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(booking_mode === 'native' ? { ...fields, booking_mode } : fields),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error);
+      setConfig(data.settings as WidgetSettings);
       showToast('Widget config saved.', 'success');
+    } catch (err) {
+      showToast((err instanceof Error && err.message) || 'Failed to save config.', 'error');
     }
     setSaving(false);
   }
@@ -156,6 +118,20 @@ export default function WidgetPage() {
       <div>
         <PageHeader icon="⚙️" title="Widget & Embed" />
         <div className="card animate-pulse h-64" />
+      </div>
+    );
+  }
+
+  // A failed read must not look like an account without a hospital.
+  if (loadFailed) {
+    return (
+      <div>
+        <PageHeader icon="⚙️" title="Widget & Embed" />
+        <div className="card">
+          <p role="alert" className="py-12 text-center text-sm text-gray-500">
+            Could not load this page. Please refresh to try again.
+          </p>
+        </div>
       </div>
     );
   }
@@ -280,8 +256,8 @@ export default function WidgetPage() {
       {/* QR Code */}
       <div className="card">
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Patient Direct Link</h2>
-        <div className="flex items-start gap-6">
-          <div>
+        <div className="flex flex-col sm:flex-row items-start gap-6">
+          <div className="shrink-0">
             <p className="text-sm text-gray-500 mb-2">Scan to open triage:</p>
             {qrDataUrl ? (
               <img src={qrDataUrl} alt="QR Code" className="w-48 h-48" />
@@ -289,9 +265,9 @@ export default function WidgetPage() {
               <canvas ref={canvasRef} className="w-48 h-48 bg-gray-100 rounded" />
             )}
           </div>
-          <div>
+          <div className="min-w-0 max-w-full">
             <p className="text-sm text-gray-500 mb-1">Direct URL:</p>
-            <code className="text-sm bg-gray-100 px-3 py-1.5 rounded block mb-3">
+            <code className="text-sm bg-gray-100 px-3 py-1.5 rounded block mb-3 break-all">
               https://app.doctortrio.online/ar/chat?tenant={tenant.slug}
             </code>
             <button
