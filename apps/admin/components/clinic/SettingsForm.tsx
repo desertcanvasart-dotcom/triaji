@@ -349,7 +349,7 @@ export default function SettingsForm({
       </section>
 
       {/* Online Payment Settings */}
-      <PaymentSettingsSection tenantId={tenantId} />
+      <PaymentSettingsSection />
 
       {/* Save Button */}
       <div className="flex items-center gap-3">

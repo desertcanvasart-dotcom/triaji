@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { getSupabaseBrowser } from '@/lib/supabase/browser';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -20,9 +19,7 @@ interface UnpaidTransaction {
   triaji_reference: string;
   amount_egp: number;
   provider: string;
-  payable_type: string;
   patient_name: string;
-  patient_phone: string;
   created_at: string;
 }
 
@@ -58,74 +55,41 @@ function formatDate(dateStr: string): string {
 /** Fired on `window` by the invoice list when an invoice is issued or collected. */
 export const BILLING_CHANGED_EVENT = 'clinic-billing-changed';
 
-export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
+export default function PaymentStatsPanel() {
   const [summary, setSummary] = useState<PaymentSummary | null>(null);
   const [unpaidList, setUnpaidList] = useState<UnpaidTransaction[]>([]);
   const [period, setPeriod] = useState<Period>('month');
   const [loading, setLoading] = useState(true);
+  const [summaryFailed, setSummaryFailed] = useState(false);
+  const [unpaidFailed, setUnpaidFailed] = useState(false);
   const [showUnpaid, setShowUnpaid] = useState(false);
   const [sendingReminder, setSendingReminder] = useState<string | null>(null);
 
-  const getHeaders = useCallback(async (): Promise<Record<string, string>> => {
-    const supabase = getSupabaseBrowser();
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    const token = session?.access_token;
-    return token ? { Authorization: `Bearer ${token}` } : {};
-  }, []);
-
   const fetchSummary = useCallback(async () => {
     setLoading(true);
+    setSummaryFailed(false);
     try {
-      const headers = await getHeaders();
-      const res = await fetch(`/api/admin/payments/summary?period=${period}`, { headers });
-      if (res.ok) {
-        const data = await res.json();
-        setSummary(data);
-      }
+      const res = await fetch(`/api/admin/payments/summary?period=${period}`);
+      if (!res.ok) throw new Error();
+      setSummary(await res.json());
     } catch {
-      // Silent fail
+      setSummaryFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [period, getHeaders]);
+  }, [period]);
 
   const fetchUnpaid = useCallback(async () => {
+    setUnpaidFailed(false);
     try {
-      const supabase = getSupabaseBrowser();
-      const { data } = await supabase
-        .from('payment_transactions')
-        .select(`
-          id, triaji_reference, amount_egp, provider, payable_type, created_at,
-          patients:patient_id ( name_ar, phone_number )
-        `)
-        .eq('status', 'pending')
-        .eq('tenant_id', tenantId)
-        .order('created_at', { ascending: false })
-        .limit(50);
-
-      if (data) {
-        setUnpaidList(
-          data.map((txn) => {
-            const patient = txn.patients as unknown as Record<string, string> | null;
-            return {
-              id: txn.id as string,
-              triaji_reference: txn.triaji_reference as string,
-              amount_egp: Number(txn.amount_egp),
-              provider: txn.provider as string,
-              payable_type: txn.payable_type as string,
-              patient_name: patient?.name_ar ?? '-',
-              patient_phone: patient?.phone_number ?? '',
-              created_at: txn.created_at as string,
-            };
-          }),
-        );
-      }
+      const res = await fetch('/api/admin/payments/pending');
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setUnpaidList(data.payments as UnpaidTransaction[]);
     } catch {
-      // Silent fail
+      setUnpaidFailed(true);
     }
-  }, [tenantId]);
+  }, []);
 
   useEffect(() => {
     fetchSummary();
@@ -145,10 +109,9 @@ export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
   const sendReminder = async (txnId: string) => {
     setSendingReminder(txnId);
     try {
-      const headers = await getHeaders();
       const res = await fetch('/api/admin/payments/reminder', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...headers },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ payment_transaction_id: txnId }),
       });
       if (res.ok) {
@@ -163,6 +126,25 @@ export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
       setSendingReminder(null);
     }
   };
+
+  // Old or zero totals would read as real money, so say the load failed.
+  if (!loading && summaryFailed) {
+    return (
+      <div className="bg-white rounded-2xl p-5 shadow-card text-center" dir="rtl" role="alert">
+        <p className="text-sm text-gray-600">ماقدرناش نحمّل ملخص المدفوعات.</p>
+        <button
+          type="button"
+          onClick={() => {
+            fetchSummary();
+            fetchUnpaid();
+          }}
+          className="mt-3 text-sm font-medium text-teal-700 hover:text-teal-800"
+        >
+          حاول تاني
+        </button>
+      </div>
+    );
+  }
 
   if (loading || !summary) {
     return (
@@ -238,14 +220,25 @@ export default function PaymentStatsPanel({ tenantId }: { tenantId: string }) {
           className="w-full flex items-center justify-between px-5 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
         >
           <span>
-            مدفوعات أونلاين في انتظار الدفع ({unpaidList.length})
+            مدفوعات أونلاين في انتظار الدفع{unpaidFailed ? '' : ` (${unpaidList.length})`}
           </span>
           <span className="text-gray-400">{showUnpaid ? '\u25B2' : '\u25BC'}</span>
         </button>
 
         {showUnpaid && (
           <div className="border-t border-gray-100">
-            {unpaidList.length === 0 ? (
+            {unpaidFailed ? (
+              <div className="text-center py-6 text-sm" role="alert">
+                <p className="text-gray-600">ماقدرناش نحمّل المدفوعات المعلّقة.</p>
+                <button
+                  type="button"
+                  onClick={fetchUnpaid}
+                  className="mt-2 font-medium text-teal-700 hover:text-teal-800"
+                >
+                  حاول تاني
+                </button>
+              </div>
+            ) : unpaidList.length === 0 ? (
               <div className="text-center py-6 text-gray-400 text-sm">
                 لا توجد مدفوعات أونلاين معلّقة
               </div>

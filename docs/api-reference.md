@@ -172,7 +172,9 @@ All require `authenticateAdmin` except the auth endpoints.
 ## analytics & stats
 - `GET /api/admin/analytics` — platform analytics (SQL aggregation)
 - `GET /api/admin/clinic/stats` · `GET /api/admin/lab/stats` · `GET /api/admin/pharmacy/stats` · `GET /api/admin/insurance/stats`
-- `GET /api/admin/payments/summary` · `POST /api/admin/payments/reminder`
+- `GET /api/admin/payments/summary` · `GET /api/admin/payments/pending` · `POST /api/admin/payments/reminder`
+- `GET|PUT /api/admin/payments/settings`
+- `GET|PUT /api/admin/widget`
 
 ## bookings & queue
 - `GET /api/admin/bookings` · `GET /api/admin/bookings/[id]` · `PUT /api/admin/bookings/[id]/status`

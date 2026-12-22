@@ -16,8 +16,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
 import { authenticateAdmin } from '@/lib/auth/api-auth';
+import { createAdminClient } from '@/lib/supabase/server';
+import { listPayments, PAYMENT_ROLES, type TenantPayment } from '@/lib/billing/tenant-payments';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,18 +43,7 @@ export async function GET(request: NextRequest) {
   const { admin } = authResult;
 
   // Only billing/owner/admin roles
-  const allowedRoles = [
-    'platform_admin',
-    'tenant_admin',
-    'clinic_owner',
-    'clinic_billing',
-    'lab_owner',
-    'lab_billing',
-    'pharmacy_owner',
-    'pharmacy_billing',
-  ];
-
-  if (!allowedRoles.includes(admin.role)) {
+  if (!PAYMENT_ROLES.includes(admin.role)) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }
 
@@ -65,31 +55,17 @@ export async function GET(request: NextRequest) {
   const period = (request.nextUrl.searchParams.get('period') as Period) ?? 'month';
   const periodStart = getPeriodStart(period);
 
-  const supabaseUrl = process.env['NEXT_PUBLIC_SUPABASE_URL']!;
-  const supabaseServiceKey = process.env['SUPABASE_SERVICE_ROLE_KEY']!;
-  const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+  const supabase = createAdminClient();
 
   // ─── Online Payment Transactions ────────────────────────────────────
 
-  let txnQuery = supabase
-    .from('payment_transactions')
-    .select('id, amount_egp, status, provider, completed_at, created_at');
-
-  if (tenantId) {
-    // Filter by tenant: we need to join through the payable
-    // For simplicity, filter by patient's tenant or booking's tenant
-    // Use a view or RPC in production; here we filter via a subquery approach
-    txnQuery = txnQuery.eq('tenant_id', tenantId);
+  let txns: TenantPayment[];
+  try {
+    txns = await listPayments(supabase, { tenantId, since: periodStart });
+  } catch (err) {
+    console.error('[payments/summary]', err);
+    return NextResponse.json({ error: 'Could not load payments.' }, { status: 500 });
   }
-
-  if (periodStart) {
-    txnQuery = txnQuery.gte('created_at', periodStart);
-  }
-
-  const { data: transactions } = await txnQuery;
-  const txns = transactions ?? [];
 
   // ─── Clinic Invoices (for cash payments) ────────────────────────────
 
@@ -105,7 +81,11 @@ export async function GET(request: NextRequest) {
     invoiceQuery = invoiceQuery.gte('created_at', periodStart);
   }
 
-  const { data: invoices } = await invoiceQuery;
+  const { data: invoices, error: invoicesError } = await invoiceQuery;
+  if (invoicesError) {
+    console.error('[payments/summary]', invoicesError.message);
+    return NextResponse.json({ error: 'Could not load invoices.' }, { status: 500 });
+  }
   const invs = invoices ?? [];
 
   // ─── Calculate Summaries ────────────────────────────────────────────

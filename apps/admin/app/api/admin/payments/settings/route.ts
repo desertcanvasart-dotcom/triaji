@@ -1,20 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateAdmin, requireClinicAccess } from '@/lib/auth/api-auth';
+import { authenticateAdmin } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * PUT /api/admin/clinic/payment-settings — save the clinic's online-payment
- * configuration.
+ * GET and PUT /api/admin/payments/settings — the facility's online-payment
+ * configuration, kept on `tenant_config`.
  *
- * PaymentSettingsSection has always PUT here, but the route did not exist, so
- * every save 404'd and fell back to a direct Supabase upsert from the browser.
- *
- * All values live on `tenant_config` under their real column names (the form
- * already uses them): accepts_online_payment, payment_providers,
- * fawry_merchant_code, paymob_integration_id, vf_merchant_code.
+ * Clinics, labs and pharmacies share the form (PaymentSettingsSection), so this
+ * sits outside /api/admin/clinic, which the middleware closes to labs and
+ * pharmacies. Only the owner may open it, as with the settings pages.
  */
+
+const SETTINGS_ROLES = ['platform_admin', 'clinic_owner', 'lab_owner', 'pharmacy_owner'];
+
+const CODE_FIELDS = ['fawry_merchant_code', 'paymob_integration_id', 'vf_merchant_code'] as const;
 
 const VALID_PROVIDERS = ['fawry', 'paymob', 'vodafone_cash'] as const;
 type Provider = (typeof VALID_PROVIDERS)[number];
@@ -22,9 +23,9 @@ type Provider = (typeof VALID_PROVIDERS)[number];
 interface PaymentSettingsBody {
   accepts_online_payment?: boolean;
   payment_providers?: string[];
-  fawry_merchant_code?: string;
-  paymob_integration_id?: string;
-  vf_merchant_code?: string;
+  fawry_merchant_code?: string | null;
+  paymob_integration_id?: string | null;
+  vf_merchant_code?: string | null;
 }
 
 function validate(body: PaymentSettingsBody): string | null {
@@ -42,6 +43,12 @@ function validate(body: PaymentSettingsBody): string | null {
       return `payment_providers must be an array of: ${VALID_PROVIDERS.join(', ')}.`;
     }
   }
+  for (const key of CODE_FIELDS) {
+    const value = body[key];
+    if (value !== undefined && value !== null && (typeof value !== 'string' || value.length > 100)) {
+      return `${key} must be text of up to 100 characters.`;
+    }
+  }
   return null;
 }
 
@@ -55,39 +62,57 @@ function toConfigRow(body: PaymentSettingsBody): Record<string, unknown> {
     // De-duplicate while preserving order.
     row.payment_providers = Array.from(new Set(body.payment_providers));
   }
-  const codes: (keyof PaymentSettingsBody)[] = [
-    'fawry_merchant_code',
-    'paymob_integration_id',
-    'vf_merchant_code',
-  ];
-  for (const key of codes) {
+  for (const key of CODE_FIELDS) {
     const value = body[key];
-    if (value !== undefined) row[key] = (value as string) || null;
+    if (value !== undefined) row[key] = value?.trim() || null;
   }
   return row;
 }
 
-export async function PUT(request: NextRequest) {
+/** The caller's own facility — the tenant is never taken from the request. */
+async function ownTenant(request: NextRequest): Promise<string | NextResponse> {
   const authResult = await authenticateAdmin(request);
   if (authResult instanceof NextResponse) return authResult;
 
   const { admin } = authResult;
-  const clinicCheck = requireClinicAccess(admin);
-  if (clinicCheck) return clinicCheck;
-
-  // Scoped to the caller's own clinic — the tenant is never taken from the body.
-  const tenantId = admin.tenant_id;
-  if (!tenantId) {
-    return NextResponse.json(
-      { error: 'This account is not attached to a clinic.' },
-      { status: 400 }
-    );
+  if (!SETTINGS_ROLES.includes(admin.role)) {
+    return NextResponse.json({ error: 'Forbidden. Your role cannot access this.' }, { status: 403 });
   }
+  if (!admin.tenant_id) {
+    return NextResponse.json({ error: 'This account is not attached to a facility.' }, { status: 400 });
+  }
+  return admin.tenant_id;
+}
+
+export async function GET(request: NextRequest) {
+  const tenantId = await ownTenant(request);
+  if (tenantId instanceof NextResponse) return tenantId;
+
+  const { data, error } = await createAdminClient()
+    .from('tenant_config')
+    .select('accepts_online_payment, payment_providers, fawry_merchant_code, paymob_integration_id, vf_merchant_code')
+    .eq('tenant_id', tenantId)
+    .maybeSingle();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  // `settings` is null when the facility has no config row yet.
+  return NextResponse.json({ settings: data });
+}
+
+export async function PUT(request: NextRequest) {
+  const tenantId = await ownTenant(request);
+  if (tenantId instanceof NextResponse) return tenantId;
 
   let body: PaymentSettingsBody;
   try {
     body = await request.json();
   } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+  if (!body || typeof body !== 'object') {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
