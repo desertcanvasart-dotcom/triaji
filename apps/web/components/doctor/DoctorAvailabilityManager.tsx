@@ -120,6 +120,10 @@ const QUICK = [
   { label: { ar: 'مساءً', en: 'Evening' }, times: ['17:00', '18:00', '19:00'] },
 ];
 
+const BTN = 'rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-teal-800 disabled:opacity-50';
+const BTN_ALT = 'rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50';
+const FIELD = 'rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20';
+
 export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
   const isRtl = lang === 'ar';
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -432,11 +436,11 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
           <div className="flex flex-wrap items-end gap-3">
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">{T.from[lang]}</label>
-              <input type="time" value={bulkFrom} onChange={(e) => { setBulkFrom(e.target.value); setBulkLeftOut([]); }} className="input-field w-32" dir="ltr" />
+              <input type="time" value={bulkFrom} onChange={(e) => { setBulkFrom(e.target.value); setBulkLeftOut([]); }} className={`${FIELD} w-32`} dir="ltr" />
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">{T.to[lang]}</label>
-              <input type="time" value={bulkTo} onChange={(e) => { setBulkTo(e.target.value); setBulkLeftOut([]); }} className="input-field w-32" dir="ltr" />
+              <input type="time" value={bulkTo} onChange={(e) => { setBulkTo(e.target.value); setBulkLeftOut([]); }} className={`${FIELD} w-32`} dir="ltr" />
             </div>
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">{T.length[lang]}</label>
@@ -444,7 +448,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
                 <select
                   value={LENGTH_CHOICES.includes(bulkLength) ? bulkLength : ''}
                   onChange={(e) => { if (e.target.value) { setBulkLength(Number(e.target.value)); setBulkLeftOut([]); } }}
-                  className="input-field w-28"
+                  className={`${FIELD} w-28`}
                 >
                   {!LENGTH_CHOICES.includes(bulkLength) && <option value="">{bulkLength}</option>}
                   {LENGTH_CHOICES.map((m) => (
@@ -455,7 +459,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
               </div>
             </div>
             {!bulkBreak && (
-              <button type="button" onClick={() => { setBulkBreak({ from: '19:00', to: '19:30' }); setBulkLeftOut([]); }} className="btn-secondary text-sm">
+              <button type="button" onClick={() => { setBulkBreak({ from: '19:00', to: '19:30' }); setBulkLeftOut([]); }} className={`${BTN_ALT} text-sm`}>
                 {T.addBreak[lang]}
               </button>
             )}
@@ -465,11 +469,11 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
               <span className="text-sm font-semibold text-gray-700 self-center">{T.breakLabel[lang]}</span>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">{T.from[lang]}</label>
-                <input type="time" value={bulkBreak.from} onChange={(e) => { setBulkBreak({ ...bulkBreak, from: e.target.value }); setBulkLeftOut([]); }} className="input-field w-32" dir="ltr" />
+                <input type="time" value={bulkBreak.from} onChange={(e) => { setBulkBreak({ ...bulkBreak, from: e.target.value }); setBulkLeftOut([]); }} className={`${FIELD} w-32`} dir="ltr" />
               </div>
               <div>
                 <label className="block text-xs text-gray-600 mb-1">{T.to[lang]}</label>
-                <input type="time" value={bulkBreak.to} onChange={(e) => { setBulkBreak({ ...bulkBreak, to: e.target.value }); setBulkLeftOut([]); }} className="input-field w-32" dir="ltr" />
+                <input type="time" value={bulkBreak.to} onChange={(e) => { setBulkBreak({ ...bulkBreak, to: e.target.value }); setBulkLeftOut([]); }} className={`${FIELD} w-32`} dir="ltr" />
               </div>
               <button type="button" onClick={() => { setBulkBreak(null); setBulkLeftOut([]); }} className="text-sm text-rose-600 hover:underline self-center">
                 {T.removeBreak[lang]}
@@ -501,7 +505,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
           </div>
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">{T.weeks[lang]}</label>
-            <select value={bulkWeeks} onChange={(e) => setBulkWeeks(Number(e.target.value))} className="input-field w-32">
+            <select value={bulkWeeks} onChange={(e) => setBulkWeeks(Number(e.target.value))} className={`${FIELD} w-32`}>
               <option value={2}>2</option>
               <option value={4}>4</option>
               <option value={8}>8</option>
@@ -512,7 +516,7 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
               {capacityText(lang, bulkLength, bulkTimes.length, bulkDays.length, bulkWeeks)}
             </p>
           )}
-          <button onClick={handleBulk} disabled={bulkAdding} className="btn-primary">
+          <button onClick={handleBulk} disabled={bulkAdding} className={BTN}>
             {bulkAdding ? T.applying[lang] : T.apply[lang]}
           </button>
         </div>
@@ -555,20 +559,20 @@ export default function DoctorAvailabilityManager({ lang }: { lang: Lang }) {
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label className="block text-xs text-gray-600 mb-1">{T.date[lang]}</label>
-            <input type="date" value={selectedDate} min={days[0]} max={days[days.length - 1]} onChange={(e) => setSelectedDate(e.target.value)} className="input-field" />
+            <input type="date" value={selectedDate} min={days[0]} max={days[days.length - 1]} onChange={(e) => setSelectedDate(e.target.value)} className={FIELD} />
           </div>
           <div>
             <label className="block text-xs text-gray-600 mb-1">{T.time[lang]}</label>
-            <input type="time" value={newTime} onChange={(e) => setNewTime(e.target.value)} className="input-field" />
+            <input type="time" value={newTime} onChange={(e) => setNewTime(e.target.value)} className={FIELD} />
           </div>
-          <button onClick={handleAddSingle} disabled={adding} className="btn-primary">
+          <button onClick={handleAddSingle} disabled={adding} className={BTN}>
             {adding ? '...' : T.add[lang]}
           </button>
           <div className="border-s border-gray-300 ps-3 ms-2">
             <p className="text-xs text-gray-500 mb-1.5">{T.quickAdd[lang]}</p>
             <div className="flex gap-2">
               {QUICK.map((q) => (
-                <button key={q.label.en} onClick={() => handleQuickAdd(q.times)} disabled={adding} className="btn-secondary text-xs py-1">
+                <button key={q.label.en} onClick={() => handleQuickAdd(q.times)} disabled={adding} className={`${BTN_ALT} text-xs py-1`}>
                   {q.label[lang]}
                 </button>
               ))}

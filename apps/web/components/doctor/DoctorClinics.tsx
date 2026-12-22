@@ -53,8 +53,8 @@ const T = {
   main: { ar: 'الرئيسية', en: 'Main' },
   off: { ar: 'مقفولة', en: 'Off' },
   mainHint: {
-    ar: 'العيادة الرئيسية هي اللي بتظهر للمرضى دلوقتي وعلى الروشتة.',
-    en: 'The main clinic is what patients see today and what prints on prescriptions.',
+    ar: 'الروشتة بيتطبع عليها عنوان العيادة اللي الزيارة فيها. الرئيسية بتتختار لوحدها لما متحددش عيادة.',
+    en: 'Prescriptions print the clinic of that visit. The main clinic is used when no clinic is chosen.',
   },
   edit: { ar: 'تعديل', en: 'Edit' },
   makeMain: { ar: 'اجعلها الرئيسية', en: 'Make main' },
