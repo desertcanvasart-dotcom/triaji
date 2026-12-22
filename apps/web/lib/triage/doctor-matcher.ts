@@ -75,7 +75,7 @@ async function enrichWithInsurance(
   // Get insurance provider ID
   const { data: provider } = await supabase
     .from('insurance_providers')
-    .select('id, name_ar')
+    .select('id, name_ar, name_en')
     .eq('code', insuranceCode)
     .single();
 
@@ -99,12 +99,39 @@ async function enrichWithInsurance(
     ...d,
     insuranceAccepted: acceptingIds.has(d.id),
     insuranceProviderNameAr: acceptingIds.has(d.id) ? providerNameAr : undefined,
+    insuranceProviderNameEn: acceptingIds.has(d.id) ? (provider.name_en as string | null) : undefined,
   }));
 
   return enriched.sort((a, b) => {
     if (a.insuranceAccepted && !b.insuranceAccepted) return -1;
     if (!a.insuranceAccepted && b.insuranceAccepted) return 1;
     return 0;
+  });
+}
+
+/** The searches return Arabic names only. Whatever has no English stays Arabic. */
+async function withEnglishNames(
+  supabase: ReturnType<typeof createServerClient>,
+  doctors: MatchedDoctor[]
+): Promise<MatchedDoctor[]> {
+  if (doctors.length === 0) return doctors;
+  const { data, error } = await supabase
+    .from('doctors')
+    .select('id, name_en, title_en, specialties:specialty_id ( name_en ), governorates:governorate_id ( name_en )')
+    .in('id', doctors.map((d) => d.id));
+  if (error) console.error('[doctor-matcher] English names failed:', error.message);
+  type Named = { name_en: string | null } | null;
+  type EnglishRow = { id: string; name_en: string | null; title_en: string | null; specialties: Named; governorates: Named };
+  const byId = new Map(((data ?? []) as unknown as EnglishRow[]).map((r) => [r.id, r]));
+  return doctors.map((d) => {
+    const en = byId.get(d.id);
+    return {
+      ...d,
+      nameEn: en?.name_en,
+      titleEn: en?.title_en,
+      specialtyNameEn: en?.specialties?.name_en,
+      governorateNameEn: en?.governorates?.name_en,
+    };
   });
 }
 
@@ -131,6 +158,8 @@ async function withPlaces(
       addressAr: p.address_ar,
       areaAr: p.area_ar,
       governorateNameAr: p.governorate_ar,
+      nameEn: p.name_en,
+      governorateNameEn: p.governorate_en,
       feeEgp: p.fee_egp,
       distanceKm:
         here && p.lat !== null && p.lng !== null
@@ -142,13 +171,16 @@ async function withPlaces(
       places.sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
     }
     const first = places[0]!;
+    const lead = list.find((p) => p.id === first.id);
     const street = [first.addressAr, first.areaAr].filter(Boolean).join('، ');
     return {
       ...d,
       places,
       clinicAddressAr: street || d.clinicAddressAr,
+      clinicAddressEn: lead?.address_en ?? null,
       consultationFeeEgp: first.feeEgp ?? d.consultationFeeEgp,
       governorateNameAr: first.governorateNameAr ?? d.governorateNameAr,
+      governorateNameEn: first.governorateNameAr ? first.governorateNameEn : d.governorateNameEn,
       distanceKm: first.distanceKm ?? d.distanceKm,
     };
   });
@@ -252,6 +284,8 @@ export async function matchDoctors(input: DoctorMatchInput): Promise<MatchedDoct
       }));
     }
   }
+
+  matched = await withEnglishNames(supabase, matched);
 
   // Each doctor's clinics: the nearest (or main) one leads the card.
   matched = await withPlaces(supabase, matched, input.patientLat, input.patientLng);

@@ -342,6 +342,7 @@ export async function handlePatientMessage(
       result.recommendation = {
         doctors,
         specialtyNameAr: (specialty.name_ar as string) ?? parsed.determination.determined_specialty_ar,
+        specialtyNameEn: specialty.name_en as string | null,
         urgencyLevel: parsed.determination.urgency,
         summaryAr: parsed.determination.summary_ar,
       };

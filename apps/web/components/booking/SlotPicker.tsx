@@ -3,6 +3,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import PlaceChooser from '@/components/booking/PlaceChooser';
 import type { PublicPlace } from '@/lib/booking/place';
+import { slotLabelsEn } from '@/lib/slots';
+import type { Lang } from '@triaji/shared/i18n';
+
+const t = {
+  title: { ar: 'اختر موعد', en: 'Choose a time' },
+  close: { ar: 'إغلاق', en: 'Close' },
+  loading: { ar: 'جاري تحميل المواعيد...', en: 'Loading times...' },
+  loadError: { ar: 'فشل تحميل المواعيد', en: 'Could not load the times' },
+  retry: { ar: 'حاول مرة أخرى', en: 'Try again' },
+  none: { ar: 'لا توجد مواعيد متاحة حالياً لهذا الدكتور', en: 'This doctor has no available times right now' },
+  confirm: { ar: 'تأكيد الحجز', en: 'Confirm time' },
+} as const;
 
 interface AvailableSlot {
   id: string;
@@ -24,12 +36,13 @@ interface SlotsByDay {
 
 interface SlotPickerProps {
   doctorId: string;
-  doctorNameAr: string;
+  doctorName: string;
+  lang: Lang;
   onSelectSlot: (slot: AvailableSlot) => void;
   onClose: () => void;
 }
 
-export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClose }: SlotPickerProps) {
+export default function SlotPicker({ doctorId, doctorName, lang, onSelectSlot, onClose }: SlotPickerProps) {
   const [slots, setSlots] = useState<AvailableSlot[]>([]);
   const [places, setPlaces] = useState<PublicPlace[]>([]);
   const [placeId, setPlaceId] = useState<string | null>(null);
@@ -43,17 +56,18 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
     try {
       const res = await fetch(`/api/doctors/${doctorId}/slots?days=14`);
       const data = (await res.json()) as { slots: AvailableSlot[]; places?: PublicPlace[]; error?: string };
-      if (!res.ok) throw new Error(data.error ?? 'فشل تحميل المواعيد');
+      if (!res.ok) throw new Error(data.error ?? `slots ${res.status}`);
       setSlots(data.slots);
       const list = data.places ?? [];
       setPlaces(list);
       setPlaceId((cur) => (cur && list.some((p) => p.id === cur) ? cur : (list[0]?.id ?? null)));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'خطأ غير متوقع');
+      console.error('Loading slots failed:', err);
+      setError(t.loadError[lang]);
     } finally {
       setIsLoading(false);
     }
-  }, [doctorId]);
+  }, [doctorId, lang]);
 
   useEffect(() => {
     fetchSlots();
@@ -76,7 +90,7 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
   }
 
   for (const [dayLabel, daySlots] of dayMap) {
-    slotsByDay.push({ dayLabel: `${daySlots[0]?.dayAr ?? ''} ${dayLabel}`, slots: daySlots });
+    slotsByDay.push({ dayLabel: lang === 'en' && daySlots[0] ? slotLabelsEn(daySlots[0].slotDatetime).day : `${daySlots[0]?.dayAr ?? ''} ${dayLabel}`, slots: daySlots });
   }
 
   const selectedSlot = slots.find((s) => s.id === selectedSlotId);
@@ -85,16 +99,17 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
     <div className="fixed inset-0 bg-teal-950/50 z-50 flex items-end justify-center" onClick={onClose}>
       <div
         className="bg-white rounded-t-2xl w-full max-w-lg max-h-[80vh] overflow-hidden flex flex-col animate-slide-up"
+        dir={lang === 'ar' ? 'rtl' : 'ltr'}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b">
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-2xl leading-none">
+          <button onClick={onClose} aria-label={t.close[lang]} className="text-gray-400 hover:text-gray-600 text-2xl leading-none">
             ✕
           </button>
           <div className="text-center flex-1">
-            <h3 className="font-bold text-gray-900">اختر موعد</h3>
-            <p className="text-sm text-teal-600">{doctorNameAr}</p>
+            <h3 className="font-bold text-gray-900">{t.title[lang]}</h3>
+            <p className="text-sm text-teal-600">{doctorName}</p>
           </div>
           <div className="w-8" />
         </div>
@@ -103,7 +118,7 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
         <div className="flex-1 overflow-y-auto p-4">
           {isLoading && (
             <div className="text-center py-8">
-              <span className="text-gray-400 animate-pulse">جاري تحميل المواعيد...</span>
+              <span className="text-gray-400 animate-pulse">{t.loading[lang]}</span>
             </div>
           )}
 
@@ -111,7 +126,7 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
             <div className="text-center py-8">
               <p className="text-rose-500 mb-3">{error}</p>
               <button onClick={fetchSlots} className="text-teal-600 font-semibold underline">
-                حاول مرة أخرى
+                {t.retry[lang]}
               </button>
             </div>
           )}
@@ -125,14 +140,14 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
                   setPlaceId(id);
                   setSelectedSlotId(null);
                 }}
-                lang="ar"
+                lang={lang}
               />
             </div>
           )}
 
           {!isLoading && !error && slotsByDay.length === 0 && (
             <div className="text-center py-8">
-              <p className="text-gray-500">لا توجد مواعيد متاحة حالياً لهذا الدكتور</p>
+              <p className="text-gray-500">{t.none[lang]}</p>
             </div>
           )}
 
@@ -152,7 +167,7 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                         }`}
                       >
-                        {slot.timeAr}
+                        {lang === 'en' ? slotLabelsEn(slot.slotDatetime).time : slot.timeAr}
                       </button>
                     ))}
                   </div>
@@ -169,7 +184,7 @@ export default function SlotPicker({ doctorId, doctorNameAr, onSelectSlot, onClo
             disabled={!selectedSlot}
             className="w-full bg-teal-600 text-white py-3 rounded-xl font-semibold hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            تأكيد الحجز
+            {t.confirm[lang]}
           </button>
         </div>
       </div>
