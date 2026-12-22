@@ -243,10 +243,13 @@ export class PaymobAdapter implements PaymentAdapter {
    * Paymob sends the HMAC in the `hmac` query parameter or header.
    *
    * The HMAC is computed over a lexicographically-sorted concatenation of
-   * specific transaction response fields.
+   * specific transaction fields, booleans as "true"/"false".
+   *
+   * @param transaction the `obj` of the callback body, not the whole body.
+   * Note that `order.merchant_order_id` (our reference) is not among the signed fields.
    */
   static verifyWebhookSignature(
-    payload: Record<string, unknown>,
+    transaction: Record<string, unknown>,
     hmacHeader: string,
   ): boolean {
     // Paymob HMAC fields — must be sorted alphabetically
@@ -276,7 +279,7 @@ export class PaymobAdapter implements PaymentAdapter {
     const concatenated = hmacFields
       .map((field) => {
         const parts = field.split('.');
-        let value: unknown = payload;
+        let value: unknown = transaction;
         for (const part of parts) {
           value = (value as Record<string, unknown>)?.[part];
         }
