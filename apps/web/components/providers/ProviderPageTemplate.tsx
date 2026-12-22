@@ -12,7 +12,11 @@ export interface ProviderContent {
   painPoints: { icon: string; title: string; description: string }[];
   features: { icon: string; title: string; description: string }[];
   steps: { number: string; title: string; description: string }[];
-  proofStats: { value: string; label: string }[];
+  /** Leave out when there are no real numbers to show. */
+  proofStats?: { value: string; label: string }[];
+  solutionTitle?: string;
+  /** Replaces the default "start now, registration is free" block. */
+  closing?: { title: string; subtitle: string };
 }
 
 export interface ProviderPageProps {
@@ -109,7 +113,7 @@ export default function ProviderPageTemplate({
         <div className="max-w-6xl mx-auto">
           <FadeInSection>
             <h2 className="text-2xl md:text-3xl font-bold text-gray-900 text-center mb-12">
-              {LABELS.solution[lang]}
+              {content.solutionTitle ?? LABELS.solution[lang]}
             </h2>
           </FadeInSection>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -155,26 +159,28 @@ export default function ProviderPageTemplate({
       </section>
 
       {/* Social Proof */}
-      <section className={`py-16 px-4 ${accentLight}`}>
-        <div className="max-w-6xl mx-auto">
-          <div className="flex flex-wrap justify-center gap-12 md:gap-20">
-            {content.proofStats.map((stat, i) => (
-              <FadeInSection key={i} delay={i * 100} className="text-center">
-                <div className={`text-4xl md:text-5xl font-bold ${accentText}`}>{stat.value}</div>
-                <div className="text-gray-700 text-sm mt-1 font-medium">{stat.label}</div>
-              </FadeInSection>
-            ))}
+      {content.proofStats && (
+        <section className={`py-16 px-4 ${accentLight}`}>
+          <div className="max-w-6xl mx-auto">
+            <div className="flex flex-wrap justify-center gap-12 md:gap-20">
+              {content.proofStats.map((stat, i) => (
+                <FadeInSection key={i} delay={i * 100} className="text-center">
+                  <div className={`text-4xl md:text-5xl font-bold ${accentText}`}>{stat.value}</div>
+                  <div className="text-gray-700 text-sm mt-1 font-medium">{stat.label}</div>
+                </FadeInSection>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* CTA */}
       <section className="py-20 px-4" style={{ backgroundColor: '#1A2F4A' }}>
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-4">
-            {LABELS.ctaTitle[lang]}
+            {content.closing?.title ?? LABELS.ctaTitle[lang]}
           </h2>
-          <p className="text-white/70 mb-8">{LABELS.ctaSubtitle[lang]}</p>
+          <p className="text-white/70 mb-8">{content.closing?.subtitle ?? LABELS.ctaSubtitle[lang]}</p>
           <Link
             href={content.hero.ctaHref}
             className={`inline-block ${accentClass} hover:opacity-90 text-white font-bold px-10 py-3.5 rounded-xl text-lg transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5`}

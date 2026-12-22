@@ -8,34 +8,34 @@ import type { ProviderContent } from '@/components/providers/ProviderPageTemplat
 const CONTENT: ProviderContent = {
   hero: {
     badge: 'For Insurance Companies',
-    title: 'Your Gateway to Integration with Egypt\'s Healthcare Ecosystem',
-    subtitle: 'DoctorTrio provides policy verification, pre-authorization requests, and claims processing — from all service providers in our network',
-    cta: 'Register Your Company Now',
-    ctaHref: '/en/register/provider',
+    title: 'One place to review policies, pre-approvals and claims',
+    subtitle: 'The DoctorTrio insurer panel is ready for your team. Sending requests to it from clinics, labs and pharmacies is not available yet: we will set it up with the first insurers who join.',
+    cta: 'Email us',
+    ctaHref: 'mailto:support@doctortrio.online?subject=Insurance%20company',
   },
   painPoints: [
     { icon: '📞', title: 'Manual Policy Verification', description: 'The clinic calls to verify — and sometimes the line is busy while the patient waits' },
     { icon: '📄', title: 'Paper-Based Claims', description: 'Piles of paper invoices requiring manual review — slow and error-prone' },
     { icon: '🏝️', title: 'Disconnected from Providers', description: 'No unified channel with hospitals, clinics, and labs' },
   ],
+  solutionTitle: 'What the panel does today',
   features: [
-    { icon: '✅', title: 'Instant Policy Verification', description: 'Providers verify the patient\'s policy on DoctorTrio — instant response' },
-    { icon: '📋', title: 'Digital Pre-Authorization Requests', description: 'Providers submit pre-auth requests digitally — and your team responds from the portal' },
-    { icon: '💰', title: 'Unified Claims Processing', description: 'All claims from DoctorTrio providers in one dashboard — organized and categorized' },
-    { icon: '🔄', title: 'Automatic Periodic Settlement', description: 'Monthly settlement reports are generated automatically for each provider' },
-    { icon: '📊', title: 'Claims Analytics', description: 'Most claimed services, approval rates, and time-based trends' },
-    { icon: '🔌', title: 'Direct API Integration', description: 'When you sign the API agreement, direct and synchronized connection with your system' },
+    { icon: '🪪', title: 'Policy review', description: 'Your team checks a member\'s policy, marks it active, suspended or expired, and records the cover and yearly limit' },
+    { icon: '📋', title: 'Pre-approvals', description: 'Approve, approve in part or decline, with the time left to answer shown on every request' },
+    { icon: '📄', title: 'Claims', description: 'Approve, approve in part or reject with a reason, and answer appeals' },
+    { icon: '💰', title: 'Payment records', description: 'See what you owe each provider and record one payment for several claims. The transfer itself happens outside DoctorTrio' },
+    { icon: '📊', title: 'Dashboard', description: 'What is waiting for an answer, urgent pre-approvals, and the last 7 days of claims' },
+    { icon: '👥', title: 'Team roles', description: 'Separate access for administrators, reviewers and finance' },
   ],
   steps: [
-    { number: '1', title: 'Company Registration', description: 'Register your company with coverage details and provider network' },
-    { number: '2', title: 'Use the Portal', description: 'Your team reviews and responds to requests from a dedicated dashboard' },
-    { number: '3', title: 'API Integration (Optional)', description: 'When you sign the agreement, we connect directly with your system' },
+    { number: '1', title: 'Email us', description: 'Tell us about your company and how you work with providers today' },
+    { number: '2', title: 'See the panel', description: 'We show it to your team with sample data' },
+    { number: '3', title: 'Agree the first trial', description: 'We agree together what to connect first and with which clinic' },
   ],
-  proofStats: [
-    { value: '5', label: 'Insurance Companies Registered' },
-    { value: '24 hr', label: 'Pre-Authorization SLA' },
-    { value: '100%', label: 'Digital Claims Tracking' },
-  ],
+  closing: {
+    title: 'Interested in being one of the first insurers?',
+    subtitle: 'Need something the panel does not do yet, such as a link to your own system? Write to support@doctortrio.online and we will tell you what is possible.',
+  },
 };
 
 function InsuranceSVG() {
