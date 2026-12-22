@@ -8,6 +8,7 @@ import {
   type Answers, type Lang, type Symptom, type VitalKey, type Vitals,
 } from '@/lib/doctor/quick-assessment/input';
 import { currentAnswers, questionsFor } from '@/lib/doctor/quick-assessment/ask';
+import { useDoctorView } from './DoctorViewContext';
 import ChoiceInput from './ChoiceInput';
 import SymptomList, { addSymptom } from './SymptomList';
 
@@ -23,9 +24,13 @@ interface Result {
   specialty_name_ar: string;
   risk_factors: string[];
   summary_ar: string;
+  why: string;
+  now_steps: string[];
   next_steps: string[];
+  possible_causes: { name: string; kind: 'likely' | 'rule_out'; points_to: string[]; points_against: string[]; confirm: string[] }[];
   red_flags: { flag: string; explanation: string }[];
   safety: { level: 'urgent' | 'emergency'; text: string }[];
+  for_doctor: boolean;
   complete: boolean;
 }
 
@@ -61,7 +66,7 @@ const T = {
   needSymptom: { ar: 'ضيف عرض واحد على الأقل', en: 'add at least one symptom' },
   notNumber: { ar: 'اكتب رقم صحيح في', en: 'enter a valid number for' },
   run: { ar: 'ابدأ التقييم الفوري', en: 'Run immediate assessment' },
-  running: { ar: 'جارٍ التحليل...', en: 'Analyzing...' },
+  running: { ar: 'جارٍ التحليل... ممكن ياخد لحد نص دقيقة', en: 'Analyzing... this can take up to half a minute' },
   failed: { ar: 'تعذر إجراء التقييم. حاول تاني.', en: 'Unable to complete assessment. Please try again.' },
   offline: { ar: 'مفيش اتصال بالسيرفر', en: 'Cannot connect to server' },
   result: { ar: 'نتيجة التقييم', en: 'Assessment result' },
@@ -72,6 +77,16 @@ const T = {
   specialty: { ar: 'التخصص الموصى به', en: 'Recommended specialty' },
   risks: { ar: 'عوامل الخطورة', en: 'Risk factors' },
   summary: { ar: 'ملخص التقييم', en: 'Assessment summary' },
+  why: { ar: 'ليه الدرجة دي؟', en: 'Why this urgency?' },
+  now: { ar: 'اعمل دلوقتي', en: 'Do now' },
+  causes: { ar: 'أسباب محتملة', en: 'Possible causes' },
+  causesHint: { ar: 'اقتراحات من الذكاء الاصطناعي للدكتور بس، مش تشخيص. مش بتظهر في الطباعة.', en: 'AI suggestions for the doctor only, not a diagnosis. Left out when printing.' },
+  likely: { ar: 'محتمل', en: 'Likely' },
+  rule_out: { ar: 'لازم يُستبعد', en: 'Must rule out' },
+  points_to: { ar: 'يرجّحه', en: 'Points to it' },
+  points_against: { ar: 'يقلل احتماله', en: 'Points against it' },
+  confirm: { ar: 'يأكده أو يستبعده', en: 'To confirm or rule out' },
+  assistant: { ar: 'الأسباب المحتملة والملخص بيظهروا للدكتور بس.', en: 'Possible causes and the summary are shown to the doctor only.' },
   steps: { ar: 'الخطوات المقترحة', en: 'Suggested next steps' },
   flags: { ar: 'علامات تحذيرية', en: 'Warning signs' },
   disclaimer: { ar: 'مساعدة في الفرز مش تشخيص. القرار للطبيب.', en: 'A triage aid, not a diagnosis. The decision is the doctor’s.' },
@@ -170,8 +185,26 @@ function Tags({ kind, lang, label, hint, value, onChange, draft, onDraft }: {
   );
 }
 
+function Steps({ title, steps }: { title: string; steps: string[] }) {
+  if (steps.length === 0) return null;
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-gray-500 mb-2">{title}</h3>
+      <ol className="space-y-2">
+        {steps.map((step, idx) => (
+          <li key={idx} className="flex gap-3 text-sm text-navy">
+            <span className="shrink-0 w-6 h-6 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center text-xs font-bold">{idx + 1}</span>
+            <span className="leading-relaxed pt-0.5">{step}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export default function QuickAssessment({ lang }: { lang: Lang }) {
   const t = (k: keyof typeof T) => T[k][lang];
+  const asAssistant = useDoctorView()?.role === 'assistant';
   const [form, setForm] = useState(EMPTY);
   /** Typed but not added yet still counts. */
   const [drafts, setDrafts] = useState(NO_DRAFTS);
@@ -239,6 +272,7 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
           vitals,
           symptoms: full.symptoms,
           answers: currentAnswers(full.answers, full.symptoms, who),
+          as_assistant: asAssistant,
           locale: lang,
         }),
       });
@@ -416,6 +450,13 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
             </div>
             {result.urgency_level === 'emergency' && <p className="text-center text-sm font-semibold text-red-800">{t('emergency')}</p>}
 
+            {result.why && (
+              <div>
+                <h3 className="text-sm font-semibold text-gray-500 mb-1">{t('why')}</h3>
+                <p className="text-sm text-navy leading-relaxed">{result.why}</p>
+              </div>
+            )}
+
             {result.safety.length > 0 && (
               <div className="rounded-xl border border-red-200 bg-red-50 p-4">
                 <h3 className="text-sm font-bold text-red-800">{t('safety')}</h3>
@@ -447,23 +488,43 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
                     </div>
                   </div>
                 )}
-                <div>
-                  <h3 className="text-sm font-semibold text-gray-500 mb-2">{t('summary')}</h3>
-                  <p className="text-sm text-navy leading-relaxed bg-gray-50 rounded-xl p-4">{result.summary_ar}</p>
-                </div>
-                {result.next_steps.length > 0 && (
+                {result.summary_ar && (
                   <div>
-                    <h3 className="text-sm font-semibold text-gray-500 mb-2">{t('steps')}</h3>
-                    <ol className="space-y-2">
-                      {result.next_steps.map((step, idx) => (
-                        <li key={idx} className="flex gap-3 text-sm text-navy">
-                          <span className="shrink-0 w-6 h-6 rounded-full bg-teal-100 text-teal-700 flex items-center justify-center text-xs font-bold">{idx + 1}</span>
-                          <span className="leading-relaxed pt-0.5">{step}</span>
-                        </li>
-                      ))}
-                    </ol>
+                    <h3 className="text-sm font-semibold text-gray-500 mb-2">{t('summary')}</h3>
+                    <p className="text-sm text-navy leading-relaxed bg-gray-50 rounded-xl p-4">{result.summary_ar}</p>
                   </div>
                 )}
+                <Steps title={t('now')} steps={result.now_steps} />
+                {/* Not printed: the page may be handed to the patient. */}
+                {result.possible_causes.length > 0 && (
+                  <div className="no-print">
+                    <h3 className="text-sm font-semibold text-gray-500">{t('causes')}</h3>
+                    <p className="mb-2 text-xs text-gray-500">{t('causesHint')}</p>
+                    <ul className="space-y-3">
+                      {result.possible_causes.map((c) => (
+                        <li key={c.name} className="break-inside-avoid rounded-xl border border-gray-200 p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-bold text-navy">{c.name}</span>
+                            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${c.kind === 'rule_out' ? 'bg-red-100 text-red-800' : 'bg-teal-50 text-teal-800'}`}>{t(c.kind)}</span>
+                          </div>
+                          <dl className="mt-2 space-y-1 text-sm leading-relaxed">
+                            {(['points_to', 'points_against', 'confirm'] as const).map(
+                              (k) =>
+                                c[k].length > 0 && (
+                                  <div key={k}>
+                                    <dt className="inline font-semibold text-gray-600">{t(k)}: </dt>
+                                    <dd className="inline text-navy">{c[k].join(lang === 'ar' ? '، ' : ', ')}</dd>
+                                  </div>
+                                )
+                            )}
+                          </dl>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                <Steps title={t('steps')} steps={result.next_steps} />
+                {!result.for_doctor && <p className="rounded-xl bg-gray-50 p-3 text-sm text-gray-600">{t('assistant')}</p>}
                 {result.red_flags.length > 0 && (
                   <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-3">
                     <h3 className="text-sm font-bold text-red-800">{t('flags')}</h3>

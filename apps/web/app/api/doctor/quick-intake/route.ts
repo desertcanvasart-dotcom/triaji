@@ -20,6 +20,16 @@ const URGENCY = {
   routine: { ar: 'عادي', en: 'Routine' },
 } as const;
 
+/** A diagnosis to think about. For the doctor only. */
+interface PossibleCause {
+  name: string;
+  /** Likely, or unlikely but too dangerous to miss. */
+  kind: 'likely' | 'rule_out';
+  points_to: string[];
+  points_against: string[];
+  confirm: string[];
+}
+
 /** What the intake page shows. */
 interface IntakeResult {
   urgency_level: keyof typeof URGENCY;
@@ -27,10 +37,17 @@ interface IntakeResult {
   specialty_name_ar: string;
   risk_factors: string[];
   summary_ar: string;
+  /** What decided the urgency, without naming a diagnosis. */
+  why: string;
+  /** What the desk can do before the doctor sees the patient. */
+  now_steps: string[];
   next_steps: string[];
+  possible_causes: PossibleCause[];
   red_flags: { flag: string; explanation: string }[];
   /** What the fixed safety checks found; they set the lowest urgency shown. */
   safety: { level: Finding['level']; text: string }[];
+  /** False for an assistant: summary, causes and the doctor's steps are left out. */
+  for_doctor: boolean;
   /** False when the AI did not answer and only the fixed checks are shown. */
   complete: boolean;
 }
@@ -40,6 +57,10 @@ const T = {
   sex: { ar: 'اختار نوع المريض', en: "Choose the patient's sex" },
   symptoms: { ar: 'يرجى كتابة وصف الأعراض (حرفين على الأقل)', en: 'Describe the symptoms (at least 2 characters)' },
   age: { ar: 'يرجى إدخال عمر صحيح', en: 'Enter a valid age' },
+  raised: {
+    ar: 'فحوصات الأمان الثابتة رفعت الدرجة بسبب:',
+    en: 'The fixed safety checks raised the level because of:',
+  },
   partial: {
     ar: 'التحليل الذكي مشتغلش المرة دي. النتيجة دي من فحوصات الأمان الثابتة بس، فراجع الحالة بنفسك.',
     en: 'The AI analysis did not answer this time. This result comes only from the fixed safety checks, so review the patient yourself.',
@@ -48,7 +69,7 @@ const T = {
   failed: { ar: 'حدث خطأ أثناء التحليل. يرجى المحاولة مرة أخرى.', en: 'The assessment failed. Please try again.' },
 } as const;
 
-const ENGLISH_OUTPUT = '\n\nاكتب كل القيم النصية داخل JSON باللغة الإنجليزية (بما فيها اسم التخصص في specialty_ar)، مع الإبقاء على أسماء الحقول وقيم urgency كما هي.';
+const ENGLISH_OUTPUT = '\n\nاكتب كل القيم النصية داخل JSON باللغة الإنجليزية (بما فيها اسم التخصص في specialty_ar)، مع الإبقاء على أسماء الحقول وقيم urgency و kind كما هي.';
 
 const text = (v: unknown, max = 200) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const texts = (v: unknown, most: number) => (Array.isArray(v) ? v.map((x) => text(x)).filter(Boolean).slice(0, most) : []);
@@ -95,7 +116,9 @@ function readPatient(raw: Record<string, unknown>): Patient {
 }
 
 /** The model's JSON in the page's shape, or null when it is not a usable assessment. */
-function toResult(answer: string, locale: Locale): Omit<IntakeResult, 'safety' | 'complete'> | null {
+type AiResult = Omit<IntakeResult, 'safety' | 'complete' | 'for_doctor'>;
+
+function toResult(answer: string, locale: Locale): AiResult | null {
   const json = answer.match(/\{[\s\S]*\}/);
   if (!json) return null;
   let raw: Record<string, unknown>;
@@ -106,6 +129,7 @@ function toResult(answer: string, locale: Locale): Omit<IntakeResult, 'safety' |
   }
   const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
   const list = (v: unknown) => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
+  const causes = (Array.isArray(raw.possible_causes) ? raw.possible_causes : []) as (Record<string, unknown> | null)[];
   const urgency = str(raw.urgency);
   const summary = str(raw.summary_ar);
   // Never guess an urgency: no level or no summary means no result.
@@ -117,10 +141,26 @@ function toResult(answer: string, locale: Locale): Omit<IntakeResult, 'safety' |
     specialty_name_ar: str(raw.specialty_ar) || '—',
     risk_factors: list(raw.risk_factors),
     summary_ar: summary,
+    why: str(raw.why_urgency),
+    now_steps: list(raw.do_now),
     next_steps: list(raw.suggested_next_steps),
+    possible_causes: causes
+      .map((c) => ({
+        name: str(c?.name),
+        kind: c?.kind === 'rule_out' ? ('rule_out' as const) : ('likely' as const),
+        points_to: list(c?.points_to),
+        points_against: list(c?.points_against),
+        confirm: list(c?.confirm),
+      }))
+      // A cause nothing points to is a guess.
+      .filter((c) => c.name && c.points_to.length > 0)
+      .slice(0, 4),
     red_flags: list(raw.red_flags).map((flag) => ({ flag, explanation: '' })),
   };
 }
+
+/** Diagnoses are the doctor's: an assistant gets the urgency, the signs and what to do now. */
+const forAssistant = (r: IntakeResult): IntakeResult => ({ ...r, for_doctor: false, summary_ar: r.complete ? '' : r.summary_ar, next_steps: [], possible_causes: [] });
 
 const QUICK_INTAKE_SYSTEM_PROMPT = `أنت نظام فرز طبي متخصص. سيعطيك الطبيب معلومات مريضه مباشرة.
 مهمتك: تحليل هذه المعلومات وإعطاء تقييم طبي منظم في رد واحد.
@@ -131,12 +171,24 @@ const QUICK_INTAKE_SYSTEM_PROMPT = `أنت نظام فرز طبي متخصص. س
 في "أسئلة المتابعة": "غير موجود" يعني المريض نفاه، فلا تذكره كعرض. "لم يُسأل عنه" غير معروف، ولو مهم اقترح السؤال عنه في الخطوات المقترحة.
 لو فيه "فحوصات أمان" في البيانات، درجة الإلحاح لا تقل عن المستوى المذكور فيها.
 
+الأسباب المحتملة (possible_causes) للطبيب فقط: من 2 إلى 4 أسباب، مرتبة بالأهم.
+- "likely" للأقرب للبيانات، و"rule_out" لسبب خطير لازم يُستبعد حتى لو أقل احتمالًا. السبب غير الخطير لا يكون "rule_out" أبدًا. لا تكرر نفس المرض باسمين.
+- points_to و points_against من البيانات المكتوبة فقط. لا تذكر علامة لم تُكتب، ولا تكتب في points_against شيئًا لمجرد أنه لم يُذكر أو لم يُقَس. اتركها فارغة لو مفيش.
+- confirm: سؤال أو فحص أو تحليل يؤكد السبب أو يستبعده.
+- كل قائمة 3 عناصر قصيرة بحد أقصى.
+- لو البيانات لا تكفي لأسباب معقولة، اترك القائمة فارغة.
+لا تذكر اسم أي تشخيص أو مرض محتمل في why_urgency أو do_now أو red_flags أو risk_factors، لأن المساعد يقرأها.
+do_now: خطوات يقدر المساعد يعملها قبل دخول الطبيب، مثل القياس أو السؤال أو إراحة المريض أو إبلاغ الطبيب. ممنوع فيها أي دواء أو أكسجين أو إجراء علاجي. 4 خطوات قصيرة بحد أقصى، و suggested_next_steps 5 بحد أقصى.
+
 أعط النتيجة بتنسيق JSON فقط بدون أي نص إضافي:
 {
   "urgency": "emergency|urgent|routine",
+  "why_urgency": "سبب درجة الإلحاح في جملة أو جملتين، بالعلامات والأرقام المكتوبة",
   "specialty_ar": "اسم التخصص بالعربي",
   "risk_factors": ["عامل خطورة 1", "عامل خطورة 2"],
   "summary_ar": "ملخص الحالة للطبيب في 2-3 جمل",
+  "do_now": ["خطوة للمساعد 1", "خطوة للمساعد 2"],
+  "possible_causes": [{"name": "اسم السبب", "kind": "likely|rule_out", "points_to": ["..."], "points_against": ["..."], "confirm": ["..."]}],
   "suggested_next_steps": ["خطوة 1", "خطوة 2"],
   "red_flags": ["أي علامات خطيرة إن وجدت — اتركها فارغة لو مفيش"]
 }`;
@@ -196,6 +248,10 @@ export async function POST(request: NextRequest) {
   const floor = floorOf(findings);
   const safety = findings.map((f) => ({ level: f.level, text: findingText(f, locale) }));
 
+  // A doctor previewing the assistant's view gets exactly what the assistant gets.
+  const doctor = workspace.actor.role === 'doctor' && raw.as_assistant !== true;
+  const send = (r: IntakeResult) => NextResponse.json(doctor ? r : forAssistant(r));
+
   /** No AI answer: still show what the fixed checks found, clearly marked. */
   const withoutAi = (key: 'config' | 'failed', status: number) => {
     if (floor === 'routine') return fail(key, status);
@@ -205,12 +261,16 @@ export async function POST(request: NextRequest) {
       specialty_name_ar: '',
       risk_factors: [],
       summary_ar: T.partial[locale],
+      why: '',
+      now_steps: [],
       next_steps: [],
+      possible_causes: [],
       red_flags: [],
       safety,
+      for_doctor: true,
       complete: false,
     };
-    return NextResponse.json(partial);
+    return send(partial);
   };
 
   const anthropicKey = process.env['ANTHROPIC_API_KEY'];
@@ -236,8 +296,12 @@ export async function POST(request: NextRequest) {
       return withoutAi('failed', 502);
     }
     const level = higher(result.urgency_level, floor);
-    const full: IntakeResult = { ...result, urgency_level: level, urgency_label_ar: URGENCY[level][locale], safety, complete: true };
-    return NextResponse.json(full);
+    // The AI's reason explains its own level, not one the checks raised.
+    const why =
+      level === result.urgency_level
+        ? result.why
+        : `${T.raised[locale]} ${findings.filter((f) => f.level === level).map((f) => findingText(f, locale)).join(locale === 'ar' ? '، ' : ', ')}`;
+    return send({ ...result, urgency_level: level, urgency_label_ar: URGENCY[level][locale], why, safety, for_doctor: true, complete: true });
   } catch (err) {
     console.error('[quick-intake] failed:', err instanceof Error ? err.message : err);
     return withoutAi('failed', 500);
