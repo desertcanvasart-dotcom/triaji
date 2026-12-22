@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { createDirectBooking, SlotNotFoundError, SlotTakenError } from '@/lib/booking/engine';
 import { fetchTimeOff, isSlotBlocked, slotIdIsBlocked } from '@/lib/time-off';
+import { doctorPlaces } from '@/lib/doctor/locations';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,8 @@ export const dynamic = 'force-dynamic';
  * today / calendar. The booking is stamped with who took it (booked_by_*) and
  * the patient gets the same WhatsApp/SMS confirmation as an online booking.
  *
- * GET  → the doctor's open, upcoming slots (time off excluded).
+ * GET  → the doctor's open, upcoming slots (time off excluded). With several
+ *        clinics each slot carries its clinic's name, so nobody books the wrong one.
  * POST → { slot_id, patient_name, patient_phone, notes?, locale? }
  */
 
@@ -70,10 +72,10 @@ export async function GET(request: NextRequest) {
     const fromIso = cairoNowFloatingIso();
     const toIso = new Date(new Date(fromIso).getTime() + LOOKAHEAD_DAYS * 86_400_000).toISOString();
 
-    const [{ data: slots, error }, blocks] = await Promise.all([
+    const [{ data: slots, error }, blocks, places] = await Promise.all([
       supabase
         .from('doctor_availability')
-        .select('id, slot_datetime, duration_minutes')
+        .select('id, slot_datetime, duration_minutes, location_id')
         .eq('doctor_id', account.doctor_id)
         .eq('is_booked', false)
         .gt('slot_datetime', fromIso)
@@ -81,6 +83,7 @@ export async function GET(request: NextRequest) {
         .order('slot_datetime', { ascending: true })
         .limit(500),
       fetchTimeOff(supabase, account.doctor_id, fromIso, toIso),
+      doctorPlaces(supabase, account.doctor_id),
     ]);
 
     if (error) {
@@ -92,7 +95,17 @@ export async function GET(request: NextRequest) {
       (s) => !isSlotBlocked(s.slot_datetime as string, s.duration_minutes as number | null, blocks)
     );
 
-    return NextResponse.json({ slots: open });
+    // A slot whose clinic was deleted counts as the main clinic's.
+    const main = places.find((p) => p.is_main) ?? null;
+    const clinicOf = (locationId: string | null) => {
+      if (places.length < 2) return null;
+      const p = places.find((x) => x.id === locationId) ?? main;
+      return p ? { name_ar: p.name_ar, name_en: p.name_en } : null;
+    };
+
+    return NextResponse.json({
+      slots: open.map(({ location_id, ...s }) => ({ ...s, clinic: clinicOf(location_id as string | null) })),
+    });
   } catch (err) {
     console.error('[doctor/bookings GET]', err);
     return NextResponse.json({ error: T.failed[locale] }, { status: 500 });

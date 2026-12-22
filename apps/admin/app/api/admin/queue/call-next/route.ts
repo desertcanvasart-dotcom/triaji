@@ -32,8 +32,7 @@ export async function POST(request: NextRequest) {
     .eq('doctor_id', doctor_id)
     .eq('queue_date', today)
     .eq('status', 'waiting')
-    .order('queue_number', { ascending: true })
-    .limit(2); // Get 2: the one to call + the next one for "almost next"
+    .order('queue_number', { ascending: true });
 
   if (tenant) query = query.eq('tenant_id', tenant);
 
@@ -48,7 +47,17 @@ export async function POST(request: NextRequest) {
   }
 
   const calledEntry = waiting[0];
-  const nextInLine = waiting.length > 1 ? waiting[1] : null;
+
+  // "Almost next" goes to the next patient at the same clinic: a doctor with
+  // several has patients waiting in different places. No clinic = the main one.
+  const { data: mainPlace } = await supabase
+    .from('doctor_locations')
+    .select('id')
+    .eq('doctor_id', doctor_id)
+    .eq('is_main', true)
+    .maybeSingle();
+  const clinicOf = (e: { location_id?: string | null }) => e.location_id ?? mainPlace?.id ?? null;
+  const nextInLine = waiting.slice(1).find((e) => clinicOf(e) === clinicOf(calledEntry)) ?? null;
 
   // Update called entry
   const { data: updated, error: updateError } = await supabase
@@ -86,18 +95,7 @@ export async function POST(request: NextRequest) {
   // Send "almost next" notification to the 2nd-in-line patient
   if (nextInLine?.patient_phone) {
     try {
-      // Count how many are still waiting ahead of nextInLine
-      const { count } = await supabase
-        .from('clinic_queue')
-        .select('*', { count: 'exact', head: true })
-        .eq('doctor_id', doctor_id)
-        .eq('queue_date', today)
-        .eq('status', 'waiting')
-        .lt('queue_number', nextInLine.queue_number);
-
-      if ((count ?? 0) <= 2) {
-        await sendAlmostNextNotification(nextInLine.patient_phone);
-      }
+      await sendAlmostNextNotification(nextInLine.patient_phone);
     } catch {
       // Non-blocking
     }

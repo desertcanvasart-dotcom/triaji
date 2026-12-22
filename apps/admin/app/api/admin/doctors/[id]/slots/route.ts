@@ -38,13 +38,16 @@ export async function GET(
     query = query.lte('slot_datetime', to);
   }
 
-  const { data, error } = await query;
+  const [{ data, error }, { data: places }] = await Promise.all([
+    query,
+    supabase.from('doctor_locations').select('id, name_ar, name_en, is_main').eq('doctor_id', id),
+  ]);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ slots: data ?? [] });
+  return NextResponse.json({ slots: data ?? [], locations: places ?? [] });
 }
 
 /** POST /api/admin/doctors/[id]/slots — add single slot */

@@ -15,6 +15,14 @@ interface SlotOption {
   slot_datetime: string;
   duration_minutes: number;
   is_booked: boolean;
+  location_id?: string | null;
+}
+
+interface ClinicOption {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+  is_main: boolean;
 }
 
 interface Props {
@@ -73,6 +81,7 @@ export default function NewBookingModal({ open, onClose, onCreated, lang = 'en' 
   const [doctorId, setDoctorId] = useState('');
   const [slots, setSlots] = useState<SlotOption[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
+  const [clinics, setClinics] = useState<ClinicOption[]>([]);
   const [slotId, setSlotId] = useState('');
   const [patientName, setPatientName] = useState('');
   const [patientPhone, setPatientPhone] = useState('');
@@ -126,6 +135,7 @@ export default function NewBookingModal({ open, onClose, onCreated, lang = 'en' 
         (s: SlotOption) =>
           !s.is_booked && new Date(s.slot_datetime).getTime() > Date.now() && !isOff(s)
       );
+      setClinics(data?.locations ?? []);
       setSlots(open);
     } catch {
       setSlots([]);
@@ -133,6 +143,13 @@ export default function NewBookingModal({ open, onClose, onCreated, lang = 'en' 
       setSlotsLoading(false);
     }
   }, []);
+
+  /** " — clinic name" for a doctor with several clinics; no clinic = the main one. */
+  function clinicSuffix(s: SlotOption): string {
+    if (clinics.length < 2) return '';
+    const c = clinics.find((x) => x.id === s.location_id) ?? clinics.find((x) => x.is_main);
+    return c ? ` — ${lang === 'ar' ? c.name_ar : c.name_en || c.name_ar}` : '';
+  }
 
   function onDoctorChange(id: string) {
     setDoctorId(id);
@@ -196,7 +213,7 @@ export default function NewBookingModal({ open, onClose, onCreated, lang = 'en' 
               {!doctorId ? t('doctorFirst') : slotsLoading ? t('loadingSlots') : slots.length === 0 ? t('noSlots') : t('pickSlot')}
             </option>
             {slots.map((s) => (
-              <option key={s.id} value={s.id}>{formatSlot(s.slot_datetime, lang)} ({s.duration_minutes}{lang === 'ar' ? ' د' : 'm'})</option>
+              <option key={s.id} value={s.id}>{formatSlot(s.slot_datetime, lang)} ({s.duration_minutes}{lang === 'ar' ? ' د' : 'm'}){clinicSuffix(s)}</option>
             ))}
           </select>
         </div>
