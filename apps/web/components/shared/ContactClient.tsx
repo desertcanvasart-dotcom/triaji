@@ -11,7 +11,6 @@ const CONTACT = {
     title: 'تواصل معنا',
     subtitle: 'فريقنا جاهز لمساعدتك، ومتاحاً من خلال كل طرق التواصل الممكنة.',
     channels: [
-      { icon: '📞', title: 'خط الدعم', value: '19009', description: 'السبت – الخميس، 8 صباحاً – 10 مساءً', action: 'اتصل الآن', href: 'tel:19009' },
       { icon: '📧', title: 'البريد الإلكتروني', value: 'support@doctortrio.online', description: 'بنرد خلال 24 ساعة', action: 'ابعت إيميل', href: 'mailto:support@doctortrio.online' },
     ],
     topics: [
@@ -30,7 +29,6 @@ const CONTACT = {
     title: 'Contact Us',
     subtitle: 'Our team is ready to help, and available through every possible communication channel.',
     channels: [
-      { icon: '📞', title: 'Support Line', value: '19009', description: 'Saturday - Thursday, 8AM - 10PM', action: 'Call now', href: 'tel:19009' },
       { icon: '📧', title: 'Email', value: 'support@doctortrio.online', description: 'We respond within 24 hours', action: 'Send email', href: 'mailto:support@doctortrio.online' },
     ],
     topics: [
@@ -94,7 +92,7 @@ export default function ContactClient({ lang }: { lang: Lang }) {
 
       {/* Contact channels */}
       <section className="px-4 mb-12">
-        <div className="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="max-w-sm mx-auto grid gap-4">
           {c.channels.map((ch, i) => (
             <div key={i} className="bg-gray-50 rounded-xl p-5 text-center">
               <span className="text-3xl mb-3 block">{ch.icon}</span>

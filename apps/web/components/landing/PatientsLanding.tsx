@@ -117,31 +117,9 @@ const T = {
     saving: { ar: 'بدل 3 زيارات للعيادة — زيارة واحدة بس، بسعر واحد شامل', en: 'Instead of 3 clinic trips — just one, at one fixed price' },
     cta:    { ar: 'احجز ثلاثيتك الآن', en: 'Book your Doctor Trio' },
   },
-  callCenter: {
-    badge:    { ar: '🤖 مدعوم بالذكاء الاصطناعي', en: '🤖 AI-Powered' },
-    title:    { ar: 'مركز الاتصال الذكي — متاح 24/7', en: 'The Smart Call Center — available 24/7' },
-    subtitle: { ar: 'مش محتاج تطبيق أو إنترنت — اتصل وهتلاقي دكتور تريو جاهز لمساعدتك في أي وقت', en: 'No app or internet needed — call and DoctorTrio is ready to help any time' },
-    capabilities: {
-      ar: [
-        { icon: '🕐', title: '24 ساعة / 7 أيام', desc: 'متاح كل يوم، كل ساعة، طول السنة' },
-        { icon: '✅', title: 'بدون أخطاء بشرية', desc: 'معلومات طبية دقيقة ومحدّثة دايماً' },
-        { icon: '📚', title: 'قاعدة بيانات طبية شاملة', desc: 'مدعوم ببيانات محدّثة بإشراف نخبة من الأطباء المصريين' },
-        { icon: '⚡', title: 'رد فوري', desc: 'مفيش انتظار في الخط — إجابة على طول' },
-      ],
-      en: [
-        { icon: '🕐', title: '24 hours / 7 days', desc: 'Available every day, every hour, all year' },
-        { icon: '✅', title: 'Zero human error', desc: 'Always accurate, always up-to-date medical information' },
-        { icon: '📚', title: 'Comprehensive knowledge', desc: 'Backed by data curated by top Egyptian doctors' },
-        { icon: '⚡', title: 'Instant answer', desc: 'No waiting on hold — answered right away' },
-      ],
-    },
-    phone:      '19009',
-    phoneLabel: { ar: '📞 اتصل الآن — الرد فوري', en: '📞 Call now — answered instantly' },
-  },
   finalCta: {
     title:   { ar: 'جاهز تبدأ؟', en: 'Ready to start?' },
     primary: { ar: 'ابدأ التوجيه الطبي الآن', en: 'Start Medical Triage now' },
-    orCall:  { ar: 'أو اتصل بنا', en: 'Or call us' },
   },
 };
 
@@ -284,34 +262,6 @@ export default function PatientsLanding({ lang }: { lang: Lang }) {
         </div>
       </section>
 
-      {/* Call Center — full section */}
-      <section className="py-16 px-4 bg-white">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-10">
-            <span className="inline-block text-xs font-bold text-teal-700 bg-teal-50 px-3 py-1 rounded-full mb-3">{T.callCenter.badge[lang]}</span>
-            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-2">{T.callCenter.title[lang]}</h2>
-            <p className="text-gray-500 max-w-2xl mx-auto">{T.callCenter.subtitle[lang]}</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            {T.callCenter.capabilities[lang].map((cap, i) => (
-              <div key={i} className="bg-slate-50 rounded-2xl border border-gray-100 p-5 text-start">
-                <span className="text-2xl">{cap.icon}</span>
-                <h3 className="text-gray-900 font-bold text-sm mt-2 mb-1">{cap.title}</h3>
-                <p className="text-gray-500 text-xs leading-relaxed">{cap.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="text-center">
-            <a href={`tel:${T.callCenter.phone}`} className="inline-flex items-center gap-2 bg-teal-600 hover:bg-teal-700 text-white font-bold px-8 py-3.5 rounded-xl transition-colors">
-              {T.callCenter.phoneLabel[lang]}
-              <span dir="ltr" className="font-mono">{T.callCenter.phone}</span>
-            </a>
-          </div>
-        </div>
-      </section>
-
       {/* Final CTA — single primary */}
       <section className="py-16 px-4 bg-slate-50">
         <div className="max-w-2xl mx-auto text-center">
@@ -322,10 +272,6 @@ export default function PatientsLanding({ lang }: { lang: Lang }) {
           >
             {T.finalCta.primary[lang]}
           </Link>
-          <div className="mt-5 flex items-center justify-center gap-2 text-gray-400 text-sm">
-            <span>{T.finalCta.orCall[lang]}</span>
-            <a href="tel:19009" className="text-teal-600 font-bold text-lg hover:text-teal-700 transition-colors" dir="ltr">19009</a>
-          </div>
         </div>
       </section>
     </main>
