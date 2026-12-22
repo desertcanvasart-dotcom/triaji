@@ -19,15 +19,13 @@ import {
 import type { ConfirmChannel } from '@triaji/shared/types';
 import { getAdapter } from '@triaji/his-adapters';
 import { slotIdIsBlocked } from '@/lib/time-off';
-import type { PaymentProvider } from '@triaji/payment-adapters';
-import { OFFERED_PAYMENT_PROVIDERS } from '@triaji/shared/constants/payment';
+import type { Lang } from '@triaji/shared/i18n/strings';
+import { getTenantBookingMode, onlinePaymentProvider, type BookingMode } from '@/lib/booking/mode';
 import { initiatePayment } from '@/lib/payments/initiate';
 import type { HisAdapterConfig } from '@triaji/his-adapters';
 import { decryptCredentials } from '@/lib/his/crypto';
 import { getChainForTenant, upsertChainPatient } from '@/lib/chain/patient-recognition';
 import { PLACE_EMBED, clinicOfSlot, mapUrl, onePlace, placeAddressAr, placeFee } from '@/lib/booking/place';
-
-type BookingMode = 'native' | 'his_integration' | 'hybrid';
 
 const ARABIC_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as const;
 const ARABIC_MONTHS = [
@@ -88,34 +86,6 @@ export class SlotNotFoundError extends Error {
     super('الميعاد المطلوب غير موجود.');
     this.name = 'SlotNotFoundError';
   }
-}
-
-/**
- * Determine booking mode for a tenant.
- * Checks if tenant has active HIS integration.
- */
-async function getTenantBookingMode(tenantId: string): Promise<BookingMode> {
-  const supabase = createServerClient();
-
-  const { data: integration } = await supabase
-    .from('his_integrations')
-    .select('id, vendor')
-    .eq('tenant_id', tenantId)
-    .eq('sync_enabled', true)
-    .single();
-
-  if (!integration) return 'native';
-
-  // booking_mode is configured on tenant_config (not his_integrations).
-  const { data: config } = await supabase
-    .from('tenant_config')
-    .select('booking_mode')
-    .eq('tenant_id', tenantId)
-    .single();
-
-  const mode = (config?.booking_mode as string) ?? 'hybrid';
-  if (mode === 'his_integration' || mode === 'hybrid') return mode;
-  return 'native';
 }
 
 /**
@@ -197,7 +167,7 @@ export async function createBooking(input: BookingInput): Promise<BookingResult>
   // Determine booking mode
   let bookingMode: BookingMode = 'native';
   if (tenantId) {
-    bookingMode = await getTenantBookingMode(tenantId);
+    bookingMode = await getTenantBookingMode(supabase, tenantId);
   }
 
   if (bookingMode === 'native') {
@@ -570,13 +540,15 @@ async function finalizeBooking(
 
 export async function createBookingPaymentPending(
   input: BookingInput,
+  /** Language of the page the patient comes back to after paying. */
+  lang?: Lang,
 ): Promise<BookingPaymentPendingResult | BookingResult> {
   const supabase = createServerClient();
 
   // 1. Get session to find patient_id
   const { data: session, error: sessionError } = await supabase
     .from('triage_sessions')
-    .select('patient_id, tenant_id')
+    .select('patient_id')
     .eq('id', input.sessionId)
     .single();
 
@@ -584,13 +556,17 @@ export async function createBookingPaymentPending(
     throw new Error('الجلسة غير موجودة.');
   }
 
+  const patientId = session.patient_id as string;
+  const clinicId = await clinicOfSlot(supabase, input.slotId);
+
+  // The clinic does not take online payment (any more): book it the ordinary way.
+  const provider = await onlinePaymentProvider(supabase, clinicId);
+  if (!provider) return createBooking(input);
+
   // The doctor took this time off after the slot was published.
   if (await slotIdIsBlocked(supabase, input.slotId)) {
     throw new Error('الموعد ده مبقاش متاح، اختار موعد تاني.');
   }
-
-  const patientId = session.patient_id as string;
-  const clinicId = await clinicOfSlot(supabase, input.slotId);
 
   // 2. Reserve the slot atomically
   const { data: rpcResult, error: rpcError } = await supabase.rpc('reserve_slot', {
@@ -630,26 +606,14 @@ export async function createBookingPaymentPending(
       onePlace((bookedRow as Record<string, unknown> | null)?.['doctor_locations']),
       doctor?.consultation_fee_egp as number | null
     ) ?? 0;
-  const tenantId = clinicId ?? (session.tenant_id as string);
 
-  // 4. Determine preferred payment provider from tenant config
-  const { data: tenantConfig } = await supabase
-    .from('tenant_config')
-    .select('accepts_online_payment, payment_providers')
-    .eq('tenant_id', tenantId)
-    .single();
-
-  // Pick the first enabled provider we offer, defaulting to fawry.
-  // tenant_config.payment_providers may still name one we do not offer.
-  const enabled = (tenantConfig?.payment_providers ?? []) as PaymentProvider[];
-  const provider = enabled.find((p) => OFFERED_PAYMENT_PROVIDERS.includes(p)) ?? 'fawry';
-
-  // 5. Initiate payment transaction in-process (shared with /api/payments/initiate)
+  // 4. Initiate payment transaction in-process (shared with /api/payments/initiate)
   const payment = await initiatePayment({
     payableType: 'booking',
     payableId: bookingId,
     provider,
     amountEgp: fee,
+    lang,
   });
 
   if (!payment.ok) {

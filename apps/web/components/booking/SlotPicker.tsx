@@ -13,6 +13,8 @@ interface AvailableSlot {
   timeAr: string;
   /** The clinic this slot is at (migration 095). */
   locationId?: string | null;
+  /** The visit price, when it can be paid online while booking. */
+  payOnlineEgp?: number | null;
 }
 
 interface SlotsByDay {

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerClient } from '@triaji/shared/supabase';
 import { fetchTimeOff, isSlotBlocked } from '@/lib/time-off';
 import { floatingNow } from '@/lib/slots';
-import { publicPlacesFor } from '@/lib/booking/place';
+import { clinicOfSlotRow, onePlace, placeFee, publicPlacesFor, type SlotClinics } from '@/lib/booking/place';
+import { onlinePaymentProvider } from '@/lib/booking/mode';
 
 const ARABIC_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as const;
 const ARABIC_MONTHS = [
@@ -19,6 +20,15 @@ interface AvailableSlot {
   timeAr: string;
   /** The clinic this slot is at (migration 095). */
   locationId: string | null;
+  /** The visit price, when it can be paid online while booking; else null. */
+  payOnlineEgp: number | null;
+}
+
+interface SlotRow extends SlotClinics {
+  id: string;
+  slot_datetime: string;
+  duration_minutes: number;
+  location_id: string | null;
 }
 
 function formatTimeAr(date: Date): string {
@@ -30,7 +40,7 @@ function formatTimeAr(date: Date): string {
   return `${displayHour}${minuteStr} ${isPM ? 'مساءً' : 'صباحاً'}`;
 }
 
-function formatSlot(row: { id: string; slot_datetime: string; duration_minutes: number; location_id: string | null }): AvailableSlot {
+function formatSlot(row: SlotRow, payOnlineEgp: number | null): AvailableSlot {
   const dt = new Date(row.slot_datetime);
   const dayIndex = dt.getDay();
   const monthIndex = dt.getMonth();
@@ -43,6 +53,7 @@ function formatSlot(row: { id: string; slot_datetime: string; duration_minutes: 
     dateAr: `${dt.getDate()} ${ARABIC_MONTHS[monthIndex] ?? ''}`,
     timeAr: formatTimeAr(dt),
     locationId: row.location_id,
+    payOnlineEgp,
   };
 }
 
@@ -64,7 +75,9 @@ export async function GET(
 
   const { data, error } = await supabase
     .from('doctor_availability')
-    .select('id, slot_datetime, duration_minutes, location_id')
+    .select(
+      'id, slot_datetime, duration_minutes, location_id, tenant_id, doctor_locations:location_id ( tenant_id, visit_fee_egp ), doctors:doctor_id ( tenant_id, consultation_fee_egp )'
+    )
     .eq('doctor_id', doctorId)
     .eq('is_booked', false)
     .gte('slot_datetime', now.toISOString())
@@ -83,13 +96,22 @@ export async function GET(
   const places = (await publicPlacesFor(supabase, [doctorId])).get(doctorId) ?? [];
   const main = places.find((p) => p.is_main) ?? null;
   const placeOf = (id: string | null) => (id ? places.find((p) => p.id === id) ?? null : main);
-  const rows = ((data ?? []) as { id: string; slot_datetime: string; duration_minutes: number; location_id: string | null }[])
+  const rows = ((data ?? []) as unknown as SlotRow[])
     .filter((r) => places.length === 0 || placeOf(r.location_id))
     .map((r) => ({ ...r, location_id: places.length ? (placeOf(r.location_id)?.id ?? null) : r.location_id }));
 
-  const slots: AvailableSlot[] = rows
-    .filter((row) => !isSlotBlocked(row.slot_datetime, row.duration_minutes, blocks))
-    .map((row) => formatSlot(row));
+  const open = rows.filter((row) => !isSlotBlocked(row.slot_datetime, row.duration_minutes, blocks));
+
+  // Same clinic and price as the booking will use (createBookingPaymentPending).
+  const clinics = [...new Set(open.map(clinicOfSlotRow))];
+  const payable = new Map(
+    await Promise.all(clinics.map(async (id) => [id, await onlinePaymentProvider(supabase, id)] as const))
+  );
+  const slots: AvailableSlot[] = open.map((row) => {
+    const doctor = row.doctors as { consultation_fee_egp?: number | null } | null;
+    const fee = placeFee(onePlace(row.doctor_locations), doctor?.consultation_fee_egp);
+    return formatSlot(row, payable.get(clinicOfSlotRow(row)) && fee && fee > 0 ? fee : null);
+  });
 
   // The clinics that have open slots, in the doctor's order (main first).
   const used = new Set(slots.map((s) => s.locationId));

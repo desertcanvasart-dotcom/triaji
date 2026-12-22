@@ -10,6 +10,7 @@ interface BookingRequestBody {
   phoneNumber: string;
   notes?: string;
   payment_requested?: boolean;
+  lang?: string;
 }
 
 /**
@@ -23,7 +24,7 @@ function isValidEgyptianPhone(phone: string): boolean {
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as BookingRequestBody;
-    const { sessionId, doctorId, slotId, patientName, phoneNumber, notes, payment_requested } = body;
+    const { sessionId, doctorId, slotId, patientName, phoneNumber, notes, payment_requested, lang } = body;
 
     // Validate required fields
     if (!sessionId || !doctorId || !slotId || !patientName || !phoneNumber) {
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
         patientName: patientName.trim(),
         phoneNumber: phoneNumber.trim(),
         notes,
-      });
+      }, lang === 'en' ? 'en' : 'ar');
 
       return NextResponse.json(result);
     }
