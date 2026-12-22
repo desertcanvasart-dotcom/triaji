@@ -14,7 +14,6 @@
  * - Safe area padding for iOS notch
  */
 
-import { onlyDigits } from '@triaji/shared/constants/phone';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { t, type Lang } from '@triaji/shared/i18n/strings';
@@ -66,7 +65,6 @@ export default function PaymentCheckout({ reference, lang }: Props) {
   const [error, setError] = useState('');
   const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
   const [copied, setCopied] = useState(false);
-  const [vfPhone, setVfPhone] = useState('');
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // ─── Fetch payment data ────────────────────────────────────────────────────
@@ -160,7 +158,6 @@ export default function PaymentCheckout({ reference, lang }: Props) {
   };
 
   const handleVodafoneSubmit = () => {
-    if (!vfPhone || vfPhone.length < 11) return;
     startPayment('vodafone_cash');
   };
 
@@ -519,26 +516,14 @@ export default function PaymentCheckout({ reference, lang }: Props) {
             </button>
 
             <div className="bg-white rounded-2xl shadow-card p-5">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                {t('payment.vfPhoneLabel', lang)}
-              </label>
-              <input
-                type="tel"
-                dir="ltr"
-                placeholder="010XXXXXXXX"
-                value={vfPhone}
-                onChange={(e) => setVfPhone(onlyDigits(e.target.value))}
-                maxLength={11}
-                className="w-full border border-gray-300 rounded-xl px-4 py-3 text-lg text-center font-mono min-h-[48px] focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent"
-              />
-              <p className="text-sm text-gray-500 mt-2">
-                {t('payment.vfPhonePrompt', lang)}
+              {/* The request always goes to the phone the patient is registered with. */}
+              <p className="text-gray-700 text-base">
+                {t('payment.vfRegisteredPhone', lang)}
               </p>
 
               <button
                 onClick={handleVodafoneSubmit}
-                disabled={vfPhone.length < 11}
-                className="w-full mt-4 bg-rose-600 text-white font-semibold rounded-xl py-3.5 text-base min-h-[48px] active:bg-rose-700 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed"
+                className="w-full mt-4 bg-rose-600 text-white font-semibold rounded-xl py-3.5 text-base min-h-[48px] active:bg-rose-700 transition-colors"
               >
                 {t('payment.confirmPay', lang)}
               </button>

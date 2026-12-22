@@ -1202,8 +1202,10 @@ const UI_STRINGS = {
       ar: 'ادفع في أي ماكينة فوري أو ATM',
       en: 'Pay at any Fawry kiosk or ATM',
     },
-    enterVfNumber: { ar: 'أدخل رقم فودافون كاش', en: 'Enter Vodafone Cash number' },
-    vfPhoneLabel: { ar: 'رقم فودافون كاش', en: 'Vodafone Cash number' },
+    vfRegisteredPhone: {
+      ar: 'هنبعت طلب الدفع على رقم الموبايل المسجل عندنا. لو الرقم ده مش عليه فودافون كاش، اختار طريقة دفع تانية.',
+      en: 'We will send the payment request to the mobile number you are registered with. If it has no Vodafone Cash wallet, choose another payment method.',
+    },
     confirmPay: { ar: 'تأكيد الدفع', en: 'Confirm payment' },
     copied: { ar: 'تم النسخ!', en: 'Copied!' },
     receiptOnWhatsApp: {
