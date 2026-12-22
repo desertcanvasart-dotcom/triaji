@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { onlyDigits } from '@triaji/shared/constants/phone';
 import type { ChoiceKind } from '@/lib/doctor/choices/kinds';
 import {
-  canBePregnant, CONDITION_KEYS, CONDITIONS, toNumber, VITALS, vitalsProblem,
+  canBePregnant, complaintOf, CONDITION_KEYS, CONDITIONS, toNumber, VITALS, vitalsProblem,
   type Answers, type Lang, type Symptom, type VitalKey, type Vitals,
 } from '@/lib/doctor/quick-assessment/input';
 import { currentAnswers, questionsFor } from '@/lib/doctor/quick-assessment/ask';
 import { useDoctorView } from './DoctorViewContext';
+import AssessmentToQueue from './AssessmentToQueue';
 import ChoiceInput from './ChoiceInput';
 import SymptomList, { addSymptom } from './SymptomList';
 
@@ -32,6 +33,8 @@ interface Result {
   safety: { level: 'urgent' | 'emergency'; text: string }[];
   for_doctor: boolean;
   complete: boolean;
+  /** The full assessment, readable only by the server, for saving it. */
+  sealed?: string | null;
 }
 
 const T = {
@@ -548,6 +551,7 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
           </section>
 
           {error && <div role="alert" className="bg-rose-50 text-rose-700 rounded-xl p-3 text-sm">{error}</div>}
+          {result.sealed && <AssessmentToQueue key={result.sealed} lang={lang} sealed={result.sealed} complaint={complaintOf(form.symptoms, lang)} />}
           <div className="flex flex-wrap gap-3 no-print">
             <button type="button" onClick={() => setResult(null)} className="flex-1 px-2 border-2 border-gray-300 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-50 transition-colors">{t('edit')}</button>
             <button type="button" onClick={() => window.print()} className="flex-1 px-2 border-2 border-teal-600 text-teal-600 font-semibold py-3 rounded-xl hover:bg-teal-50 transition-colors">{t('print')}</button>

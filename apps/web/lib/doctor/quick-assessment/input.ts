@@ -103,3 +103,6 @@ export function ageText(months: number, lang: Lang): string {
   const years = Math.floor(months / 12);
   return lang === 'ar' ? `${years} سنة` : `${years} years`;
 }
+
+/** The symptoms as the queue's one-line complaint. */
+export const complaintOf = (symptoms: Symptom[], lang: Lang) => symptoms.map((s) => s.name).join(lang === 'ar' ? '، ' : ', ').slice(0, 200);

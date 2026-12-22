@@ -125,6 +125,8 @@ const T = {
   colAmount:     { ar: 'المبلغ', en: 'Amount' },
   colStatus:     { ar: 'الحالة', en: 'Status' },
   colActions:    { ar: 'إجراء', en: 'Actions' },
+  emergencyWaiting: { ar: 'حالة طارئة مستنية', en: 'Emergency waiting' },
+  callNow:       { ar: 'نادي عليه دلوقتي', en: 'Call now' },
   walkInTag:     { ar: 'بدون حجز', en: 'Walk-in' },
   selfCheckIn:   { ar: 'الحضور الذاتي', en: 'Self check-in' },
   selfTag:       { ar: 'سجّل بنفسه', en: 'Self check-in' },
@@ -419,6 +421,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
   }
 
   const { current, next: nextUp } = queueParts(data.rows);
+  const emergencies = data.rows.filter((r) => r.state === 'waiting' && r.urgency === 'emergency');
   const visitTypes = data.visit_types ?? [];
   const walkInTypeId = walkIn.typeId || (visitTypes.find((v) => v.is_default) ?? visitTypes[0])?.id || '';
   const hasClinic = data.has_clinic;
@@ -797,6 +800,27 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
           </div>
         </form>
       )}
+
+      {/* The queue keeps its order: whoever is at the desk decides to call them first. */}
+      {emergencies.map((row) => (
+        <div key={row.key} role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-red-300 bg-red-50 p-4">
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-red-800">🚨 {t('emergencyWaiting')}</p>
+            <p className="mt-1 text-sm text-red-900">
+              #{row.queue_number} · <bdi className="font-semibold">{row.patient_name ?? t('unknown')}</bdi>
+              {row.chief_complaint && <> · <bdi>{row.chief_complaint}</bdi></>}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => run('call', { queue_id: row.queue_id }, row.key)}
+            className="rounded-xl bg-red-700 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-800 disabled:opacity-50"
+          >
+            {t('callNow')}
+          </button>
+        </div>
+      ))}
 
       {/* Current patient, who is next, and the buttons that move the queue */}
       {hasClinic && (
