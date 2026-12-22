@@ -2,8 +2,9 @@
  * POST /api/session
  * Creates a new triage session or retrieves an existing one.
  *
- * Body: { patientId: string, tenantId?: string, channel?: string }
+ * Body: { patientId: string, tenantId?: string, channel?: string, consentVersion?: string }
  * tenantId is the hospital's id or slug, as its chat link or widget gives it.
+ * consentVersion is the wording the patient agreed to before the chat.
  * Returns: { session: TriageSession }
  *
  * GET /api/session?id=<sessionId>
@@ -11,6 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { CONSENT_VERSION } from '@triaji/shared/constants/consent';
 import { createServerClient } from '@triaji/shared/supabase';
 import { hospitalFromLink } from '@/lib/triage/hospital';
 import { createSession, getSession } from '@/lib/triage/session-manager';
@@ -21,12 +23,15 @@ export async function POST(request: NextRequest) {
       patientId?: string;
       tenantId?: string;
       channel?: 'app' | 'website_widget' | 'hospital_kiosk' | 'api';
+      consentVersion?: string;
     };
 
     const session = await createSession({
       patientId: body.patientId ?? null,
       tenantId: (await hospitalFromLink(createServerClient(), body.tenantId)) ?? undefined,
       channel: body.channel,
+      // Only the current wording counts: anything else is saved as not asked.
+      consentVersion: body.consentVersion === CONSENT_VERSION ? CONSENT_VERSION : undefined,
     });
 
     return NextResponse.json({ session });

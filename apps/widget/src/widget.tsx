@@ -13,6 +13,7 @@ import { getPrimaryColor, getApiUrl } from './config';
 import { trackEvent } from './analytics';
 import { createSession, sendMessage } from './api';
 import { ChatMessages } from './chat/ChatMessages';
+import { ChatConsent } from './chat/ChatConsent';
 import { ChatInput } from './chat/ChatInput';
 import { EmergencyView } from './chat/EmergencyView';
 import { DoctorList } from './booking/DoctorList';
@@ -38,6 +39,7 @@ export function DoctorTrioWidget({ tenantConfig, userConfig }: DoctorTrioWidgetP
 
   // ─── State ─────────────────────────────────────────────────────────
   const [view, setView] = useState<WidgetView>('collapsed');
+  const [agreed, setAgreed] = useState(false);
   const [messages, setMessages] = useState<WidgetMessage[]>([]);
   const [isTyping, setIsTyping] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -258,7 +260,9 @@ export function DoctorTrioWidget({ tenantConfig, userConfig }: DoctorTrioWidgetP
       {header}
 
       {/* Emergency overlay */}
-      {emergency && view === 'chat' ? (
+      {!agreed ? (
+        <ChatConsent policyUrl={`${apiUrl}/ar/privacy`} onAgree={() => setAgreed(true)} primaryColor={primaryColor} />
+      ) : emergency && view === 'chat' ? (
         <EmergencyView
           reasonAr={emergency.reasonAr}
           instructionsAr={emergency.instructionsAr}

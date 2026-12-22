@@ -1,4 +1,6 @@
 // Chats opened from a hospital's link. The database is a small stand-in.
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Row = Record<string, unknown>;
@@ -62,6 +64,7 @@ vi.mock('@triaji/shared/supabase', () => ({
     },
   }),
 }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/ar/chat', useRouter: () => ({}) }));
 vi.mock('@/lib/cache/redis', () => ({
   redis: {
     get: async (k: string) => h.counters.get(k) ?? null,
@@ -73,6 +76,8 @@ vi.mock('@/lib/cache/session-cache', () => ({
   invalidateSessionCache: async () => {},
 }));
 
+import { CHAT_CONSENT, CONSENT_VERSION } from '@triaji/shared/constants/consent';
+import ChatClient from '@/components/chat/ChatClient';
 import { POST as callback } from '@/app/api/session/callback/route';
 import { POST as startChat } from '@/app/api/session/route';
 import { matchDoctors } from '@/lib/triage/doctor-matcher';
@@ -129,6 +134,30 @@ describe('the hospital link', () => {
     h.broken.add('tenants');
     expect((await post(startChat, { tenantId: 'cairo-hospital' })).status).toBe(500);
     expect(h.tables['triage_sessions']).toEqual([]);
+  });
+});
+
+describe('consent', () => {
+  const start = async (body: object) => (await (await post(startChat, body)).json()).session as Row;
+
+  it('is saved on the chat with the time and the wording agreed to, for guests too', async () => {
+    const chat = await start({ patientId: null, consentVersion: CONSENT_VERSION });
+    expect(chat['consent_version']).toBe(CONSENT_VERSION);
+    expect(Date.parse(chat['consent_given_at'] as string)).toBeGreaterThan(Date.now() - 60_000);
+  });
+
+  it.each([undefined, '', 'some-older-wording', true])('is not recorded for %s', async (consentVersion) => {
+    const chat = await start({ patientId: null, consentVersion });
+    expect(chat).not.toHaveProperty('consent_given_at');
+    expect(chat).not.toHaveProperty('consent_version');
+  });
+
+  it.each(['ar', 'en'] as const)('names storage, the AI service, the hospital and 123 in %s, before any question', (lang) => {
+    const html = renderToStaticMarkup(createElement(ChatClient, { lang }));
+    for (const point of CHAT_CONSENT.points[lang]) expect(html).toContain(point);
+    expect(html).toContain('href="tel:123"');
+    expect(html).toContain(`href="/${lang}/privacy"`);
+    expect(html).not.toContain('<input');
   });
 });
 

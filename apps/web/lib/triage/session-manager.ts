@@ -19,6 +19,8 @@ export interface CreateSessionInput {
   channel?: 'app' | 'website_widget' | 'hospital_kiosk' | 'api' | 'phone_call';
   callerPhone?: string;
   callSid?: string;
+  /** The consent wording the patient agreed to, when they were asked. */
+  consentVersion?: string;
 }
 
 /**
@@ -63,6 +65,10 @@ export async function createSession(input: CreateSessionInput): Promise<TriageSe
       emergency_triggered: false,
       extracted_symptoms: [],
       rag_documents_used: [],
+      ...(input.consentVersion && {
+        consent_given_at: new Date().toISOString(),
+        consent_version: input.consentVersion,
+      }),
     })
     .select()
     .single();

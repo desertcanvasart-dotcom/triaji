@@ -1,3 +1,4 @@
+import { CONSENT_VERSION } from '../../../packages/shared/constants/consent';
 import type {
   AvailableSlot,
   BookingResult,
@@ -37,6 +38,8 @@ export async function createSession(
     body: JSON.stringify({
       tenantId,
       channel: 'website_widget',
+      // The widget shows the consent card first, so a chat here was agreed to.
+      consentVersion: CONSENT_VERSION,
     }),
   });
 
