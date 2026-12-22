@@ -19,6 +19,7 @@ import {
   useInsurers,
   type InsurerOption,
 } from './InsuranceExtras';
+import ChoiceInput from './ChoiceInput';
 
 /**
  * Insurer collections (migration 088): what insurers owe on each invoice's
@@ -527,7 +528,7 @@ function ClaimDialog({ lang, claim, insurers, onClose, onDone }: { lang: Lang; c
         </label>
         <label className="block text-xs text-gray-600">
           {t('rejectWhy')}
-          <input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className={inputCls} />
+          <ChoiceInput kind="reject_reason" side={lang} lang={lang} value={reason} maxLength={300} onChange={setReason} className={inputCls} />
         </label>
       </div>
     </Modal>

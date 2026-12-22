@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Lang } from '@triaji/shared/i18n';
 import type { ExamField, ExamFieldType } from '@/lib/doctor/exam-fields';
+import ChoiceInput from './ChoiceInput';
 
 const TYPES: { value: ExamFieldType; ar: string; en: string }[] = [
   { value: 'text', ar: 'نص قصير', en: 'Short text' },
@@ -233,7 +234,7 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
 
       {formOpen ? (
         <form onSubmit={create} className="bg-white rounded-2xl p-4 space-y-3 shadow-card">
-          <input value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} placeholder={t('label')} required maxLength={80} className={input} />
+          <ChoiceInput kind="field_name" side={lang} lang={lang} value={form.label} onChange={(v) => setForm({ ...form, label: v })} placeholder={t('label')} required maxLength={80} className={input} />
           <label className="block text-xs text-gray-600 space-y-1">
             <span>{t('type')}</span>
             <select value={form.field_type} onChange={(e) => setForm({ ...form, field_type: e.target.value as ExamFieldType })} className={input}>
@@ -248,7 +249,7 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
             <textarea value={form.options} onChange={(e) => setForm({ ...form, options: e.target.value })} placeholder={t('options')} rows={4} required className={input} />
           )}
           {form.field_type === 'number' && (
-            <input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder={t('unit')} maxLength={20} className={input} />
+            <ChoiceInput kind="field_unit" side="en" lang={lang} value={form.unit} onChange={(v) => setForm({ ...form, unit: v })} placeholder={t('unit')} maxLength={20} className={input} />
           )}
           <label className="flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={form.is_required} onChange={(e) => setForm({ ...form, is_required: e.target.checked })} className="w-4 h-4 accent-teal-600" />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import ChoiceInput, { QuickPicks } from './ChoiceInput';
 
 interface ConsultationSummaryFormData {
   historyAr: string;
@@ -19,6 +20,7 @@ interface ConsultationSummaryFormProps {
   onAutoSave: (data: ConsultationSummaryFormData) => void;
   onSubmit: (data: ConsultationSummaryFormData) => Promise<void>;
   loading: boolean;
+  lang?: 'ar' | 'en';
   initialData?: Partial<ConsultationSummaryFormData>;
   /** Show the form at once instead of behind its own button. */
   defaultOpen?: boolean;
@@ -30,6 +32,16 @@ const FOLLOW_UP_UNITS: { value: ConsultationSummaryFormData['followUpUnit']; lab
   { value: 'month', labelAr: 'شهر' },
 ];
 
+const FOLLOW_UP_PICKS = [
+  { value: '3 day', label: '3 أيام' },
+  { value: '1 week', label: 'أسبوع' },
+  { value: '10 day', label: '10 أيام' },
+  { value: '2 week', label: 'أسبوعين' },
+  { value: '1 month', label: 'شهر' },
+  { value: '3 month', label: '3 شهور' },
+  { value: '6 month', label: '6 شهور' },
+];
+
 const inputClass =
   'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-cairo focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
 const labelClass = 'block text-sm font-medium text-gray-700 font-cairo mb-1';
@@ -39,6 +51,7 @@ export default function ConsultationSummaryForm({
   onAutoSave,
   onSubmit,
   loading,
+  lang = 'ar',
   initialData,
   defaultOpen = false,
 }: ConsultationSummaryFormProps) {
@@ -136,22 +149,34 @@ export default function ConsultationSummaryForm({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>بالعربي</label>
-                <textarea
+                <ChoiceInput
+                  kind="history"
+                  side="ar"
+                  lang={lang}
+                  value={historyAr}
+                  onChange={setHistoryAr}
+                  pair={historyEn}
+                  onPairChange={setHistoryEn}
+                  multiline
                   dir="rtl"
                   className={textareaClass}
                   placeholder="الشكوى الرئيسية والتاريخ المرضي..."
-                  value={historyAr}
-                  onChange={(e) => setHistoryAr(e.target.value)}
                 />
               </div>
               <div>
                 <label className={`${labelClass} text-left`}>In English</label>
-                <textarea
+                <ChoiceInput
+                  kind="history"
+                  side="en"
+                  lang={lang}
+                  value={historyEn}
+                  onChange={setHistoryEn}
+                  pair={historyAr}
+                  onPairChange={setHistoryAr}
+                  multiline
                   dir="ltr"
                   className={`${textareaClass} text-left`}
                   placeholder="Chief complaint and medical history..."
-                  value={historyEn}
-                  onChange={(e) => setHistoryEn(e.target.value)}
                 />
               </div>
             </div>
@@ -165,22 +190,34 @@ export default function ConsultationSummaryForm({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>بالعربي</label>
-                <textarea
+                <ChoiceInput
+                  kind="examination"
+                  side="ar"
+                  lang={lang}
+                  value={examinationAr}
+                  onChange={setExaminationAr}
+                  pair={examinationEn}
+                  onPairChange={setExaminationEn}
+                  multiline
                   dir="rtl"
                   className={textareaClass}
                   placeholder="نتائج الفحص السريري..."
-                  value={examinationAr}
-                  onChange={(e) => setExaminationAr(e.target.value)}
                 />
               </div>
               <div>
                 <label className={`${labelClass} text-left`}>In English</label>
-                <textarea
+                <ChoiceInput
+                  kind="examination"
+                  side="en"
+                  lang={lang}
+                  value={examinationEn}
+                  onChange={setExaminationEn}
+                  pair={examinationAr}
+                  onPairChange={setExaminationAr}
+                  multiline
                   dir="ltr"
                   className={`${textareaClass} text-left`}
                   placeholder="Clinical examination findings..."
-                  value={examinationEn}
-                  onChange={(e) => setExaminationEn(e.target.value)}
                 />
               </div>
             </div>
@@ -194,24 +231,32 @@ export default function ConsultationSummaryForm({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>بالعربي</label>
-                <input
-                  type="text"
+                <ChoiceInput
+                  kind="diagnosis"
+                  side="ar"
+                  lang={lang}
+                  value={assessmentAr}
+                  onChange={setAssessmentAr}
+                  pair={assessmentEn}
+                  onPairChange={setAssessmentEn}
                   dir="rtl"
                   className={inputClass}
                   placeholder="التشخيص المبدئي..."
-                  value={assessmentAr}
-                  onChange={(e) => setAssessmentAr(e.target.value)}
                 />
               </div>
               <div>
                 <label className={`${labelClass} text-left`}>In English</label>
-                <input
-                  type="text"
+                <ChoiceInput
+                  kind="diagnosis"
+                  side="en"
+                  lang={lang}
+                  value={assessmentEn}
+                  onChange={setAssessmentEn}
+                  pair={assessmentAr}
+                  onPairChange={setAssessmentAr}
                   dir="ltr"
                   className={`${inputClass} text-left`}
                   placeholder="Initial assessment..."
-                  value={assessmentEn}
-                  onChange={(e) => setAssessmentEn(e.target.value)}
                 />
               </div>
             </div>
@@ -225,22 +270,34 @@ export default function ConsultationSummaryForm({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className={labelClass}>بالعربي</label>
-                <textarea
+                <ChoiceInput
+                  kind="plan"
+                  side="ar"
+                  lang={lang}
+                  value={planAr}
+                  onChange={setPlanAr}
+                  pair={planEn}
+                  onPairChange={setPlanEn}
+                  multiline
                   dir="rtl"
                   className={textareaClass}
                   placeholder="خطة العلاج والمتابعة..."
-                  value={planAr}
-                  onChange={(e) => setPlanAr(e.target.value)}
                 />
               </div>
               <div>
                 <label className={`${labelClass} text-left`}>In English</label>
-                <textarea
+                <ChoiceInput
+                  kind="plan"
+                  side="en"
+                  lang={lang}
+                  value={planEn}
+                  onChange={setPlanEn}
+                  pair={planAr}
+                  onPairChange={setPlanAr}
+                  multiline
                   dir="ltr"
                   className={`${textareaClass} text-left`}
                   placeholder="Treatment and follow-up plan..."
-                  value={planEn}
-                  onChange={(e) => setPlanEn(e.target.value)}
                 />
               </div>
             </div>
@@ -271,6 +328,15 @@ export default function ConsultationSummaryForm({
                 ))}
               </select>
             </div>
+            <QuickPicks
+              options={FOLLOW_UP_PICKS}
+              value={`${followUpValue} ${followUpUnit}`}
+              onPick={(v) => {
+                const [n, unit] = v.split(' ');
+                setFollowUpValue(Number(n));
+                setFollowUpUnit(unit as typeof followUpUnit);
+              }}
+            />
           </div>
 
           {/* Actions */}

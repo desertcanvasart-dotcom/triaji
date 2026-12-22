@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { Lang } from '@triaji/shared/i18n';
+import ChoiceInput from './ChoiceInput';
 
 /**
  * Book a patient into one of the doctor's open slots on a later day — for the
@@ -240,13 +241,17 @@ export default function BookAppointmentForm({
               </option>
             ))}
           </select>
-          <input
+          <ChoiceInput
+            kind="booking_note"
+            side={lang}
+            lang={lang}
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={setNotes}
             placeholder={t('notes')}
-            aria-label={t('notes')}
+            ariaLabel={t('notes')}
             maxLength={500}
-            className={`${inputClass} sm:col-span-2 lg:col-span-4`}
+            className={inputClass}
+            wrapperClassName="sm:col-span-2 lg:col-span-4"
           />
         </div>
       )}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
+import ChoiceInput from './ChoiceInput';
 
 interface LabTestRow {
   id: string;
@@ -21,6 +22,7 @@ interface LabOrderFormProps {
   onPreview: (data: LabOrderFormData) => void;
   onSubmit: (data: LabOrderFormData) => Promise<void>;
   loading: boolean;
+  lang?: 'ar' | 'en';
 }
 
 interface QuickTest {
@@ -60,7 +62,7 @@ const inputClass =
   'w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-cairo focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500';
 const labelClass = 'block text-sm font-medium text-gray-700 font-cairo mb-1';
 
-export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderFormProps) {
+export default function LabOrderForm({ onPreview, onSubmit, loading, lang = 'ar' }: LabOrderFormProps) {
   const [open, setOpen] = useState(false);
   const [clinicalIndicationAr, setClinicalIndicationAr] = useState('');
   const [clinicalIndicationEn, setClinicalIndicationEn] = useState('');
@@ -134,24 +136,32 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>السبب السريري بالعربي</label>
-              <input
-                type="text"
+              <ChoiceInput
+                kind="lab_reason"
+                side="ar"
+                lang={lang}
+                value={clinicalIndicationAr}
+                onChange={setClinicalIndicationAr}
+                pair={clinicalIndicationEn}
+                onPairChange={setClinicalIndicationEn}
                 dir="rtl"
                 className={inputClass}
                 placeholder="مثال: متابعة سكر الدم"
-                value={clinicalIndicationAr}
-                onChange={(e) => setClinicalIndicationAr(e.target.value)}
               />
             </div>
             <div>
               <label className={`${labelClass} text-left`}>Clinical indication in English</label>
-              <input
-                type="text"
+              <ChoiceInput
+                kind="lab_reason"
+                side="en"
+                lang={lang}
+                value={clinicalIndicationEn}
+                onChange={setClinicalIndicationEn}
+                pair={clinicalIndicationAr}
+                onPairChange={setClinicalIndicationAr}
                 dir="ltr"
                 className={`${inputClass} text-left`}
                 placeholder="e.g. Blood sugar monitoring"
-                value={clinicalIndicationEn}
-                onChange={(e) => setClinicalIndicationEn(e.target.value)}
               />
             </div>
           </div>
@@ -206,23 +216,31 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
                     <label className={labelClass}>اسم التحليل بالعربي *</label>
-                    <input
-                      type="text"
+                    <ChoiceInput
+                      kind="lab_test"
+                      side="ar"
+                      lang={lang}
+                      value={test.testNameAr}
+                      onChange={(v) => updateTest(test.id, 'testNameAr', v)}
+                      pair={test.testNameEn}
+                      onPairChange={(v) => updateTest(test.id, 'testNameEn', v)}
                       dir="rtl"
                       required
                       className={inputClass}
-                      value={test.testNameAr}
-                      onChange={(e) => updateTest(test.id, 'testNameAr', e.target.value)}
                     />
                   </div>
                   <div>
                     <label className={`${labelClass} text-left`}>Test name in English</label>
-                    <input
-                      type="text"
+                    <ChoiceInput
+                      kind="lab_test"
+                      side="en"
+                      lang={lang}
+                      value={test.testNameEn}
+                      onChange={(v) => updateTest(test.id, 'testNameEn', v)}
+                      pair={test.testNameAr}
+                      onPairChange={(v) => updateTest(test.id, 'testNameAr', v)}
                       dir="ltr"
                       className={`${inputClass} text-left`}
-                      value={test.testNameEn}
-                      onChange={(e) => updateTest(test.id, 'testNameEn', e.target.value)}
                     />
                   </div>
                 </div>
@@ -289,12 +307,14 @@ export default function LabOrderForm({ onPreview, onSubmit, loading }: LabOrderF
                 {/* Notes */}
                 <div>
                   <label className={labelClass}>ملاحظات</label>
-                  <input
-                    type="text"
+                  <ChoiceInput
+                    kind="lab_note"
+                    side="ar"
+                    lang={lang}
+                    value={test.notes}
+                    onChange={(v) => updateTest(test.id, 'notes', v)}
                     dir="rtl"
                     className={inputClass}
-                    value={test.notes}
-                    onChange={(e) => updateTest(test.id, 'notes', e.target.value)}
                   />
                 </div>
               </div>

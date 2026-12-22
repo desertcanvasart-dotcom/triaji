@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Lang } from '@triaji/shared/i18n';
+import ChoiceInput from '@/components/doctor/ChoiceInput';
 
 /**
  * One doctor–patient conversation: bubbles, day separators, a composer, and a
@@ -243,20 +244,38 @@ export default function ChatThread({
         >
           {error && <p className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">{error}</p>}
           <div className="flex items-end gap-2">
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value.slice(0, MAX))}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                  e.preventDefault();
-                  send();
-                }
-              }}
-              rows={Math.min(5, Math.max(1, draft.split('\n').length))}
-              placeholder={t('placeholder')}
-              dir="auto"
-              className="min-h-[44px] flex-1 resize-none rounded-2xl border border-slate-300 bg-slate-50 px-4 py-2.5 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
-            />
+            {side === 'doctor' ? (
+              <ChoiceInput
+                kind="message"
+                side={lang}
+                lang={lang}
+                multiline
+                arrowOnly
+                value={draft}
+                onChange={(v) => setDraft(v.slice(0, MAX))}
+                onEnter={send}
+                rows={Math.min(5, Math.max(1, draft.split('\n').length))}
+                placeholder={t('placeholder')}
+                dir="auto"
+                wrapperClassName="min-w-0 flex-1"
+                className="block min-h-[44px] w-full resize-none rounded-2xl border border-slate-300 bg-slate-50 px-4 py-2.5 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+              />
+            ) : (
+              <textarea
+                value={draft}
+                onChange={(e) => setDraft(e.target.value.slice(0, MAX))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                rows={Math.min(5, Math.max(1, draft.split('\n').length))}
+                placeholder={t('placeholder')}
+                dir="auto"
+                className="min-h-[44px] flex-1 resize-none rounded-2xl border border-slate-300 bg-slate-50 px-4 py-2.5 focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+              />
+            )}
             <button
               type="submit"
               disabled={sending || !draft.trim()}

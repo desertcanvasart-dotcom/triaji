@@ -6,6 +6,7 @@ import type { Lang } from '@triaji/shared/i18n';
 import { EXPENSE_CATEGORIES, EXPENSE_STATUSES, expenseCategoryLabel, type ExpenseStatus } from '@/lib/doctor/expenses';
 import { ExpenseBudgets, ExpenseRecurring, ExpenseVendors, type VendorOption } from './ExpenseExtras';
 import { useDoctorView } from './DoctorViewContext';
+import ChoiceInput from './ChoiceInput';
 
 /**
  * What the practice spends (migrations 086–087), in four tabs:
@@ -553,7 +554,7 @@ function ExpensesTab({ lang, vendors }: { lang: Lang; vendors: VendorOption[] })
             {formError && <div className="rounded-lg bg-rose-50 text-rose-700 text-sm px-3 py-2">{formError}</div>}
             <label className="block text-xs text-gray-600">
               {t('what')}
-              <input value={form.title} maxLength={160} placeholder={t('whatHint')} onChange={(e) => setForm({ ...form, title: e.target.value })} className={input} autoFocus />
+              <ChoiceInput kind="expense" side={lang} lang={lang} value={form.title} maxLength={160} placeholder={t('whatHint')} onChange={(v) => setForm({ ...form, title: v })} className={input} autoFocus />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-xs text-gray-600">

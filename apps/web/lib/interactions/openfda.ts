@@ -15,6 +15,14 @@ const anthropic = new Anthropic({ apiKey: process.env['ANTHROPIC_API_KEY'] });
 
 // ─── OpenFDA Lookup ──────────────────────────────────────────────────────────
 
+/** FDA labels use the American names; our medicine list uses the ones Egyptian doctors know. */
+const FDA_NAME: Record<string, string> = {
+  paracetamol: 'Acetaminophen',
+  salbutamol: 'Albuterol',
+  mesalazine: 'Mesalamine',
+};
+const fdaName = (drug: string) => FDA_NAME[drug.trim().toLowerCase()] ?? drug;
+
 export async function checkOpenFDA(
   drugAName: string,
   drugBName: string
@@ -22,8 +30,8 @@ export async function checkOpenFDA(
   try {
     const response = await fetch(
       `https://api.fda.gov/drug/label.json?` +
-        `search=openfda.generic_name:"${encodeURIComponent(drugAName)}"` +
-        `+AND+drug_interactions:"${encodeURIComponent(drugBName)}"` +
+        `search=openfda.generic_name:"${encodeURIComponent(fdaName(drugAName))}"` +
+        `+AND+drug_interactions:"${encodeURIComponent(fdaName(drugBName))}"` +
         `&limit=1`,
       { signal: AbortSignal.timeout(8000) }
     );
@@ -35,7 +43,8 @@ export async function checkOpenFDA(
     const interactionText = data.results[0].drug_interactions?.[0];
     if (!interactionText) return null;
 
-    return await parseInteractionWithClaude(interactionText, drugAName, drugBName);
+    const found = await parseInteractionWithClaude(interactionText, fdaName(drugAName), fdaName(drugBName));
+    return found && { ...found, drugA: drugAName, drugB: drugBName };
   } catch {
     return null; // Graceful degradation
   }

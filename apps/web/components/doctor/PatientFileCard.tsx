@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import ChoiceInput from './ChoiceInput';
 
 /**
  * "ملف المريض عندي" on the visit page: the doctor's own file on this patient
@@ -205,6 +206,7 @@ export default function PatientFileCard({ bookingId, lang }: { bookingId: string
     'w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus:border-teal-500 focus:bg-white focus:outline-none';
 
   const listEditor = (
+    kind: 'allergy' | 'condition',
     label: string,
     own: string[],
     mine: string[],
@@ -246,7 +248,20 @@ export default function PatientFileCard({ bookingId, lang }: { bookingId: string
           addTo(mine, setMine, draft, () => setDraft(''));
         }}
       >
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={placeholder} aria-label={placeholder} maxLength={80} className={input} />
+        <ChoiceInput
+          kind={kind}
+          side={lang}
+          lang={lang}
+          addOnly
+          value={draft}
+          onChange={setDraft}
+          onPick={(c) => addTo(mine, setMine, c[lang] || c.ar || c.en, () => setDraft(''))}
+          placeholder={placeholder}
+          ariaLabel={placeholder}
+          maxLength={80}
+          className={input}
+          wrapperClassName="min-w-0 flex-1"
+        />
         <button
           type="submit"
           disabled={!draft.trim()}
@@ -309,8 +324,9 @@ export default function PatientFileCard({ bookingId, lang }: { bookingId: string
             </label>
           </div>
 
-          {listEditor(t('allergies'), loaded.patient_own.allergies, allergies, setAllergies, newAllergy, setNewAllergy, t('addAllergy'))}
+          {listEditor('allergy', t('allergies'), loaded.patient_own.allergies, allergies, setAllergies, newAllergy, setNewAllergy, t('addAllergy'))}
           {listEditor(
+            'condition',
             t('conditions'),
             loaded.patient_own.chronic_conditions,
             conditions,
@@ -322,10 +338,14 @@ export default function PatientFileCard({ bookingId, lang }: { bookingId: string
 
           <label className="block space-y-1">
             <span className="text-sm font-medium text-gray-700">{t('notes')}</span>
-            <textarea
+            <ChoiceInput
+              kind="patient_note"
+              side={lang}
+              lang={lang}
+              multiline
               value={notes}
-              onChange={(e) => {
-                setNotes(e.target.value);
+              onChange={(v) => {
+                setNotes(v);
                 touch();
               }}
               rows={3}
@@ -359,7 +379,18 @@ export default function PatientFileCard({ bookingId, lang }: { bookingId: string
               <p className="text-xs text-gray-400">{t('attachHint')}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('fileTitle')} aria-label={t('fileTitle')} maxLength={120} className={`${input} min-w-[12rem] flex-1`} />
+              <ChoiceInput
+                kind="file_title"
+                side={lang}
+                lang={lang}
+                value={title}
+                onChange={setTitle}
+                placeholder={t('fileTitle')}
+                ariaLabel={t('fileTitle')}
+                maxLength={120}
+                className={input}
+                wrapperClassName="min-w-[12rem] flex-1"
+              />
               <input
                 ref={fileInput}
                 type="file"

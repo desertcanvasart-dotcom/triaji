@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Lang } from '@triaji/shared/i18n';
 import type { VisitTypeRow } from '@/lib/doctor/visit-types';
+import ChoiceInput from './ChoiceInput';
 
 const T = {
   title:      { ar: 'أنواع الكشف والأسعار', en: 'Visit types & prices' },
@@ -139,7 +140,7 @@ export default function VisitTypesManager({ lang }: { lang: Lang }) {
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_8rem_8rem] gap-3">
         <label className="text-xs text-gray-600 space-y-1">
           <span>{t('name')}</span>
-          <input value={d.name} onChange={(e) => set({ ...d, name: e.target.value })} required maxLength={60} className={input} />
+          <ChoiceInput kind="visit_type" side={lang} lang={lang} value={d.name} onChange={(v) => set({ ...d, name: v })} required maxLength={60} className={input} />
         </label>
         <label className="text-xs text-gray-600 space-y-1">
           <span>{t('price')}</span>
