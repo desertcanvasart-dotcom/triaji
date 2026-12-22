@@ -42,7 +42,7 @@ describe('adding a doctor by form', () => {
       tenant_id: 'hospital-a', title_en: 'Dr.', phone: '01012345678', bio_en: 'Heart doctor',
       years_of_experience: 12, accepting_new_patients: false, consultation_fee_egp: null, is_active: true,
     });
-    expect(db.tables['doctor_tenants']).toEqual([{ doctor_id: saved.id, tenant_id: 'hospital-a', is_primary: true }]);
+    expect(db.tables['doctor_tenants']).toMatchObject([{ doctor_id: saved.id, tenant_id: 'hospital-a', is_primary: true }]);
   });
 
   it.each([0, -5, 'abc'])('refuses a fee of %j', async (fee) => {

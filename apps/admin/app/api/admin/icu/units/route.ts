@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireIcuAccess, tenantScope } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
+import { readableDbError } from '@/lib/db-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,9 +91,25 @@ export async function POST(request: NextRequest) {
     .select()
     .single();
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error?.code === '23505') {
+    return NextResponse.json(
+      { error: `You already have a unit of this type named "${unit_name_ar}". Check the archived units too.` },
+      { status: 409 }
+    );
   }
+  if (error) {
+    return NextResponse.json({ error: readableDbError(error, 'create this unit') }, { status: 500 });
+  }
+
+  const { error: logError } = await supabase.from('icu_unit_changes').insert({
+    icu_unit_id: data.id,
+    tenant_id: tenantId,
+    action: 'created',
+    after: { unit_type, unit_name_ar, unit_name_en: unit_name_en ?? null, total_beds },
+    changed_by: admin.id,
+    changed_by_name: admin.name,
+  });
+  if (logError) console.error('[icu] unit created but not logged:', logError.message);
 
   return NextResponse.json({ unit: data }, { status: 201 });
 }

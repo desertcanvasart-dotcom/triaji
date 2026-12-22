@@ -1,6 +1,6 @@
 import { requireAdmin } from '@/lib/auth/session';
 import { redirect } from 'next/navigation';
-import IcuSetupWizard from '@/components/icu/IcuSetupWizard';
+import IcuUnitsSetup from '@/components/icu/IcuUnitsSetup';
 import PageHeader from '@/components/ui/PageHeader';
 
 export default async function IcuSetupPage() {
@@ -14,7 +14,7 @@ export default async function IcuSetupPage() {
   return (
     <div>
       <PageHeader icon="🏥" title="ICU Setup" subtitle="Configure your hospital ICU units and bed capacity." />
-      <IcuSetupWizard />
+      <IcuUnitsSetup />
     </div>
   );
 }
