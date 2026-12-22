@@ -1,0 +1,176 @@
+// Quick assessment: the fixed safety checks, and the route with the AI and sign-in replaced.
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { EMERGENCY_RULES } from '@triaji/rules-engine';
+import { readyChoices } from '@/lib/doctor/choices/lists';
+import { canBePregnant, toNumber, vitalsProblem, type Patient, type Severity } from '@/lib/doctor/quick-assessment/input';
+import { floorOf, higher, RULE_NAMES, safetyFindings, signsOf } from '@/lib/doctor/quick-assessment/safety';
+
+const sym = (name: string, severity: Severity = '', since = '') => ({ name, since, severity });
+const patient = (p: Partial<Patient> = {}): Patient => ({
+  sex: 'male', ageMonths: 45 * 12, smoker: false, pregnant: false, conditions: [], allergies: [], medicines: [], symptoms: [sym('كحة')], vitals: {}, ...p,
+});
+const level = (p: Partial<Patient>) => floorOf(safetyFindings(patient(p)));
+const said = (p: Partial<Patient>) => safetyFindings(patient(p)).map((f) => f.en);
+
+describe('numbers', () => {
+  it('reads Arabic digits and decimals, and nothing else', () => {
+    expect([toNumber('٣٨٫٥'), toNumber('38,5'), toNumber(' 120 '), toNumber('0')]).toEqual([38.5, 38.5, 120, 0]);
+    expect([toNumber('120/80'), toNumber('-5'), toNumber('abc'), toNumber('1.2.3')]).toEqual([null, null, null, null]);
+  });
+  it('refuses impossible or half-entered readings', () => {
+    expect(vitalsProblem({}, 'ar')).toBeNull();
+    expect(vitalsProblem({ systolic: 120, diastolic: 80, temperature: 37, pain: 0 }, 'en')).toBeNull();
+    expect(vitalsProblem({ temperature: 98.6 }, 'en')).toContain('Temperature');
+    expect(vitalsProblem({ systolic: 120 }, 'en')).toContain('both');
+    expect(vitalsProblem({ systolic: 80, diastolic: 120 }, 'en')).toContain('higher');
+    expect(vitalsProblem({ pulse: NaN }, 'en')).toContain('Pulse');
+  });
+  it('asks about pregnancy only where it can apply', () => {
+    expect([canBePregnant('female', 30 * 12), canBePregnant('male', 30 * 12), canBePregnant('female', 8 * 12), canBePregnant('female', 70 * 12), canBePregnant('female', null)]).toEqual([true, false, false, false, false]);
+  });
+});
+
+describe('symptoms', () => {
+  it('names every emergency rule in both languages', () => {
+    for (const r of EMERGENCY_RULES) expect(RULE_NAMES[r.name], r.name).toBeTruthy();
+  });
+  it('reads every ready symptom the same in Arabic and English', () => {
+    for (const c of readyChoices('complaint')) expect([...signsOf([sym(c.ar)])].sort(), c.ar).toEqual([...signsOf([sym(c.en)])].sort());
+  });
+  it('rates each ready symptom on its own as expected', () => {
+    const at = (l: string) => readyChoices('complaint').filter((c) => level({ symptoms: [sym(c.ar)] }) === l).map((c) => c.en).sort();
+    expect(at('emergency')).toEqual(['Confusion', 'Convulsions', 'Fainting', 'Swelling of the lips or tongue', 'Vomiting blood']);
+    expect(at('urgent')).toEqual(['Black or bloody stool', 'Chest pain', 'Coughing blood', 'Shortness of breath']);
+  });
+  it.each([
+    ['ألم في الصدر + ضيق نفس', [sym('ألم في الصدر'), sym('ضيق نفس')]],
+    ['spoken words', [sym('صدري بيوجعني'), sym('مش قادر أتنفس')]],
+    ['stroke, two signs', [sym('اعوجاج بالوجه'), sym('صعوبة في الكلام')]],
+    ['stroke, one recent sign', [sym('ضعف في ناحية من الجسم', '', 'من ساعات قليلة')]],
+    ['meningitis', [sym('ارتفاع في الحرارة'), sym('تيبس بالرقبة')]],
+    ['sudden severe headache', [sym('صداع', 'severe', 'فجأة')]],
+    ['severe bleeding', [sym('نزيف', 'severe')]],
+    ['no pulse', [sym('مفيش نبض')]],
+    ['self harm', [sym('أفكار انتحار')]],
+  ])('emergency: %s', (_n, symptoms) => expect(level({ symptoms })).toBe('emergency'));
+  it('does not raise an alarm for a denial or a look-alike', () => {
+    for (const n of ['مفيش سخونية', 'صداع بدون تشنجات', 'no chest pain', 'headache without fever', 'تشنج عضلي', 'تشنجات في المعدة', 'hay fever', 'متابعة ضغط', 'حساسية صدر']) {
+      expect(level({ symptoms: [sym(n)] }), n).toBe('routine');
+    }
+    expect(level({ symptoms: [sym('صداع')] })).toBe('routine');
+  });
+});
+
+describe('readings', () => {
+  it.each<[string, Partial<Patient>, string]>([
+    ['normal', { vitals: { systolic: 120, diastolic: 80, pulse: 75, temperature: 37, oxygen: 98, sugar: 100, pain: 3 } }, 'routine'],
+    ['oxygen 91', { vitals: { oxygen: 91 } }, 'emergency'],
+    ['oxygen 93', { vitals: { oxygen: 93 } }, 'urgent'],
+    ['oxygen 94', { vitals: { oxygen: 94 } }, 'routine'],
+    ['BP 90', { vitals: { systolic: 90, diastolic: 60 } }, 'emergency'],
+    ['BP 100', { vitals: { systolic: 100, diastolic: 60 } }, 'urgent'],
+    ['BP 180 alone', { vitals: { systolic: 180, diastolic: 100 } }, 'urgent'],
+    ['BP 180 with blurred vision', { symptoms: [sym('زغللة بالنظر')], vitals: { systolic: 180, diastolic: 100 } }, 'emergency'],
+    ['BP 145 not pregnant', { sex: 'female', vitals: { systolic: 145, diastolic: 92 } }, 'routine'],
+    ['BP 145 pregnant', { sex: 'female', pregnant: true, vitals: { systolic: 145, diastolic: 92 } }, 'urgent'],
+    ['BP 160 pregnant', { sex: 'female', pregnant: true, vitals: { systolic: 160, diastolic: 100 } }, 'emergency'],
+    ['bleeding, pregnant', { sex: 'female', pregnant: true, symptoms: [sym('نزيف')] }, 'emergency'],
+    ['pulse 40', { vitals: { pulse: 40 } }, 'emergency'],
+    ['pulse 111', { vitals: { pulse: 111 } }, 'urgent'],
+    ['pulse 131', { vitals: { pulse: 131 } }, 'emergency'],
+    ['baby pulse 140 is normal', { ageMonths: 6, vitals: { pulse: 140 } }, 'routine'],
+    ['child BP 85 is normal at 3', { ageMonths: 36, vitals: { systolic: 85, diastolic: 50 } }, 'routine'],
+    ['child BP 70 is low at 3', { ageMonths: 36, vitals: { systolic: 70, diastolic: 40 } }, 'emergency'],
+    ['38 at 2 months', { ageMonths: 2, vitals: { temperature: 38 } }, 'emergency'],
+    ['38 in a newborn', { ageMonths: 0, vitals: { temperature: 38 } }, 'emergency'],
+    ['38.6 at 1 year', { ageMonths: 12, vitals: { temperature: 38.6 } }, 'urgent'],
+    ['38.6 in an adult', { vitals: { temperature: 38.6 } }, 'routine'],
+    ['38 with cancer', { conditions: ['cancer'], vitals: { temperature: 38 } }, 'emergency'],
+    ['sugar 53', { vitals: { sugar: 53 } }, 'emergency'],
+    ['sugar 69', { vitals: { sugar: 69 } }, 'urgent'],
+    ['sugar 260 with vomiting', { symptoms: [sym('قيء')], vitals: { sugar: 260 } }, 'emergency'],
+    ['sugar 260 alone', { vitals: { sugar: 260 } }, 'routine'],
+    ['pain 8', { vitals: { pain: 8 } }, 'urgent'],
+  ])('%s', (_n, p, expected) => expect(level(p)).toBe(expected));
+  it('says each thing once, worst first', () => {
+    const list = safetyFindings(patient({ ageMonths: 2, symptoms: [sym('سخونية')], vitals: { temperature: 38.5, pain: 9 } }));
+    expect(new Set(list.map((f) => f.en)).size).toBe(list.length);
+    expect(list.map((f) => f.level)).toEqual([...list.map((f) => f.level)].sort());
+    expect(said({ symptoms: [sym('ألم بالصدر'), sym('ضيق في التنفس')] })).toEqual(['Chest pain with shortness of breath']);
+  });
+  it('higher never lowers', () => expect([higher('routine', 'urgent'), higher('emergency', 'urgent')]).toEqual(['urgent', 'emergency']));
+});
+
+// ---- the route
+const h = vi.hoisted(() => ({ signedIn: true, answer: '' as string | Error, sent: '' }));
+vi.mock('@/lib/auth/doctor-account', () => ({ authenticateDoctorWorkspace: async () => (h.signedIn ? { id: 'd1' } : null) }));
+vi.mock('@anthropic-ai/sdk', () => ({
+  default: class {
+    messages = {
+      create: async (req: { messages: { content: string }[] }) => {
+        h.sent = req.messages[0]!.content;
+        if (h.answer instanceof Error) throw h.answer;
+        return { stop_reason: 'end_turn', content: [{ type: 'thinking' }, { type: 'text', text: h.answer }] };
+      },
+    };
+  },
+}));
+import { POST } from '@/app/api/doctor/quick-intake/route';
+
+const ai = (urgency: string) => JSON.stringify({ urgency, specialty_ar: 'باطنة', summary_ar: 'ملخص', risk_factors: [], suggested_next_steps: ['خطوة'], red_flags: [] });
+const post = async (body: Record<string, unknown>) => {
+  // The route only reads the body here.
+  const res = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify(body) }) as never);
+  return { status: res.status, body: await res.json() };
+};
+const base = { biological_sex: 'male', age: 45, symptoms: [{ name: 'كحة', since: 'من يومين', severity: 'mild' }], locale: 'en' };
+
+describe('/api/doctor/quick-intake', () => {
+  beforeEach(() => {
+    process.env.ANTHROPIC_API_KEY = 'test';
+    h.signedIn = true;
+    h.answer = ai('routine');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  it('keeps the AI level when nothing is wrong, and sends everything entered', async () => {
+    const r = await post({ ...base, vitals: { pulse: 80 }, allergies: ['البنسلين'], medicines: ['وارفارين'], chronic_conditions: ['asthma', 'النقرس'] });
+    expect(r.body).toMatchObject({ urgency_level: 'routine', safety: [], complete: true });
+    for (const x of ['كحة، من يومين، خفيف', 'النبض: 80', 'البنسلين', 'وارفارين', 'ربو', 'النقرس', 'لم تُقَس']) expect(h.sent).toContain(x);
+  });
+  it('never lets the AI go below the safety checks, but lets it go above', async () => {
+    const low = await post({ ...base, vitals: { oxygen: 88 } });
+    expect(low.body).toMatchObject({ urgency_level: 'emergency', urgency_label_ar: 'Emergency', safety: [{ level: 'emergency', text: 'Low oxygen: 88%' }] });
+    h.answer = ai('emergency');
+    expect((await post(base)).body.urgency_level).toBe('emergency');
+  });
+  it('still warns when the AI does not answer, and never invents a routine', async () => {
+    for (const bad of [new Error('down'), 'sorry']) {
+      h.answer = bad;
+      expect((await post({ ...base, vitals: { oxygen: 88 } })).body).toMatchObject({ urgency_level: 'emergency', complete: false });
+      expect((await post(base)).status).toBeGreaterThanOrEqual(500);
+    }
+    delete process.env.ANTHROPIC_API_KEY;
+    expect((await post({ ...base, vitals: { oxygen: 88 } })).body.complete).toBe(false);
+  });
+  it('says when pregnancy was not asked, and ignores it where it cannot apply', async () => {
+    const woman = { ...base, biological_sex: 'female', age: 30 };
+    await post(woman);
+    expect(h.sent).toContain('حامل: لم تُسأل');
+    await post({ ...woman, pregnant: true });
+    expect(h.sent).toContain('حامل: نعم');
+    await post({ ...base, pregnant: true });
+    expect(h.sent).not.toContain('حامل');
+  });
+  it('accepts the older request shape and months', async () => {
+    expect((await post({ sex: 'female', age: 30, conditions: ['diabetes'], symptoms_text: '- ألم بالصدر، شديد', locale: 'en' })).body.urgency_level).toBe('urgent');
+    expect((await post({ ...base, age: 2, age_unit: 'months', vitals: { temperature: 38.2 } })).body.urgency_level).toBe('emergency');
+  });
+  it('refuses bad input', async () => {
+    h.signedIn = false;
+    expect((await post(base)).status).toBe(401);
+    h.signedIn = true;
+    for (const bad of [{ biological_sex: 'x' }, { age: '45' }, { age: 200 }, { symptoms: [] }, { vitals: { temperature: 98 } }, { vitals: { pulse: 'abc' } }]) {
+      expect((await post({ ...base, ...bad })).status, JSON.stringify(bad)).toBe(400);
+    }
+  });
+});

@@ -34,6 +34,8 @@ interface Props {
   multiline?: boolean;
   /** Picking calls onPick only; the field is an "add" box, not a value. */
   addOnly?: boolean;
+  /** Leave out "add to my list", e.g. a clinical list on a page assistants use too. */
+  noSave?: boolean;
   /** Open only from the arrow (chat boxes). */
   arrowOnly?: boolean;
   id?: string;
@@ -66,7 +68,7 @@ const MAX_SHOWN = 80;
 const openEnded = (s: string) => s.endsWith(':');
 
 export default function ChoiceInput({
-  kind, side, lang, value, onChange, pair, onPairChange, onPick, suggested, multiline, addOnly, arrowOnly,
+  kind, side, lang, value, onChange, pair, onPairChange, onPick, suggested, multiline, addOnly, noSave, arrowOnly,
   id, dir, className = '', wrapperClassName = '', placeholder, ariaLabel, required, maxLength, rows, autoFocus, onBlur, onEnter,
 }: Props) {
   const other: Side = side === 'ar' ? 'en' : 'ar';
@@ -111,7 +113,7 @@ export default function ChoiceInput({
   const typed = current.replace(/\s+/g, ' ').trim();
   const known = [...mine, ...ready, ...(suggested?.choices ?? [])];
   const canAdd =
-    available && typed.length > 1 && typed.length <= MAX_CHOICE_LENGTH && !known.some((c) => normalise(c[side]) === normalise(typed));
+    !noSave && available && typed.length > 1 && typed.length <= MAX_CHOICE_LENGTH && !known.some((c) => normalise(c[side]) === normalise(typed));
   const showPanel = open && (flat.length > 0 || canAdd || !!error);
 
   const place = useCallback(() => {

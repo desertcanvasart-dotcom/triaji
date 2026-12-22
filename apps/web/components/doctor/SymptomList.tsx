@@ -1,21 +1,14 @@
 'use client';
 
+import type { Severity, Symptom } from '@/lib/doctor/quick-assessment/input';
 import ChoiceInput from './ChoiceInput';
 
 /**
  * Symptoms as a list: pick or type one, Enter adds it, and each can say since
- * when and how bad. `symptomsText` turns the list into one line per symptom for
- * the assessment.
+ * when and how bad.
  */
 
 type Lang = 'ar' | 'en';
-type Severity = '' | 'mild' | 'moderate' | 'severe';
-
-export interface Symptom {
-  name: string;
-  since: string;
-  severity: Severity;
-}
 
 const T = {
   placeholder: { ar: 'اختار العرض أو اكتبه، ودوس Enter', en: 'Pick or type a symptom, then press Enter' },
@@ -35,12 +28,6 @@ const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
 export function addSymptom(list: Symptom[], name: string): Symptom[] {
   const n = clean(name);
   return !n || list.some((s) => s.name.toLowerCase() === n.toLowerCase()) ? list : [...list, { name: n, since: '', severity: '' }];
-}
-
-export function symptomsText(list: Symptom[], lang: Lang): string {
-  return list
-    .map((s) => `- ${[s.name, clean(s.since), s.severity && T[s.severity][lang]].filter(Boolean).join(lang === 'ar' ? '، ' : ', ')}`)
-    .join('\n');
 }
 
 export default function SymptomList({
