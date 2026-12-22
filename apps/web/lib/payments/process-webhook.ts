@@ -19,6 +19,11 @@ interface ProviderDetails {
   paymentMethod: string;
   paidAt: Date;
   webhookPayload: Record<string, unknown>;
+  /**
+   * For providers that do not sign our reference: the signed order id and amount, which
+   * must be those of the payment the reference names. Otherwise nothing is marked paid.
+   */
+  mustMatch?: { providerOrderId: string; amountEgp: number };
 }
 
 interface ProcessResult {
@@ -205,6 +210,16 @@ export async function processPaymentCompletion(
   // 2. Idempotent — if already completed, return success
   if (txn.status === 'completed') {
     return { success: true };
+  }
+
+  const { mustMatch } = providerDetails;
+  if (
+    mustMatch &&
+    (mustMatch.providerOrderId !== txn.provider_order_id ||
+      !(mustMatch.amountEgp >= Number(txn.amount_egp)))
+  ) {
+    console.error('[processWebhook] Order or amount does not match:', triaji_reference);
+    return { success: false, error: 'Payment does not match' };
   }
 
   // 3. Update payment_transactions

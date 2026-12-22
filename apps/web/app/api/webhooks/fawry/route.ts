@@ -1,7 +1,8 @@
 /**
  * POST /api/webhooks/fawry
  * Receives Fawry payment webhook callbacks.
- * Verifies HMAC signature, then delegates to shared processor.
+ * Verifies the signature, then delegates to shared processor.
+ * https://developer.fawrystaging.com/docs/payment-notifications/server-notification-v2
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -9,6 +10,11 @@ import { FawryAdapter } from '@triaji/payment-adapters';
 import { processPaymentCompletion } from '@/lib/payments/process-webhook';
 
 export const dynamic = 'force-dynamic';
+
+/** Fawry sends amounts as JSON numbers but signs them with two decimals (350 → "350.00"). */
+function signedAmount(value: unknown): string {
+  return value == null || value === '' ? '' : Number(value).toFixed(2);
+}
 
 // Fawry sends webhooks as POST with JSON body
 export async function POST(request: NextRequest) {
@@ -20,6 +26,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
+  // V2 notifications name these fawryRefNumber / merchantRefNumber; also accept the
+  // names used by Fawry's other calls.
+  const fawryReference = String(payload.fawryRefNumber ?? payload.referenceNumber ?? '');
+  const triajiReference = String(payload.merchantRefNumber ?? payload.merchantRefNum ?? '');
+
   // Verify Fawry V2 signature (plain SHA-256)
   const receivedHash = payload.messageSignature;
   if (!receivedHash) {
@@ -29,10 +40,10 @@ export async function POST(request: NextRequest) {
 
   const isValid = FawryAdapter.verifyWebhookSignature(
     {
-      referenceNumber: payload.referenceNumber ?? '',
-      merchantRefNum: payload.merchantRefNum ?? '',
-      paymentAmount: payload.paymentAmount ?? '',
-      orderAmount: payload.orderAmount ?? '',
+      referenceNumber: fawryReference,
+      merchantRefNum: triajiReference,
+      paymentAmount: signedAmount(payload.paymentAmount),
+      orderAmount: signedAmount(payload.orderAmount),
       orderStatus: payload.orderStatus ?? '',
       paymentMethod: payload.paymentMethod ?? '',
       // Fawry ships this field misspelled as `paymentRefrenceNumber`; accept
@@ -52,7 +63,7 @@ export async function POST(request: NextRequest) {
   const status = payload.orderStatus?.toUpperCase();
   if (status !== 'PAID' && status !== 'NEW') {
     // Log non-success statuses but acknowledge receipt
-    console.log('[webhook/fawry] Non-payment status:', status, 'ref:', payload.merchantRefNum);
+    console.log('[webhook/fawry] Non-payment status:', status, 'ref:', triajiReference);
     return NextResponse.json({ received: true });
   }
 
@@ -60,15 +71,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ received: true });
   }
 
-  // Extract reference — merchantRefNum is our triaji_reference
-  const triajiReference = payload.merchantRefNum;
   if (!triajiReference) {
-    console.error('[webhook/fawry] Missing merchantRefNum');
+    console.error('[webhook/fawry] Missing merchantRefNumber');
     return NextResponse.json({ error: 'Missing reference' }, { status: 400 });
   }
 
   const result = await processPaymentCompletion(triajiReference, {
-    providerOrderId: payload.referenceNumber ?? '',
+    providerOrderId: fawryReference,
     paymentMethod: `fawry_${payload.paymentMethod ?? 'unknown'}`,
     paidAt: new Date(),
     webhookPayload: payload,
