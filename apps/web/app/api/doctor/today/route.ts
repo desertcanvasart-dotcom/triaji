@@ -2,6 +2,9 @@ import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { complaintOf } from '@/lib/doctor/quick-assessment/input';
+import { higher } from '@/lib/doctor/quick-assessment/safety';
+import { saveAssessment, savedOn, savedUrgencies, unseal } from '@/lib/doctor/quick-assessment/saved';
 import { toVisitType } from '@/lib/doctor/visit-types';
 import { isAt, onlyAt, workDay } from '@/lib/doctor/work-place';
 import { openWalkInExam } from '@/lib/doctor/walk-in-exam';
@@ -25,7 +28,7 @@ export const dynamic = 'force-dynamic';
  *   - clinic_invoices (what was billed / paid, incl. the insurance share)
  *
  * POST runs the front-desk actions a doctor without a receptionist needs:
- * check_in, walk_in, call_next, call, complete, no_show, open_exam. They mirror the admin
+ * check_in, walk_in, link_assessment, call_next, call, complete, no_show, open_exam. They mirror the admin
  * reception endpoints (apps/admin/app/api/admin/queue/*) but are scoped to the
  * doctor's own rows instead of a tenant admin.
  */
@@ -131,6 +134,10 @@ const T = {
   },
   notFound: { ar: 'المريض ده مش موجود في قايمتك', en: 'That patient is not on your list' },
   alreadyIn: { ar: 'المريض ده متسجل حضوره بالفعل', en: 'This patient is already checked in' },
+  assessmentOld: { ar: 'التقييم ده انتهت صلاحيته. اعمل التقييم تاني.', en: 'This assessment has expired. Please run it again.' },
+  assessmentTaken: { ar: 'التقييم ده متسجل قبل كده', en: 'This assessment is already saved' },
+  assessmentFailed: { ar: 'التقييم متحفظش. حاول تاني.', en: 'The assessment was not saved. Please try again.' },
+  visitOver: { ar: 'زيارة المريض ده خلصت النهارده', en: 'This patient’s visit is already over today' },
   noneWaiting: { ar: 'مفيش مرضى في الانتظار', en: 'No patients waiting' },
   nameRequired: { ar: 'اسم المريض مطلوب', en: 'Patient name is required' },
   phoneRequired: { ar: 'رقم موبايل المريض مطلوب ولازم يكون صحيح', en: 'A valid patient phone number is required' },
@@ -281,7 +288,8 @@ export async function GET(request: NextRequest) {
     // Visit types: walk-ins carry one on the queue entry; bookings inherit the
     // type of the slot they were booked into.
     const slotIds = bookings.map((b) => b.slot_id).filter(Boolean) as string[];
-    const [typesRes, slotsRes] = await Promise.all([
+    const [assessed, typesRes, slotsRes] = await Promise.all([
+      savedUrgencies(supabase, queue.map((q) => q.id)),
       supabase.from('doctor_visit_types').select('*').eq('doctor_id', doctorId),
       slotIds.length > 0
         ? supabase.from('doctor_availability').select('id, visit_type_id').in('id', slotIds)
@@ -328,7 +336,8 @@ export async function GET(request: NextRequest) {
         patient_name: q.patient_name_ar || first(booking?.patients)?.name_ar || null,
         patient_phone: maskPhone(q.patient_phone ?? first(booking?.patients)?.phone_number ?? null),
         chief_complaint: q.chief_complaint_ar ?? summary?.chief_complaint_ar ?? null,
-        urgency: summary?.urgency_level ?? null,
+        // The more urgent of the online triage and the clinic's quick assessment.
+        urgency: assessed.has(q.id) ? higher(assessed.get(q.id)!, summary?.urgency_level ?? 'routine') : (summary?.urgency_level ?? null),
         state,
         visit_type: visitTypeFor(q.visit_type_id ?? bookingTypeId(booking)),
         billing: billingFrom(
@@ -421,7 +430,7 @@ export async function GET(request: NextRequest) {
 // ─── POST ───────────────────────────────────────────────────────────────────
 
 interface ActionBody {
-  action?: 'check_in' | 'walk_in' | 'call_next' | 'call' | 'complete' | 'no_show' | 'notify_waiting' | 'open_exam';
+  action?: 'check_in' | 'walk_in' | 'link_assessment' | 'call_next' | 'call' | 'complete' | 'no_show' | 'notify_waiting' | 'open_exam';
   /** notify_waiting: the note to send, and whether patients not yet arrived get it too. */
   message?: string;
   audience?: 'waiting' | 'all';
@@ -431,6 +440,8 @@ interface ActionBody {
   patient_phone?: string;
   chief_complaint?: string;
   visit_type_id?: string;
+  /** walk_in, link_assessment: the sealed quick assessment to save with the patient. */
+  assessment?: string;
   /** "I'm at": the clinic the action happens at. */
   location_id?: string;
   locale?: Locale;
@@ -671,6 +682,15 @@ export async function POST(request: NextRequest) {
           return NextResponse.json({ error: T.noClinic[locale] }, { status: 400 });
         }
 
+        const assessment = body.assessment ? unseal(body.assessment, doctorId) : null;
+        if (body.assessment && !assessment) {
+          return NextResponse.json({ error: T.assessmentOld[locale] }, { status: 400 });
+        }
+        // A second tap must not queue the same patient twice.
+        if (assessment && (await savedOn(supabase, assessment.id))) {
+          return NextResponse.json({ error: T.assessmentTaken[locale] }, { status: 409 });
+        }
+
         const entry = await enqueue(supabase, {
           ...(wd.place ? { location_id: wd.place.id } : {}),
           tenant_id: tenantId,
@@ -679,11 +699,27 @@ export async function POST(request: NextRequest) {
           patient_name_ar: name,
           patient_phone: walkInPhone,
           source: 'walk_in',
-          chief_complaint_ar: body.chief_complaint?.trim() || null,
+          chief_complaint_ar: body.chief_complaint?.trim() || (assessment && complaintOf(assessment.patient.symptoms, locale)) || null,
           ...(walkInType ? { visit_type_id: walkInType } : {}),
         });
 
-        return NextResponse.json({ success: true, entry, notification: await announceRegistered(entry) });
+        // The patient is in the queue either way; the screen offers to save again.
+        const saved = assessment ? (await saveAssessment(supabase, assessment, entry.id, account.actor)) === 'saved' : undefined;
+        return NextResponse.json({ success: true, entry, assessment_saved: saved, notification: await announceRegistered(entry) });
+      }
+
+      case 'link_assessment': {
+        const assessment = unseal(body.assessment, doctorId);
+        if (!assessment) return NextResponse.json({ error: T.assessmentOld[locale] }, { status: 400 });
+        const entry = await ownQueueEntry(body.queue_id);
+        if (!entry) return NextResponse.json({ error: T.notFound[locale] }, { status: 404 });
+        if (!['waiting', 'skipped', 'called'].includes(entry.status)) {
+          return NextResponse.json({ error: T.visitOver[locale] }, { status: 409 });
+        }
+        const outcome = await saveAssessment(supabase, assessment, entry.id, account.actor);
+        if (outcome === 'taken') return NextResponse.json({ error: T.assessmentTaken[locale] }, { status: 409 });
+        if (outcome === 'failed') return NextResponse.json({ error: T.assessmentFailed[locale] }, { status: 500 });
+        return NextResponse.json({ success: true, entry });
       }
 
       case 'call_next': {

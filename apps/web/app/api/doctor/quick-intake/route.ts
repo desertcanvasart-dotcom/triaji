@@ -6,6 +6,7 @@ import {
   ageText, canBePregnant, CONDITIONS, VITAL_KEYS, VITALS, vitalsProblem,
   type ConditionKey, type Patient, type Symptom, type Vitals,
 } from '@/lib/doctor/quick-assessment/input';
+import { seal } from '@/lib/doctor/quick-assessment/saved';
 import { currentAnswers, questionsFor } from '@/lib/doctor/quick-assessment/ask';
 import { QUESTIONS } from '@/lib/doctor/quick-assessment/questions';
 import { findingText, floorOf, higher, safetyFindings, type Finding } from '@/lib/doctor/quick-assessment/safety';
@@ -250,7 +251,12 @@ export async function POST(request: NextRequest) {
 
   // A doctor previewing the assistant's view gets exactly what the assistant gets.
   const doctor = workspace.actor.role === 'doctor' && raw.as_assistant !== true;
-  const send = (r: IntakeResult) => NextResponse.json(doctor ? r : forAssistant(r));
+  // `sealed` is the full result, unreadable to the page, for saving it later.
+  const send = (r: IntakeResult) =>
+    NextResponse.json({
+      ...(doctor ? r : forAssistant(r)),
+      sealed: workspace.doctor_id ? seal({ doctor_id: workspace.doctor_id, patient, result: { ...r } }) : null,
+    });
 
   /** No AI answer: still show what the fixed checks found, clearly marked. */
   const withoutAi = (key: 'config' | 'failed', status: number) => {
