@@ -243,7 +243,8 @@ export const EMERGENCY_RULES: EmergencyRule[] = [
       'لا تعطي خافض حرارة بدون استشارة طبيب.',
     check: (input) => {
       const p = input.profile;
-      if (!p.isPaediatric || !p.ageMonths || p.ageMonths >= 3) return false;
+      // 0 is a newborn, not a missing age.
+      if (!p.isPaediatric || p.ageMonths === undefined || p.ageMonths >= 3) return false;
       return hasAny(input.symptoms, ['fever', 'high_temperature', 'hot_body']);
     },
   },
@@ -255,8 +256,7 @@ export const EMERGENCY_RULES: EmergencyRule[] = [
     escalationType: 'emergency_room',
     responseAr:
       '⚠️ حرارة مرتفعة في طفل صغير.\n' +
-      'توجه لأقرب طوارئ أطفال أو طبيب أطفال اليوم.\n' +
-      'أعطيه خافض حرارة (باراسيتامول) حسب الوزن.',
+      'توجه لأقرب طوارئ أطفال أو طبيب أطفال اليوم.',
     check: (input) => {
       const p = input.profile;
       if (!p.isPaediatric || !p.ageMonths) return false;
@@ -288,8 +288,7 @@ export const EMERGENCY_RULES: EmergencyRule[] = [
     escalationType: 'emergency_room',
     responseAr:
       '🚨 صعوبة تنفس عند طفل — حالة طوارئ.\n' +
-      'توجه فوراً لأقرب طوارئ أطفال.\n' +
-      'إذا كان عنده بخاخ سالبوتامول، أعطيه بختين.',
+      'توجه فوراً لأقرب طوارئ أطفال.',
     check: (input) => {
       if (!input.profile.isPaediatric) return false;
       return hasAny(input.symptoms, [
