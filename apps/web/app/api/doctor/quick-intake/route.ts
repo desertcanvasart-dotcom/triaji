@@ -41,7 +41,7 @@ const T = {
   failed: { ar: 'حدث خطأ أثناء التحليل. يرجى المحاولة مرة أخرى.', en: 'The assessment failed. Please try again.' },
 } as const;
 
-const ENGLISH_OUTPUT = '\n\nاكتب كل القيم النصية داخل JSON باللغة الإنجليزية، مع الإبقاء على أسماء الحقول وقيم urgency كما هي.';
+const ENGLISH_OUTPUT = '\n\nاكتب كل القيم النصية داخل JSON باللغة الإنجليزية (بما فيها اسم التخصص في specialty_ar)، مع الإبقاء على أسماء الحقول وقيم urgency كما هي.';
 
 /** The page's field names; `sex` and `conditions` are the older ones. */
 function readBody(raw: Record<string, unknown>): QuickIntakeBody {
