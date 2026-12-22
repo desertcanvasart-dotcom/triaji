@@ -3,10 +3,15 @@ import { authenticateAdmin, requireClinicAccess, tenantScope } from '@/lib/auth/
 import { createAdminClient } from '@/lib/supabase/server';
 import { sendCalledNotification, sendAlmostNextNotification } from '@/lib/clinic/queue-notifications';
 import { clinicToday } from '@/lib/clinic/today';
+import { atPlace, panelPlaces, placeOf } from '@/lib/clinic/places';
 
 export const dynamic = 'force-dynamic';
 
-/** POST /api/admin/queue/call-next — call the next waiting patient */
+/**
+ * POST /api/admin/queue/call-next — { doctor_id, location_id? }
+ * Call the next waiting patient. For a doctor with several clinics,
+ * `location_id` keeps it to the clinic the desk is at.
+ */
 export async function POST(request: NextRequest) {
   const authResult = await authenticateAdmin(request);
   if (authResult instanceof NextResponse) return authResult;
@@ -25,6 +30,12 @@ export async function POST(request: NextRequest) {
 
   const today = clinicToday();
 
+  const places = await panelPlaces(supabase, doctor_id, tenant);
+  const location: string | null = places.length > 1 && body.location_id ? String(body.location_id) : null;
+  if (location && !places.some((p) => p.id === location)) {
+    return NextResponse.json({ error: 'unknown clinic', message: 'العيادة دي مش موجودة. حدّث الصفحة واختار تاني.' }, { status: 400 });
+  }
+
   // Find next waiting patient (lowest queue_number with status 'waiting')
   let query = supabase
     .from('clinic_queue')
@@ -36,27 +47,22 @@ export async function POST(request: NextRequest) {
 
   if (tenant) query = query.eq('tenant_id', tenant);
 
-  const { data: waiting, error } = await query;
+  const { data: allWaiting, error } = await query;
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  if (!waiting || waiting.length === 0) {
+  const waiting = (allWaiting ?? []).filter((e) => atPlace(places, location, e.location_id));
+  if (waiting.length === 0) {
     return NextResponse.json({ error: 'No waiting patients', message: 'لا يوجد مرضى في الانتظار' }, { status: 404 });
   }
 
   const calledEntry = waiting[0];
 
   // "Almost next" goes to the next patient at the same clinic: a doctor with
-  // several has patients waiting in different places. No clinic = the main one.
-  const { data: mainPlace } = await supabase
-    .from('doctor_locations')
-    .select('id')
-    .eq('doctor_id', doctor_id)
-    .eq('is_main', true)
-    .maybeSingle();
-  const clinicOf = (e: { location_id?: string | null }) => e.location_id ?? mainPlace?.id ?? null;
+  // several has patients waiting in different places.
+  const clinicOf = (e: { location_id?: string | null }) => placeOf(places, e.location_id)?.id ?? null;
   const nextInLine = waiting.slice(1).find((e) => clinicOf(e) === clinicOf(calledEntry)) ?? null;
 
   // Update called entry

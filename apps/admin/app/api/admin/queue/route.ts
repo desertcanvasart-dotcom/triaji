@@ -6,10 +6,14 @@ import { assignQueueNumber } from '@/lib/clinic/queue-number';
 import { sendQueueRegisteredNotification } from '@/lib/clinic/queue-notifications';
 import { estimateWaitMinutes } from '@/lib/clinic/estimate-wait';
 import { clinicToday } from '@/lib/clinic/today';
+import { panelPlaces, type PanelPlace } from '@/lib/clinic/places';
 
 export const dynamic = 'force-dynamic';
 
-/** GET /api/admin/queue — list queue entries for a doctor on a date */
+/**
+ * GET /api/admin/queue — list queue entries for a doctor on a date.
+ * `places`: the doctor's clinics here, when there are several to pick from.
+ */
 export async function GET(request: NextRequest) {
   const authResult = await authenticateAdmin(request);
   if (authResult instanceof NextResponse) return authResult;
@@ -39,13 +43,14 @@ export async function GET(request: NextRequest) {
   if (tenant) query = query.eq('tenant_id', tenant);
   if (status) query = query.eq('status', status);
 
-  const { data, error } = await query;
+  const [{ data, error }, rows] = await Promise.all([query, panelPlaces(supabase, doctorId, tenant)]);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  return NextResponse.json({ entries: data });
+  const places: PanelPlace[] = rows.map((p) => ({ id: p.id, name_ar: p.name_ar, is_main: p.is_main }));
+  return NextResponse.json({ entries: data, places });
 }
 
 /** POST /api/admin/queue — add patient to queue */
@@ -80,6 +85,14 @@ export async function POST(request: NextRequest) {
   const patient_phone: string | null =
     normalizedPhone ?? (typeof body.patient_phone === 'string' && body.patient_phone.trim() ? body.patient_phone.trim() : null);
 
+  // The clinic the desk is at, for a doctor with several. Left out, the
+  // database places the patient (booking's clinic, else the main one).
+  const places = await panelPlaces(supabase, doctor_id, tenantId);
+  const location: string | null = places.length > 1 && body.location_id ? String(body.location_id) : null;
+  if (location && !places.some((p) => p.id === location)) {
+    return NextResponse.json({ error: 'العيادة دي مش موجودة. حدّث الصفحة واختار تاني.' }, { status: 400 });
+  }
+
   // Get next queue number
   const queueNumber = await assignQueueNumber(tenantId, doctor_id);
 
@@ -98,6 +111,7 @@ export async function POST(request: NextRequest) {
       chief_complaint_ar: chief_complaint_ar ?? null,
       // Not the column default: CURRENT_DATE is UTC and lags Cairo after midnight
       queue_date: clinicToday(),
+      ...(location ? { location_id: location } : {}),
     })
     .select()
     .single();
@@ -119,6 +133,7 @@ export async function POST(request: NextRequest) {
           booking_id: booking_id ?? null,
           chief_complaint_ar: chief_complaint_ar ?? null,
           queue_date: clinicToday(),
+          ...(location ? { location_id: location } : {}),
         })
         .select()
         .single();
@@ -135,7 +150,7 @@ export async function POST(request: NextRequest) {
   // Send WhatsApp notification if phone provided
   if (patient_phone) {
     // Get waiting count for estimated wait
-    const { count } = await supabase
+    let ahead = supabase
       .from('clinic_queue')
       .select('*', { count: 'exact', head: true })
       .eq('tenant_id', tenantId)
@@ -143,6 +158,9 @@ export async function POST(request: NextRequest) {
       .eq('queue_date', clinicToday())
       .eq('status', 'waiting')
       .lt('queue_number', queueNumber);
+    // Only the line at the patient's own clinic.
+    if (places.length > 1 && entry.location_id) ahead = ahead.eq('location_id', entry.location_id);
+    const { count } = await ahead;
 
     // Get tenant config for minutes per patient
     const { data: config } = await supabase

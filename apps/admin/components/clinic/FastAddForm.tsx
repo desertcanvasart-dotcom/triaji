@@ -9,12 +9,14 @@ import { showToast } from '@/components/ui/Toast';
 interface FastAddFormProps {
   doctorId: string;
   tenantId: string;
+  /** The clinic the desk is at, for a doctor with several. */
+  locationId?: string | null;
   onAdded: () => void;
 }
 
 // ─── Component ──────────────────────────────────────────────────────────────
 
-export default function FastAddForm({ doctorId, tenantId, onAdded }: FastAddFormProps) {
+export default function FastAddForm({ doctorId, tenantId, locationId, onAdded }: FastAddFormProps) {
   const [phone, setPhone] = useState('');
   const [patientName, setPatientName] = useState('');
   const [chiefComplaint, setChiefComplaint] = useState('');
@@ -115,6 +117,7 @@ export default function FastAddForm({ doctorId, tenantId, onAdded }: FastAddForm
           patient_name_ar: trimmedName,
           patient_phone: cleanPhone,
           chief_complaint_ar: chiefComplaint.trim() || null,
+          location_id: locationId ?? undefined,
         }),
       });
 

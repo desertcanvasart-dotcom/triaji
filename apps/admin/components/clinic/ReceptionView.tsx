@@ -6,6 +6,9 @@ import { showToast } from '@/components/ui/Toast';
 import FastAddForm from './FastAddForm';
 import QueueList from './QueueList';
 import TodayBookings from './TodayBookings';
+import ClinicPicker from './ClinicPicker';
+import { usePanelPlace } from '@/lib/clinic/use-panel-place';
+import { atPlace, placeOf } from '@/lib/clinic/places';
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 
@@ -30,7 +33,17 @@ export default function ReceptionView({
   const [bookingsKey, setBookingsKey] = useState(0);
 
   // Live queue data for selected doctor (polled; refreshed after every action)
-  const { entries, loading, error, refresh } = useQueueRealtime(tenantId, selectedDoctorId);
+  const { entries: allEntries, places, loading, error, refresh } = useQueueRealtime(tenantId, selectedDoctorId);
+
+  // A doctor with several clinics: this desk works at one of them.
+  const [picked, choosePlace] = usePanelPlace(selectedDoctorId);
+  const locationId = placeOf(places, picked)?.id ?? null;
+  const entries = allEntries.filter((e) => atPlace(places, locationId, e.location_id));
+  const waitingByPlace: Record<string, number> = {};
+  for (const e of allEntries) {
+    const id = placeOf(places, e.location_id)?.id;
+    if (id && e.status === 'waiting') waitingByPlace[id] = (waitingByPlace[id] ?? 0) + 1;
+  }
 
   // Count waiting per doctor (only for the selected doctor since hook is per-doctor)
   const waitingCount = entries.filter((e) => e.status === 'waiting').length;
@@ -42,12 +55,12 @@ export default function ReceptionView({
       const res = await fetch('/api/admin/queue/call-next', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ doctor_id: selectedDoctorId }),
+        body: JSON.stringify({ doctor_id: selectedDoctorId, location_id: locationId ?? undefined }),
       });
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'فشل في استدعاء المريض التالي');
+        throw new Error(data.message || data.error || 'فشل في استدعاء المريض التالي');
       }
 
       const data = await res.json();
@@ -62,7 +75,7 @@ export default function ReceptionView({
         'error'
       );
     }
-  }, [selectedDoctorId, refresh]);
+  }, [selectedDoctorId, locationId, refresh]);
 
   const handleUpdateStatus = useCallback(async (id: string, status: string) => {
     try {
@@ -133,6 +146,8 @@ export default function ReceptionView({
         </div>
       )}
 
+      <ClinicPicker places={places} value={locationId} waiting={waitingByPlace} onChange={choosePlace} />
+
       {/* Error Banner */}
       {error && (
         <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg px-4 py-2.5">
@@ -148,6 +163,7 @@ export default function ReceptionView({
             <FastAddForm
               doctorId={selectedDoctorId}
               tenantId={tenantId}
+              locationId={locationId}
               onAdded={handleAdded}
             />
           </div>
@@ -178,6 +194,7 @@ export default function ReceptionView({
               key={bookingsKey}
               doctorId={selectedDoctorId}
               tenantId={tenantId}
+              isHere={(id) => atPlace(places, locationId, id)}
               onCheckIn={handleCheckIn}
             />
           )}
@@ -190,6 +207,7 @@ export default function ReceptionView({
               <FastAddForm
                 doctorId={selectedDoctorId}
                 tenantId={tenantId}
+                locationId={locationId}
                 onAdded={handleAdded}
               />
             </div>

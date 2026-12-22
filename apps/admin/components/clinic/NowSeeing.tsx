@@ -4,11 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { showToast } from '@/components/ui/Toast';
 import type { DayResponse } from '@/lib/clinic/day';
+import type { PanelPlace } from '@/lib/clinic/places';
 
 /**
  * "Now seeing" on the clinic dashboard: for each doctor, who is in the room,
  * who is next, and Call next / Done. Same data and actions as the Clinic day
  * page; a doctor with nobody in the room and nobody waiting is left out.
+ * A doctor with several clinics gets one card per clinic.
  */
 
 const REFRESH_MS = 15_000;
@@ -59,15 +61,20 @@ export default function NowSeeing({ doctors }: { doctors: Doctor[] }) {
   }
 
   const cards = doctors
-    .map((doc) => {
+    .flatMap((doc) => {
       const day = days[doc.id];
-      if (!day) return null;
-      const current = day.rows.find((r) => r.status === 'called') ?? null;
-      const waiting = day.rows
+      if (!day) return [];
+      const places: (PanelPlace | null)[] = day.places.length > 1 ? day.places : [null];
+      return places.map((place) => ({ doc, day, place }));
+    })
+    .map(({ doc, day, place }) => {
+      const rows = place ? day.rows.filter((r) => r.location_id === place.id) : day.rows;
+      const current = rows.find((r) => r.status === 'called') ?? null;
+      const waiting = rows
         .filter((r) => r.status === 'waiting')
         .sort((a, b) => (a.queue_number ?? Infinity) - (b.queue_number ?? Infinity));
       if (!current && waiting.length === 0) return null;
-      return { doc, day, current, waiting };
+      return { doc, day, place, current, waiting };
     })
     .filter((c): c is NonNullable<typeof c> => c !== null);
 
@@ -75,17 +82,18 @@ export default function NowSeeing({ doctors }: { doctors: Doctor[] }) {
 
   return (
     <div className="mb-6 space-y-3">
-      {cards.map(({ doc, day, current, waiting }) => {
+      {cards.map(({ doc, day, place, current, waiting }) => {
         const next = waiting[0] ?? null;
         return (
           <div
-            key={doc.id}
+            key={`${doc.id}-${place?.id ?? ''}`}
             className={`rounded-2xl p-5 ${current ? 'border-2 border-amber-300 bg-amber-50' : 'border-2 border-dashed border-teal-200 bg-white/70'}`}
           >
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-amber-800">
                   عند الدكتور دلوقتي{doctors.length > 1 ? ` · ${doc.name_ar}` : ''}
+                  {place ? ` · 📍 ${place.name_ar}` : ''}
                 </p>
                 {current ? (
                   <p className="mt-1 text-xl font-bold text-gray-900">
@@ -120,7 +128,7 @@ export default function NowSeeing({ doctors }: { doctors: Doctor[] }) {
                   <button
                     type="button"
                     onClick={() =>
-                      void act(`call-${doc.id}`, '/api/admin/queue/call-next', 'POST', { doctor_id: doc.id }, 'تم استدعاء المريض رقم {n}')
+                      void act(`call-${doc.id}-${place?.id ?? ''}`, '/api/admin/queue/call-next', 'POST', { doctor_id: doc.id, location_id: place?.id }, 'تم استدعاء المريض رقم {n}')
                     }
                     disabled={busy !== null || waiting.length === 0}
                     className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-600 disabled:opacity-50"

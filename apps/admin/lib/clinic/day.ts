@@ -1,5 +1,7 @@
 /** Shapes shared by the day-view API and screen. */
 
+import type { PanelPlace } from './places';
+
 export type DayRowStatus =
   | 'booked' // has an appointment today, not arrived yet
   | 'waiting'
@@ -51,6 +53,8 @@ export interface DayRow {
   prior_no_shows: number;
   cancelled_by: string | null;
   cancellation_reason: string | null;
+  /** The clinic the visit is at, for a doctor with several; else null. */
+  location_id: string | null;
 }
 
 export interface DaySummary {
@@ -73,6 +77,12 @@ export interface DayResponse {
   rows: DayRow[];
   summary: DaySummary;
   can: { queue: boolean; collect: boolean; appointments: boolean };
+  /** The doctor's clinics here, main first; empty when there is only one. */
+  places: PanelPlace[];
+  /** The clinic these rows and totals are for; null = all of them. */
+  location_id: string | null;
+  /** Waiting now at each clinic, whichever one is shown. */
+  waiting_by_place: Record<string, number>;
 }
 
 /**

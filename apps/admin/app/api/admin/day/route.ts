@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireClinicAccess } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { clinicToday } from '@/lib/clinic/today';
+import { atPlace, panelPlaces, placeOf } from '@/lib/clinic/places';
 import { openInvoices, paidTotals } from '@/lib/clinic/balances';
 import { patientPackages, usable } from '@/lib/clinic/packages';
 import { normalizePatientPhone } from '@triaji/shared/constants/phone';
@@ -26,11 +27,14 @@ const CAIRO_CLOCK = new Intl.DateTimeFormat('en-GB', {
 });
 
 /**
- * GET /api/admin/day?doctor_id=…
+ * GET /api/admin/day?doctor_id=…&location=…
  * One doctor's whole day on one list: today's appointments and the walk-in
  * queue merged, each with its money (expected price, and the invoice if one
  * was collected). The reception, appointments and billing pages each show one
  * slice of this; the assistant needs all three at once.
+ *
+ * For a doctor with several clinics, `location` shows one of them: its rows and
+ * its money. Empty or no longer valid = the main one; left out = all clinics.
  */
 export async function GET(request: NextRequest) {
   const authResult = await authenticateAdmin(request);
@@ -56,7 +60,7 @@ export async function GET(request: NextRequest) {
       .maybeSingle(),
     supabase
       .from('clinic_queue')
-      .select('id, booking_id, patient_id, patient_name_ar, patient_phone, queue_number, source, status, arrived_at, visit_type_id')
+      .select('id, booking_id, patient_id, patient_name_ar, patient_phone, queue_number, source, status, arrived_at, visit_type_id, location_id')
       .eq('tenant_id', tenantId)
       .eq('doctor_id', doctorId)
       .eq('queue_date', today),
@@ -64,14 +68,14 @@ export async function GET(request: NextRequest) {
     // are the same naive day.
     supabase
       .from('bookings')
-      .select('id, patient_id, appointment_datetime, status, cancelled_by, cancellation_reason, patients:patient_id(name_ar, phone_number)')
+      .select('id, patient_id, appointment_datetime, status, cancelled_by, cancellation_reason, location_id, patients:patient_id(name_ar, phone_number)')
       .eq('tenant_id', tenantId)
       .eq('doctor_id', doctorId)
       .gte('appointment_datetime', `${today}T00:00:00`)
       .lte('appointment_datetime', `${today}T23:59:59`),
     supabase
       .from('clinic_invoices')
-      .select('id, invoice_number, status, patient_pays_egp, payment_method, queue_entry_id, booking_id, created_at')
+      .select('id, invoice_number, status, patient_pays_egp, payment_method, queue_entry_id, booking_id, created_at, location_id')
       .eq('tenant_id', tenantId)
       .eq('doctor_id', doctorId)
       .eq('invoice_date', today)
@@ -97,6 +101,19 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
   const fee = herePlace?.visit_fee_egp ?? doctorRes.data.consultation_fee_egp;
   const doctorFee = fee == null ? null : Number(fee);
+
+  // Several clinics: which one is shown, and each one's own price.
+  const places = await panelPlaces(supabase, doctorId, tenantId);
+  const asked = request.nextUrl.searchParams.get('location');
+  const shown = asked === null ? null : placeOf(places, asked);
+  const at = (locationId: unknown) => atPlace(places, shown?.id, locationId as string | null);
+  const placeId = (locationId: unknown) => placeOf(places, locationId as string | null)?.id ?? null;
+  const ownFee = doctorRes.data.consultation_fee_egp == null ? null : Number(doctorRes.data.consultation_fee_egp);
+  const feeAt = (locationId: unknown) => {
+    const own = placeOf(places, locationId as string | null)?.visit_fee_egp;
+    if (own != null) return Number(own);
+    return places.length > 1 ? ownFee : doctorFee;
+  };
   const types = new Map(
     (typesRes.data ?? []).map((t) => [
       t.id as string,
@@ -111,14 +128,16 @@ export async function GET(request: NextRequest) {
     // Cash actually taken today for this doctor, whichever day the visit was.
     supabase
       .from('clinic_invoice_payments')
-      .select('amount_egp, clinic_invoices!inner(doctor_id, status)')
+      .select('amount_egp, clinic_invoices!inner(doctor_id, status, location_id)')
       .eq('tenant_id', tenantId)
       .eq('payment_date', today)
       .eq('clinic_invoices.doctor_id', doctorId)
       .neq('clinic_invoices.status', 'cancelled'),
   ]);
+  const invoiceOf = (p: { clinic_invoices: unknown }) =>
+    (Array.isArray(p.clinic_invoices) ? p.clinic_invoices[0] : p.clinic_invoices) as { location_id?: string | null } | undefined;
   const collected =
-    Math.round((paymentsToday.data ?? []).reduce((sum, p) => sum + Number(p.amount_egp), 0) * 100) / 100;
+    Math.round((paymentsToday.data ?? []).filter((p) => at(invoiceOf(p)?.location_id)).reduce((sum, p) => sum + Number(p.amount_egp), 0) * 100) / 100;
 
   // A paid invoice wins over a draft one for the same visit.
   const invoiceByQueue = new Map<string, DayRowInvoice>();
@@ -136,7 +155,7 @@ export async function GET(request: NextRequest) {
       remaining_egp: Math.max(0, Math.round((due - paidSoFar) * 100) / 100),
       payment_method: (inv.payment_method as string | null) ?? null,
     };
-    if (row.status !== 'draft') remainingToday += row.remaining_egp;
+    if (row.status !== 'draft' && at(inv.location_id)) remainingToday += row.remaining_egp;
     const put = (map: Map<string, DayRowInvoice>, key: string | null) => {
       if (!key) return;
       const current = map.get(key);
@@ -154,14 +173,14 @@ export async function GET(request: NextRequest) {
       | null
       | undefined;
 
-  const rows: DayRow[] = [];
+  const allRows: DayRow[] = [];
   const bookingsInQueue = new Set<string>();
 
   for (const q of queueRes.data ?? []) {
     const booking = q.booking_id ? bookings.get(q.booking_id as string) : undefined;
     if (booking) bookingsInQueue.add(booking.id as string);
     const type = q.visit_type_id ? types.get(q.visit_type_id as string) : undefined;
-    rows.push({
+    allRows.push({
       key: `q-${q.id}`,
       queue_entry_id: q.id as string,
       booking_id: (q.booking_id as string | null) ?? null,
@@ -178,7 +197,7 @@ export async function GET(request: NextRequest) {
       status: q.status as DayRowStatus,
       visit_type_id: (q.visit_type_id as string | null) ?? null,
       visit_type_name: type?.name ?? null,
-      expected_egp: type?.price ?? doctorFee,
+      expected_egp: type?.price ?? feeAt(q.location_id),
       invoice:
         invoiceByQueue.get(q.id as string) ??
         (q.booking_id ? invoiceByBooking.get(q.booking_id as string) : undefined) ??
@@ -189,6 +208,7 @@ export async function GET(request: NextRequest) {
       prior_no_shows: 0,
       cancelled_by: null,
       cancellation_reason: null,
+      location_id: placeId(q.location_id),
     });
   }
 
@@ -196,7 +216,7 @@ export async function GET(request: NextRequest) {
     if (bookingsInQueue.has(b.id as string)) continue;
     const status = b.status as string;
     const p = patientOf(b);
-    rows.push({
+    allRows.push({
       key: `b-${b.id}`,
       queue_entry_id: null,
       booking_id: b.id as string,
@@ -212,7 +232,7 @@ export async function GET(request: NextRequest) {
         status === 'cancelled' ? 'cancelled' : status === 'no_show' ? 'no_show' : status === 'completed' ? 'completed' : 'booked',
       visit_type_id: null,
       visit_type_name: null,
-      expected_egp: doctorFee,
+      expected_egp: feeAt(b.location_id),
       invoice: invoiceByBooking.get(b.id as string) ?? null,
       balance_before_egp: 0,
       package_session: null,
@@ -220,8 +240,15 @@ export async function GET(request: NextRequest) {
       prior_no_shows: 0,
       cancelled_by: (b.cancelled_by as string | null) ?? null,
       cancellation_reason: (b.cancellation_reason as string | null) ?? null,
+      location_id: placeId(b.location_id),
     });
   }
+
+  const waitingByPlace: Record<string, number> = {};
+  for (const r of allRows) {
+    if (r.status === 'waiting' && r.location_id) waitingByPlace[r.location_id] = (waitingByPlace[r.location_id] ?? 0) + 1;
+  }
+  const rows = allRows.filter((r) => at(r.location_id));
 
   // What each of today's patients still owes from other visits. Matched by
   // phone, since a walk-in often has no patient record.
@@ -308,6 +335,9 @@ export async function GET(request: NextRequest) {
       collect: COLLECT_ROLES.includes(admin.role),
       appointments: APPOINTMENT_ROLES.includes(admin.role),
     },
+    places: places.map((p) => ({ id: p.id, name_ar: p.name_ar, is_main: p.is_main })),
+    location_id: shown?.id ?? null,
+    waiting_by_place: waitingByPlace,
   };
   return NextResponse.json(body);
 }
