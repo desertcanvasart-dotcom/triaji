@@ -41,6 +41,15 @@ export async function checkOpenFDA(
   }
 }
 
+const SEVERITIES = ['contraindicated', 'major', 'moderate', 'minor'];
+
+/** The 2,000 characters around the drug's first mention; labels are often far longer. */
+function aroundMention(text: string, drug: string): string {
+  const at = text.toLowerCase().indexOf(drug.toLowerCase());
+  const start = Math.max(0, at - 1000);
+  return text.slice(start, start + 2000);
+}
+
 // ─── Claude Extraction ───────────────────────────────────────────────────────
 
 async function parseInteractionWithClaude(
@@ -51,14 +60,14 @@ async function parseInteractionWithClaude(
   try {
     const response = await anthropic.messages.create({
       model: CLAUDE_MODEL_LIGHT,
-      max_tokens: 500,
+      max_tokens: 2000,
       messages: [
         {
           role: 'user',
           content: `You are a clinical pharmacology assistant.
 Extract the drug interaction between ${drugA} and ${drugB} from this FDA drug label text.
 
-FDA text: "${fdaText.substring(0, 2000)}"
+FDA text: "${aroundMention(fdaText, drugB)}"
 
 Respond ONLY with JSON (no markdown):
 {
@@ -77,11 +86,16 @@ If no clinically significant interaction between these two drugs: {"severity": "
       ],
     });
 
-    const firstBlock = response.content[0];
-    const text = firstBlock && 'text' in firstBlock ? firstBlock.text : '';
-    const result = JSON.parse(text);
+    // The answer usually comes inside a code fence, so take the JSON out of it.
+    const block = response.content.find((b) => b.type === 'text');
+    const json = (block?.type === 'text' ? block.text : '').match(/\{[\s\S]*\}/)?.[0];
+    if (!json) throw new Error(`no JSON in the answer, stop_reason: ${response.stop_reason}`);
+    const result = JSON.parse(json);
 
     if (result.severity === 'none' || result.confidence < 0.7) return null;
+    if (!SEVERITIES.includes(result.severity)) {
+      throw new Error(`unknown severity: ${String(result.severity)}`);
+    }
 
     return {
       drugA,
@@ -95,7 +109,9 @@ If no clinically significant interaction between these two drugs: {"severity": "
       recommendationEn: result.recommendation_en,
       source: 'openfda',
     };
-  } catch {
+  } catch (err) {
+    // Null reads as "no interaction" to the doctor, so never fail silently.
+    console.error('[openfda] Could not read the interaction answer:', err);
     return null;
   }
 }
