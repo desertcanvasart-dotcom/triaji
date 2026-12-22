@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
         onlyAt(
           supabase
             .from('clinic_queue')
-            .select('queue_date, status, source, wait_minutes_actual')
+            .select('queue_date, status, source, wait_minutes_actual, booking_id')
             .eq('doctor_id', doctorId)
             .gte('queue_date', from)
             .lte('queue_date', to),
@@ -138,7 +138,7 @@ export async function GET(request: NextRequest) {
         onlyAt(
           supabase
             .from('bookings')
-            .select('appointment_datetime, status')
+            .select('id, appointment_datetime, status')
             .eq('doctor_id', doctorId)
             .gte('appointment_datetime', `${from}T00:00:00.000Z`)
             .lt('appointment_datetime', `${dayAfter}T00:00:00.000Z`),
@@ -216,7 +216,10 @@ export async function GET(request: NextRequest) {
 
     // ── Appointments: booked ahead, and how many of those never came ──
     const appointments = { ...empty.appointments };
+    // A walk-in whose exam was opened has a booking too, but nobody booked it.
+    const walkInBookings = new Set(queue.filter((q) => q.source === 'walk_in' && q.booking_id).map((q) => q.booking_id as string));
     for (const b of bookings) {
+      if (walkInBookings.has(b.id as string)) continue;
       appointments.total += 1;
       const status = b.status as string;
       if (status === 'completed') appointments.completed += 1;

@@ -193,7 +193,8 @@ export async function GET(request: NextRequest) {
       time: booking
         ? (booking.appointment_datetime as string).slice(11, 16)
         : CAIRO_CLOCK.format(new Date(q.arrived_at as string)),
-      source: booking || q.source !== 'walk_in' ? 'booking' : 'walk_in',
+      // A walk-in keeps being one after the doctor opens its exam (which makes a booking).
+      source: q.source === 'walk_in' ? 'walk_in' : 'booking',
       status: q.status as DayRowStatus,
       visit_type_id: (q.visit_type_id as string | null) ?? null,
       visit_type_name: type?.name ?? null,

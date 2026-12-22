@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { samePersonName } from '@/lib/doctor/same-name';
+import { walkInVisit } from '@/lib/doctor/walk-in-exam';
 import { createClient } from '@supabase/supabase-js';
 import type { DocumentType, DoctorAssets, DocumentMeta, DocumentData } from '@/lib/pdf/generator';
 import type { ConsultationSummaryData } from '@/lib/pdf/consultation-summary';
@@ -309,7 +311,7 @@ export async function POST(request: NextRequest) {
     // document creations can't collide; falls back to the legacy count+1 until
     // the migration is applied.
     // A preview takes no number from the counter.
-    const [{ data: rpcDocNumber, error: docNumberError }, { data: patient }] =
+    const [{ data: rpcDocNumber, error: docNumberError }, { data: patient }, walkIn] =
       await Promise.all([
         previewOnly
           ? Promise.resolve({ data: 'PREVIEW', error: null })
@@ -319,6 +321,7 @@ export async function POST(request: NextRequest) {
           .select('id, phone_number, name_ar, patient_profiles(date_of_birth)')
           .eq('id', typedBooking.patient_id)
           .single(),
+        walkInVisit(supabase, bookingId),
       ]);
 
     let docNumber: string;
@@ -346,8 +349,10 @@ export async function POST(request: NextRequest) {
     const meta: DocumentMeta = {
       document_number: docNumber,
       date: new Date(),
-      patient_name: typedPatient?.name_ar ?? null,
-      patient_age: patientDob ? calculateAge(patientDob) : null,
+      // A walk-in's papers carry the name given at the desk. When that is not
+      // the name on the phone's record, the record's age is not theirs either.
+      patient_name: walkIn?.name ?? typedPatient?.name_ar ?? null,
+      patient_age: patientDob && (!walkIn || samePersonName(walkIn.name, typedPatient?.name_ar)) ? calculateAge(patientDob) : null,
     };
 
     // 7. Generate PDF

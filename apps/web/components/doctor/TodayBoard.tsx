@@ -10,6 +10,7 @@ import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { useDoctorView } from './DoctorViewContext';
 import BookAppointmentForm from './BookAppointmentForm';
 import SelfCheckInDialog from './SelfCheckInDialog';
+import OpenExamButton from './OpenExamButton';
 import { NowSeeingCard, queueParts } from './NowSeeing';
 
 type RowState = 'expected' | 'waiting' | 'called' | 'completed' | 'no_show' | 'cancelled' | 'left';
@@ -423,7 +424,6 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
   const canExam = (view?.role ?? data.viewer_role) !== 'assistant';
   // Day totals stay with the doctor (also when the doctor previews the assistant view).
   const showTotals = canExam;
-  const consultHref = (bookingId: string) => `/${lang}/doctor/consultation/${bookingId}`;
 
   function renderActions(row: Row) {
     const rowBusy = busy === row.key;
@@ -466,9 +466,11 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
             {t('recordPay')}
           </ActionButton>
         )}
-        {canExam && row.booking_id && row.state !== 'cancelled' && (
-          <Link
-            href={consultHref(row.booking_id)}
+        {canExam && (row.booking_id ? row.state !== 'cancelled' : ['waiting', 'called', 'completed'].includes(row.state)) && (
+          <OpenExamButton
+            lang={lang}
+            bookingId={row.booking_id}
+            queueId={row.queue_id}
             className="px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors"
           >
             {row.state === 'called' ||
@@ -476,7 +478,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
             (row.state === 'expected' && row.appointment_type === 'telehealth')
               ? t('openExam')
               : t('view')}
-          </Link>
+          </OpenExamButton>
         )}
         {rowBusy && <span className="text-xs text-gray-400 self-center">…</span>}
       </div>

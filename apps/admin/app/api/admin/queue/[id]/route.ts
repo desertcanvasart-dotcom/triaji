@@ -69,6 +69,26 @@ export async function PUT(
     return NextResponse.json({ error: updateError.message }, { status: 500 });
   }
 
+  // A walk-in's exam booking (made when the doctor opened it) follows its queue
+  // entry; it is not a booking anyone else would ever close.
+  if (entry.source === 'walk_in' && entry.booking_id) {
+    const bookingStatus: Record<string, Record<string, unknown>> = {
+      waiting: { status: 'confirmed' },
+      called: { status: 'confirmed' },
+      completed: { status: 'completed' },
+      no_show: { status: 'no_show', no_show_at: now, no_show_by: 'clinic' },
+      left: { status: 'cancelled', cancelled_at: now, cancelled_by: 'patient' },
+    };
+    const change = bookingStatus[status as string];
+    if (change) {
+      const { error: bookingError } = await supabase
+        .from('bookings')
+        .update({ ...change, updated_at: now })
+        .eq('id', entry.booking_id);
+      if (bookingError) console.error('[queue] walk-in booking not updated:', bookingError.message);
+    }
+  }
+
   // Send WhatsApp when patient is called
   if (status === 'called' && entry.patient_phone) {
     try {
