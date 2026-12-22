@@ -1,4 +1,4 @@
--- Migration 104: a payment confirmed after its booking expired
+-- Migration 108: a payment confirmed after its booking expired
 --
 -- When a payment runs out of time, the booking is cancelled and its slot is given back.
 -- If the payment company confirms the payment later, this takes the slot back and

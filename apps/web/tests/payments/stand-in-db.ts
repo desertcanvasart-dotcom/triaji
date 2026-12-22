@@ -11,7 +11,7 @@ export interface StandIn {
 
 const EXPIRED_NOTE = 'تم الإلغاء — انتهت صلاحية الدفع';
 
-/** What migration 104 does, for one patient per slot. */
+/** What migration 108 does, for one patient per slot. */
 function retake(h: StandIn, id: string): string {
   const booking = h.tables.bookings!.find((b) => b.id === id);
   if (!booking) return 'NOT_FOUND';
