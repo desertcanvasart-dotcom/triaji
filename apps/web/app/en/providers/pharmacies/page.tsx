@@ -24,7 +24,7 @@ const CONTENT: ProviderContent = {
     { icon: '✅', title: 'Dispensing Confirmation', description: 'Record the dispensing in the system — and the doctor knows the patient received their medication' },
     { icon: '💰', title: 'Invoicing & Insurance', description: 'The invoice works out what the patient pays, and you record each insurer\'s claims and payments' },
     { icon: '📦', title: 'Delivery to Patient', description: 'Your pharmacy offers delivery? The patient orders through DoctorTrio' },
-    { icon: '📊', title: 'Your Day at a Glance', description: 'Prescriptions received today, being prepared, ready, and collected' },
+    { icon: '📊', title: 'Your Day at a Glance', description: 'Prescriptions received today, being prepared, ready, and collected, plus the money taken each day' },
   ],
   steps: [
     { number: '1', title: 'Register Your Pharmacy', description: 'Add your medication catalog from the ready-made list or manually' },
