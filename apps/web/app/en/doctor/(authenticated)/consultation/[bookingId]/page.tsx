@@ -360,6 +360,18 @@ export default function ConsultationPage() {
     fetchData();
   }, [bookingId]);
 
+  // "Write prescription" on the Today page links here with ?write=prescription.
+  // The parameter is dropped once used, so a refresh does not reopen the form.
+  useEffect(() => {
+    if (loading || new URLSearchParams(window.location.search).get('write') !== 'prescription') return;
+    window.history.replaceState(null, '', window.location.pathname);
+    setActiveTab('documents');
+    setOpenAccordion('prescription');
+    setTimeout(() => {
+      document.getElementById('exam-prescription')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }, [loading]);
+
   // Auto-save notes with debounce
   const saveNotes = useCallback(
     async (value: string) => {
