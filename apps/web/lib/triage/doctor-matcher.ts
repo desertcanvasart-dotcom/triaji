@@ -109,28 +109,43 @@ async function enrichWithInsurance(
   });
 }
 
-/** The searches return Arabic names only. Whatever has no English stays Arabic. */
-async function withEnglishNames(
+/**
+ * What the searches leave out: the English names, and the doctor's own details.
+ * Whatever has no English stays Arabic.
+ */
+async function withProfile(
   supabase: ReturnType<typeof createServerClient>,
   doctors: MatchedDoctor[]
 ): Promise<MatchedDoctor[]> {
   if (doctors.length === 0) return doctors;
   const { data, error } = await supabase
     .from('doctors')
-    .select('id, name_en, title_en, specialties:specialty_id ( name_en ), governorates:governorate_id ( name_en )')
+    .select('id, name_en, title_en, bio_ar, bio_en, years_of_experience, specialties:specialty_id ( name_en ), governorates:governorate_id ( name_en )')
     .in('id', doctors.map((d) => d.id));
-  if (error) console.error('[doctor-matcher] English names failed:', error.message);
+  if (error) console.error('[doctor-matcher] doctor details failed:', error.message);
   type Named = { name_en: string | null } | null;
-  type EnglishRow = { id: string; name_en: string | null; title_en: string | null; specialties: Named; governorates: Named };
-  const byId = new Map(((data ?? []) as unknown as EnglishRow[]).map((r) => [r.id, r]));
+  type ProfileRow = {
+    id: string;
+    name_en: string | null;
+    title_en: string | null;
+    bio_ar: string | null;
+    bio_en: string | null;
+    years_of_experience: number | null;
+    specialties: Named;
+    governorates: Named;
+  };
+  const byId = new Map(((data ?? []) as unknown as ProfileRow[]).map((r) => [r.id, r]));
   return doctors.map((d) => {
-    const en = byId.get(d.id);
+    const row = byId.get(d.id);
     return {
       ...d,
-      nameEn: en?.name_en,
-      titleEn: en?.title_en,
-      specialtyNameEn: en?.specialties?.name_en,
-      governorateNameEn: en?.governorates?.name_en,
+      nameEn: row?.name_en,
+      titleEn: row?.title_en,
+      bioAr: row?.bio_ar,
+      bioEn: row?.bio_en,
+      yearsOfExperience: row?.years_of_experience,
+      specialtyNameEn: row?.specialties?.name_en,
+      governorateNameEn: row?.governorates?.name_en,
     };
   });
 }
@@ -159,6 +174,7 @@ async function withPlaces(
       areaAr: p.area_ar,
       governorateNameAr: p.governorate_ar,
       nameEn: p.name_en,
+      addressEn: p.address_en,
       governorateNameEn: p.governorate_en,
       feeEgp: p.fee_egp,
       distanceKm:
@@ -285,7 +301,7 @@ export async function matchDoctors(input: DoctorMatchInput): Promise<MatchedDoct
     }
   }
 
-  matched = await withEnglishNames(supabase, matched);
+  matched = await withProfile(supabase, matched);
 
   // Each doctor's clinics: the nearest (or main) one leads the card.
   matched = await withPlaces(supabase, matched, input.patientLat, input.patientLng);

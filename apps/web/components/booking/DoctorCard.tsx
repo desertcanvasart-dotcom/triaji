@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { MatchedDoctor } from '@triaji/shared/types';
 import type { Lang } from '@triaji/shared/i18n';
+import DoctorDetails from './DoctorDetails';
 
 const t = {
   urgent: { ar: 'عاجل', en: 'Urgent' },
@@ -18,6 +19,7 @@ const t = {
   online: { ar: 'أونلاين', en: 'Online' },
   book: { ar: 'احجز موعد', en: 'Book appointment' },
   details: { ar: 'عرض التفاصيل', en: 'View details' },
+  hideDetails: { ar: 'إخفاء التفاصيل', en: 'Hide details' },
 } as const;
 
 interface DoctorCardProps {
@@ -62,6 +64,8 @@ export default function DoctorCard({ doctor, urgencyLevel, lang = 'ar', onBookDo
   const title = doctor.titleAr === 'دكتور' ? pick(doctor.titleAr, doctor.titleEn || 'Doctor') : pick(doctor.titleAr, doctor.titleEn);
   const address = pick(doctor.clinicAddressAr, doctor.clinicAddressEn);
   const [selectedType, setSelectedType] = useState<'in_person' | 'telehealth'>('in_person');
+  const [showDetails, setShowDetails] = useState(false);
+  const detailsId = useId();
 
   return (
     <div className="bg-white rounded-2xl p-4 shadow-card hover:shadow-raised transition-shadow">
@@ -194,10 +198,17 @@ export default function DoctorCard({ doctor, urgencyLevel, lang = 'ar', onBookDo
         >
           {t.book[lang]}
         </button>
-        <button className="flex-1 border border-gray-300 text-gray-600 py-2.5 rounded-lg font-semibold text-sm hover:bg-gray-50 transition-colors">
-          {t.details[lang]}
+        <button
+          onClick={() => setShowDetails(!showDetails)}
+          aria-expanded={showDetails}
+          aria-controls={detailsId}
+          className="flex-1 border border-gray-300 text-gray-600 py-2.5 rounded-lg font-semibold text-sm hover:bg-gray-50 transition-colors"
+        >
+          {showDetails ? t.hideDetails[lang] : t.details[lang]}
         </button>
       </div>
+
+      {showDetails && <DoctorDetails id={detailsId} doctor={doctor} lang={lang} />}
     </div>
   );
 }
