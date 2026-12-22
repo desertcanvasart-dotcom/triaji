@@ -8,6 +8,8 @@ import AppointmentActions from './AppointmentActions';
 import PatientBalance from './PatientBalance';
 import PatientPackages from './PatientPackages';
 import FastAddForm from './FastAddForm';
+import ClinicPicker from './ClinicPicker';
+import { usePanelPlace } from '@/lib/clinic/use-panel-place';
 import PageHeader from '@/components/clinic/PageHeader';
 
 interface DayViewProps {
@@ -45,7 +47,7 @@ function clock(hhmm: string): string {
 
 export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps) {
   const [doctorId, setDoctorId] = useState(doctors[0]?.id ?? '');
-  const [data, setData] = useState<DayResponse | null>(null);
+  const [loaded, setData] = useState<DayResponse | null>(null);
   const [error, setError] = useState('');
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [collectKey, setCollectKey] = useState<string | null>(null);
@@ -58,27 +60,35 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
   const [method, setMethod] = useState('cash');
   const [showAdd, setShowAdd] = useState(false);
   const requestId = useRef(0);
+  // The clinic this desk is at, for a doctor with several.
+  const [placeId, choosePlace] = usePanelPlace(doctorId);
+  // Just switched clinic: never show one clinic's patients under the other's name.
+  const switching = !!loaded && loaded.location_id !== placeId && loaded.places.some((p) => p.id === placeId);
+  const data = switching ? null : loaded;
 
   const load = useCallback(async () => {
     if (!doctorId) return;
     const id = ++requestId.current;
     try {
-      const res = await fetch(`/api/admin/day?doctor_id=${doctorId}`, { cache: 'no-store' });
+      const res = await fetch(`/api/admin/day?doctor_id=${doctorId}&location=${encodeURIComponent(placeId ?? '')}`, { cache: 'no-store' });
       if (id !== requestId.current) return; // a newer request (other doctor) is in flight
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
         setError(j.error || 'تعذّر تحميل اليوم');
         return;
       }
-      setData((await res.json()) as DayResponse);
+      const next = (await res.json()) as DayResponse;
+      if (id !== requestId.current) return;
+      setData(next);
       setError('');
     } catch {
       if (id === requestId.current) setError('تعذّر الاتصال');
     }
-  }, [doctorId]);
+  }, [doctorId, placeId]);
+
+  useEffect(() => setData(null), [doctorId]);
 
   useEffect(() => {
-    setData(null);
     void load();
     const timer = setInterval(() => void load(), REFRESH_MS);
     return () => clearInterval(timer);
@@ -116,7 +126,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
     act(row.key, `/api/admin/queue/${row.queue_entry_id}`, 'PUT', { status });
 
   const callNext = () =>
-    act('call-next', '/api/admin/queue/call-next', 'POST', { doctor_id: doctorId }, (j) => {
+    act('call-next', '/api/admin/queue/call-next', 'POST', { doctor_id: doctorId, location_id: data?.location_id ?? undefined }, (j) => {
       const entry = j.entry as { queue_number?: number } | undefined;
       return `تم استدعاء المريض رقم ${entry?.queue_number ?? ''}`;
     });
@@ -222,6 +232,13 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
         </div>
       )}
 
+      <ClinicPicker
+        places={loaded?.places ?? []}
+        value={switching ? placeId : (loaded?.location_id ?? null)}
+        waiting={loaded?.waiting_by_place ?? {}}
+        onChange={(id) => { setCollectKey(null); choosePlace(id); }}
+      />
+
       {error && (
         <div className="bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg px-4 py-2.5">{error}</div>
       )}
@@ -230,6 +247,7 @@ export default function DayView({ tenantId, doctors, bookingMode }: DayViewProps
         <FastAddForm
           doctorId={doctorId}
           tenantId={tenantId}
+          locationId={data?.location_id ?? null}
           onAdded={() => { setShowAdd(false); void load(); }}
         />
       )}

@@ -11,12 +11,14 @@ import { formatSlotClock } from '@/lib/slots';
 interface TodayBookingsProps {
   doctorId: string;
   tenantId: string;
+  /** Is a booking at the clinic the desk is at? Left out = show all. */
+  isHere?: (locationId: string | null | undefined) => boolean;
   onCheckIn: () => void;
 }
 
 // ─── Component ──────────────────────────────────────────────────────────────
 
-export default function TodayBookings({ doctorId, tenantId, onCheckIn }: TodayBookingsProps) {
+export default function TodayBookings({ doctorId, tenantId, isHere, onCheckIn }: TodayBookingsProps) {
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [checkingIn, setCheckingIn] = useState<string | null>(null);
@@ -92,7 +94,7 @@ export default function TodayBookings({ doctorId, tenantId, onCheckIn }: TodayBo
 
   // Only show pending/confirmed bookings (not already completed/cancelled)
   const activeBookings = bookings.filter(
-    (b) => b.status === 'pending' || b.status === 'confirmed'
+    (b) => (b.status === 'pending' || b.status === 'confirmed') && (isHere?.(b.location_id) ?? true)
   );
 
   // ─── Render ───────────────────────────────────────────────────────────────
@@ -167,4 +169,5 @@ interface BookingRow extends Booking {
   /** GET /api/admin/bookings flattens the joined patient's name onto the row */
   patient_name?: string | null;
   patient_name_ar?: string;
+  location_id?: string | null;
 }

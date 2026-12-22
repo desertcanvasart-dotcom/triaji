@@ -42,8 +42,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Count waiting entries ahead
-  const { count } = await supabase
+  // Count waiting entries ahead, at the patient's own clinic
+  let ahead = supabase
     .from('clinic_queue')
     .select('*', { count: 'exact', head: true })
     .eq('tenant_id', tenantId)
@@ -51,6 +51,8 @@ export async function GET(request: NextRequest) {
     .eq('queue_date', today)
     .eq('status', 'waiting')
     .lt('queue_number', entry.queue_number);
+  if (entry.location_id) ahead = ahead.eq('location_id', entry.location_id);
+  const { count } = await ahead;
 
   // Get minutes per patient from tenant config
   const { data: config } = await supabase

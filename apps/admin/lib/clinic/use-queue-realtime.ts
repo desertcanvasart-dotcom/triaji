@@ -2,9 +2,15 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import type { QueueEntry } from '@triaji/shared/types';
+import type { PanelPlace } from './places';
+
+/** The row as the API returns it, with the doctor's clinic (migration 097). */
+export type PanelQueueEntry = QueueEntry & { location_id?: string | null };
 
 interface UseQueueRealtimeReturn {
-  entries: QueueEntry[];
+  entries: PanelQueueEntry[];
+  /** The doctor's clinics here, main first; empty when there is only one. */
+  places: PanelPlace[];
   loading: boolean;
   error: string | null;
   /** Re-fetch now (call after an action that changes the queue). */
@@ -27,7 +33,8 @@ export function useQueueRealtime(
   tenantId: string,
   doctorId: string
 ): UseQueueRealtimeReturn {
-  const [entries, setEntries] = useState<QueueEntry[]>([]);
+  const [entries, setEntries] = useState<PanelQueueEntry[]>([]);
+  const [places, setPlaces] = useState<PanelPlace[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Ignore a response that arrives after the doctor tab changed
@@ -53,7 +60,8 @@ export function useQueueRealtime(
         return;
       }
 
-      setEntries((data.entries as QueueEntry[]) ?? []);
+      setEntries((data.entries as PanelQueueEntry[]) ?? []);
+      setPlaces((data.places as PanelPlace[]) ?? []);
       setError(null);
     } catch (err) {
       if (requestId !== requestRef.current) return;
@@ -67,6 +75,7 @@ export function useQueueRealtime(
   useEffect(() => {
     setLoading(true);
     setEntries([]);
+    setPlaces([]);
     fetchQueue();
 
     const timer = setInterval(() => {
@@ -83,5 +92,5 @@ export function useQueueRealtime(
     };
   }, [fetchQueue]);
 
-  return { entries, loading, error, refresh: fetchQueue };
+  return { entries, places, loading, error, refresh: fetchQueue };
 }
