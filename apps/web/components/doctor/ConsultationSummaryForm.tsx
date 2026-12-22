@@ -20,6 +20,8 @@ interface ConsultationSummaryFormProps {
   onSubmit: (data: ConsultationSummaryFormData) => Promise<void>;
   loading: boolean;
   initialData?: Partial<ConsultationSummaryFormData>;
+  /** Show the form at once instead of behind its own button. */
+  defaultOpen?: boolean;
 }
 
 const FOLLOW_UP_UNITS: { value: ConsultationSummaryFormData['followUpUnit']; labelAr: string }[] = [
@@ -38,8 +40,9 @@ export default function ConsultationSummaryForm({
   onSubmit,
   loading,
   initialData,
+  defaultOpen = false,
 }: ConsultationSummaryFormProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [historyAr, setHistoryAr] = useState(initialData?.historyAr ?? '');
   const [historyEn, setHistoryEn] = useState(initialData?.historyEn ?? '');
   const [examinationAr, setExaminationAr] = useState(initialData?.examinationAr ?? '');

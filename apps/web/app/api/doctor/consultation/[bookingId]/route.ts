@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { walkInVisit } from '@/lib/doctor/walk-in-exam';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,6 +93,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       { data: summary },
       { data: messages },
       { data: consent },
+      walkIn,
     ] = await Promise.all([
       supabase
         .from('patient_profiles')
@@ -127,6 +129,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         .or('expires_at.is.null,expires_at.gt.' + new Date().toISOString())
         .limit(1)
         .single(),
+      walkInVisit(supabase, bookingId),
     ]);
 
     const sessionSummary = summary;
@@ -255,6 +258,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
     return NextResponse.json({
       booking,
       patient,
+      // Set for a walk-in: the name and complaint given at the desk.
+      walkIn,
       profile,
       labResults: labResults.slice(0, 60),
       summary: summaryOut,

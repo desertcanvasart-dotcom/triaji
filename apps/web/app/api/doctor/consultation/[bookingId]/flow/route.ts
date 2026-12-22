@@ -42,6 +42,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const day = cairoToday();
+    // A walk-in billed before its exam was opened has an invoice on the queue
+    // entry only, so look for both.
+    const { data: entries } = await supabase
+      .from('clinic_queue')
+      .select('id')
+      .eq('doctor_id', doctorId)
+      .eq('booking_id', bookingId);
+    const visitFilter = [
+      `booking_id.eq.${booking.id as string}`,
+      ...(entries ?? []).map((e) => `queue_entry_id.eq.${e.id as string}`),
+    ].join(',');
     const [queueRes, invoicesRes, doctorRes, slotRes] = await Promise.all([
       supabase
         .from('clinic_queue')
@@ -53,7 +64,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
         .from('clinic_invoices')
         .select('id, invoice_number, status, line_items, subtotal_egp, discount_egp, insurance_covered, patient_pays_egp, visit_type_id')
         .eq('doctor_id', doctorId)
-        .eq('booking_id', bookingId)
+        .or(visitFilter)
         .neq('status', 'cancelled')
         .order('created_at', { ascending: true }),
       supabase.from('doctors').select('consultation_fee_egp').eq('id', doctorId).maybeSingle(),

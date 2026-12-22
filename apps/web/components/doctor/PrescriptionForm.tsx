@@ -49,6 +49,8 @@ interface PrescriptionFormProps {
   isPaediatric?: boolean;
   patientWeightKg?: number;
   patientAgeMonths?: number;
+  /** Show the form at once instead of behind its own button. */
+  defaultOpen?: boolean;
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -121,8 +123,9 @@ export default function PrescriptionForm({
   isPaediatric = false,
   patientWeightKg,
   patientAgeMonths,
+  defaultOpen = false,
 }: PrescriptionFormProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [showDoseCalc, setShowDoseCalc] = useState(false);
   const [diagnosisAr, setDiagnosisAr] = useState('');
   const [diagnosisEn, setDiagnosisEn] = useState('');

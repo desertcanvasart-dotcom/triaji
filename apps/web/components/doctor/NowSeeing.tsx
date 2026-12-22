@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { Lang } from '@triaji/shared/i18n';
 import { useDoctorView } from './DoctorViewContext';
+import OpenExamButton from './OpenExamButton';
 
 /**
  * "Now seeing": who is in the room, who is next, and the buttons that move the
@@ -110,13 +111,16 @@ export function NowSeeingCard({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {current && canExam && current.booking_id && (
-            <Link
-              href={`/${lang}/doctor/consultation/${current.booking_id}`}
+          {current && canExam && (
+            <OpenExamButton
+              key={current.key}
+              lang={lang}
+              bookingId={current.booking_id}
+              queueId={current.queue_id}
               className="px-5 py-2.5 bg-coral-600 hover:bg-coral-700 shadow-glow-coral text-white rounded-xl text-sm font-bold transition-colors"
             >
               {t('openExam')}
-            </Link>
+            </OpenExamButton>
           )}
           {current && (
             <button

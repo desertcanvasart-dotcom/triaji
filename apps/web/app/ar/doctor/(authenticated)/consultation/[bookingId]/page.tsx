@@ -9,6 +9,8 @@ import Image from 'next/image';
 import ExamFieldsCard from '@/components/doctor/ExamFieldsCard';
 import PatientFileCard from '@/components/doctor/PatientFileCard';
 import LabResultsCard, { type ExamLabResult } from '@/components/doctor/LabResultsCard';
+import { openExamFor } from '@/components/doctor/OpenExamButton';
+import { samePersonName } from '@/lib/doctor/same-name';
 import { ExamBillingCard, ExamFlowStrip, useExamFlow, type JumpItem } from '@/components/doctor/ExamFlow';
 
 // The documents workflow (and its PDF preview) is behind a non-default tab, so
@@ -30,6 +32,7 @@ interface BookingData {
   appointment_datetime: string;
   appointment_type: string;
   status: string;
+  session_id?: string | null;
 }
 
 interface PatientData {
@@ -80,6 +83,8 @@ interface HealthRecord {
 interface ConsultationData {
   booking: BookingData;
   patient: PatientData;
+  /** A walk-in: the name and complaint given at the desk. */
+  walkIn?: { name: string; chief_complaint: string | null } | null;
   profile: ProfileData | null;
   summary: SummaryData | null;
   images: string[];
@@ -401,14 +406,18 @@ export default function ConsultationPage() {
               body: JSON.stringify({ action: 'call_next', locale: 'ar', location_id: storedWorkPlace() ?? undefined }),
             });
             if (called.ok) {
-              const json = (await called.json()) as { entry?: { booking_id?: string | null } };
+              const json = (await called.json()) as { entry?: { id: string; booking_id?: string | null } };
               nextBookingId = json.entry?.booking_id ?? null;
+              if (!nextBookingId && json.entry) {
+                // A walk-in's exam is made when it is first opened.
+                const opened = await openExamFor(json.entry.id, 'ar');
+                if ('bookingId' in opened) nextBookingId = opened.bookingId;
+              }
             }
           } catch {
             // The exam is closed either way; the Today screen shows the queue.
           }
         }
-        // A walk-in has no exam page of its own, so the Today screen takes over.
         router.push(nextBookingId ? `/ar/doctor/consultation/${nextBookingId}` : '/ar/doctor/dashboard');
       } else {
         setError('تعذر إنهاء الموعد');
@@ -537,6 +546,9 @@ export default function ConsultationPage() {
 
   const { booking, patient, profile, summary, images, healthRecords, hasConsent } = data;
   const typeBadge = getAppointmentTypeBadge(booking.appointment_type);
+  const walkIn = data.walkIn ?? null;
+  const patientName = walkIn?.name ?? patient?.name_ar ?? null;
+  const otherName = walkIn && !samePersonName(walkIn.name, patient?.name_ar) ? patient.name_ar : null;
 
   const jumpItems: JumpItem[] = [
     ...(profile ? [{ id: 'exam-patient', icon: '👤', label: 'بيانات المريض' }] : []),
@@ -558,6 +570,17 @@ export default function ConsultationPage() {
     // Wait for the tab to render before scrolling to a section inside it.
     setTimeout(() => {
       document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  }
+
+  /** Straight to an open form in the documents tab. */
+  function openDocument(key: 'prescription' | 'consultation_summary') {
+    setActiveTab('documents');
+    setOpenAccordion(key);
+    setDocError('');
+    setDocSuccess('');
+    setTimeout(() => {
+      document.getElementById(`exam-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 60);
   }
 
@@ -592,11 +615,28 @@ export default function ConsultationPage() {
           <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${typeBadge.className}`}>
             {typeBadge.label}
           </span>
-          {patient.name_ar && (
-            <span className="font-semibold text-navy">{patient.name_ar}</span>
-          )}
+          {patientName && <span className="font-semibold text-white">{patientName}</span>}
         </div>
+        {walkIn?.chief_complaint && (
+          <p className="mt-2 text-sm text-white/90">
+            الشكوى: {walkIn.chief_complaint}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => openDocument('prescription')}
+          className="relative mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-teal-700 shadow-sm transition-colors hover:bg-teal-50"
+        >
+          <span aria-hidden>💊</span>
+          اكتب روشتة
+        </button>
       </div>
+
+      {otherName && walkIn && (
+        <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900">
+          ⚠️ الرقم ده متسجل باسم <strong>{otherName}</strong>، والمريض اللي قدامك مسجّل باسم <strong>{walkIn.name}</strong>. التاريخ الطبي والأدوية المعروضة ممكن تكون لشخص تاني. الروشتة هتتطبع باسم المريض اللي قدامك.
+        </div>
+      )}
 
       {/* Tab navigation */}
       <div className="flex border-b border-gray-200">
@@ -901,6 +941,20 @@ export default function ConsultationPage() {
       </div>
 
       {/* Card 6: Doctor notes */}
+      {!booking.session_id ? (
+        // Notes are stored on the triage summary; without one they were lost.
+        <section id="exam-notes" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 shadow-card">
+          <h2 className="text-lg font-bold text-navy">ملاحظات الطبيب</h2>
+          <p className="text-sm text-gray-600">الزيارة دي من غير تقييم أولي، فملاحظاتك بتتكتب وتتحفظ في «ملخص الكشف» ضمن وثائق الكشف.</p>
+          <button
+            type="button"
+            onClick={() => openDocument('consultation_summary')}
+            className="px-5 py-2.5 bg-teal-600 text-white text-sm font-semibold rounded-xl hover:bg-teal-700 transition-colors"
+          >
+            افتح ملخص الكشف
+          </button>
+        </section>
+      ) : (
       <section id="exam-notes" className="scroll-mt-28 bg-white rounded-2xl border-t-4 border-teal-600 p-6 space-y-4 shadow-card">
         <h2 className="text-lg font-bold text-navy">ملاحظات الطبيب</h2>
 
@@ -928,6 +982,7 @@ export default function ConsultationPage() {
           )}
         </div>
       </section>
+      )}
 
       {/* What the patient owes: visit price plus extras from the saved price list */}
       <ExamBillingCard bookingId={bookingId} flow={flow} lang="ar" onChanged={reloadFlow} />
@@ -951,7 +1006,7 @@ export default function ConsultationPage() {
           )}
 
           {/* Accordion: Prescription */}
-          <div className="bg-white rounded-2xl overflow-hidden shadow-card">
+          <div id="exam-prescription" className="scroll-mt-28 bg-white rounded-2xl overflow-hidden shadow-card">
             <button
               type="button"
               onClick={() => toggleAccordion('prescription')}
@@ -968,6 +1023,7 @@ export default function ConsultationPage() {
             {openAccordion === 'prescription' && (
               <div className="px-6 pb-6 border-t border-gray-100">
                 <PrescriptionForm
+                  defaultOpen
                   onPreview={(formData) => handleDocPreview('prescription', formData as unknown as Record<string, unknown>)}
                   onSubmit={(formData) => handleDocSubmit('prescription', formData as unknown as Record<string, unknown>)}
                   loading={docLoading}
@@ -1034,7 +1090,7 @@ export default function ConsultationPage() {
           </div>
 
           {/* Accordion: Consultation Summary */}
-          <div className="bg-white rounded-2xl overflow-hidden shadow-card">
+          <div id="exam-consultation_summary" className="scroll-mt-28 bg-white rounded-2xl overflow-hidden shadow-card">
             <button
               type="button"
               onClick={() => toggleAccordion('consultation_summary')}
@@ -1051,6 +1107,7 @@ export default function ConsultationPage() {
             {openAccordion === 'consultation_summary' && (
               <div className="px-6 pb-6 border-t border-gray-100">
                 <ConsultationSummaryForm
+                  defaultOpen
                   onAutoSave={() => {/* auto-save handled by form */}}
                   onSubmit={(formData) => handleDocSubmit('consultation_summary', formData as unknown as Record<string, unknown>)}
                   loading={docLoading}

@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { toVisitType } from '@/lib/doctor/visit-types';
 import { isAt, onlyAt, workDay } from '@/lib/doctor/work-place';
+import { openWalkInExam } from '@/lib/doctor/walk-in-exam';
 import { announceRegistered as announce, cairoToday, enqueue as enqueueEntry, primaryTenant, type QueueSource } from '@/lib/doctor/queue';
 import {
   sendCalledNotification,
@@ -24,7 +25,7 @@ export const dynamic = 'force-dynamic';
  *   - clinic_invoices (what was billed / paid, incl. the insurance share)
  *
  * POST runs the front-desk actions a doctor without a receptionist needs:
- * check_in, walk_in, call_next, call, complete, no_show. They mirror the admin
+ * check_in, walk_in, call_next, call, complete, no_show, open_exam. They mirror the admin
  * reception endpoints (apps/admin/app/api/admin/queue/*) but are scoped to the
  * doctor's own rows instead of a tenant admin.
  */
@@ -133,6 +134,12 @@ const T = {
   noneWaiting: { ar: 'مفيش مرضى في الانتظار', en: 'No patients waiting' },
   nameRequired: { ar: 'اسم المريض مطلوب', en: 'Patient name is required' },
   phoneRequired: { ar: 'رقم موبايل المريض مطلوب ولازم يكون صحيح', en: 'A valid patient phone number is required' },
+  doctorOnly: { ar: 'الكشف بيفتحه الطبيب بس', en: 'Only the doctor can open the exam' },
+  examPhone: {
+    ar: 'المريض ده متسجل من غير رقم موبايل صحيح، فمينفعش نفتحله كشف',
+    en: 'This patient was added without a valid phone number, so an exam cannot be opened',
+  },
+  examClosed: { ar: 'الزيارة دي اتقفلت من غير كشف', en: 'This visit was closed without an exam' },
   badAction: { ar: 'إجراء غير معروف', en: 'Unknown action' },
   messageRequired: { ar: 'اكتب الرسالة اللي عايز تبعتها', en: 'Write the message to send' },
   nobodyToNotify: { ar: 'مفيش مرضى ليهم رقم موبايل نبعتلهم', en: 'There is nobody with a phone number to notify' },
@@ -312,7 +319,8 @@ export async function GET(request: NextRequest) {
         queue_id: q.id,
         booking_id: q.booking_id,
         queue_number: q.queue_number,
-        appointment_datetime: booking?.appointment_datetime ?? null,
+        // A walk-in has no appointment, even once its exam was opened.
+        appointment_datetime: q.source === 'walk_in' ? null : (booking?.appointment_datetime ?? null),
         arrived_at: q.arrived_at,
         source: q.source === 'walk_in' ? 'walk_in' : 'booking',
         self_check_in: q.source === 'self_check_in',
@@ -413,7 +421,7 @@ export async function GET(request: NextRequest) {
 // ─── POST ───────────────────────────────────────────────────────────────────
 
 interface ActionBody {
-  action?: 'check_in' | 'walk_in' | 'call_next' | 'call' | 'complete' | 'no_show' | 'notify_waiting';
+  action?: 'check_in' | 'walk_in' | 'call_next' | 'call' | 'complete' | 'no_show' | 'notify_waiting' | 'open_exam';
   /** notify_waiting: the note to send, and whether patients not yet arrived get it too. */
   message?: string;
   audience?: 'waiting' | 'all';
@@ -743,6 +751,23 @@ export async function POST(request: NextRequest) {
         }
 
         return NextResponse.json({ success: true });
+      }
+
+      case 'open_exam': {
+        // The exam is the doctor's; assistants run the front desk.
+        if (account.actor.role !== 'doctor') {
+          return NextResponse.json({ error: T.doctorOnly[locale] }, { status: 403 });
+        }
+        const entry = await ownQueueEntry(body.queue_id);
+        if (!entry) {
+          return NextResponse.json({ error: T.notFound[locale] }, { status: 404 });
+        }
+        const opened = await openWalkInExam(supabase, doctorId, entry, account.actor);
+        if ('problem' in opened) {
+          const why = opened.problem === 'phone' ? T.examPhone : T.examClosed;
+          return NextResponse.json({ error: why[locale] }, { status: 409 });
+        }
+        return NextResponse.json({ success: true, booking_id: opened.booking_id });
       }
 
       default:
