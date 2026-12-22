@@ -11,7 +11,7 @@ export const CLINICAL_KINDS = [
 
 /** Front-desk lists: assistants read and add to these too, never the clinical ones. */
 export const DESK_KINDS = [
-  'complaint', 'booking_note', 'cancel_note', 'day_off', 'invoice_item', 'expense', 'visit_type', 'reject_reason', 'message',
+  'complaint', 'since', 'booking_note', 'cancel_note', 'day_off', 'invoice_item', 'expense', 'visit_type', 'reject_reason', 'message',
 ] as const;
 
 export type ChoiceKind = (typeof CLINICAL_KINDS)[number] | (typeof DESK_KINDS)[number] | `field:${string}`;

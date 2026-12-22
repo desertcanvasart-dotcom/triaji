@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { onlyDigits } from '@triaji/shared/constants/phone';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { doctorPlaces } from '@/lib/doctor/locations';
 
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
   // this doctor's bookings only.
   let patientFilter: string | null = null;
   if (q) {
-    const digits = q.replace(/\D/g, '');
+    const digits = onlyDigits(q);
     const safe = q.replace(/[%,().*]/g, ' ').trim();
     const filters: string[] = [];
     if (safe) filters.push(`name_ar.ilike.*${safe}*`);

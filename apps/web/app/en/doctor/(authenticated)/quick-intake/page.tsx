@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import ChoiceInput from '@/components/doctor/ChoiceInput';
+import { useState } from 'react';
+import { onlyDigits } from '@triaji/shared/constants/phone';
+import SymptomList, { addSymptom, symptomsText, type Symptom } from '@/components/doctor/SymptomList';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -18,7 +19,7 @@ interface IntakeForm {
   age: string;
   isSmoker: boolean;
   chronicConditions: ChronicCondition[];
-  symptoms: string;
+  symptoms: Symptom[];
 }
 
 interface RedFlag {
@@ -49,7 +50,7 @@ const INITIAL_FORM: IntakeForm = {
   age: '',
   isSmoker: false,
   chronicConditions: INITIAL_CONDITIONS.map((c) => ({ ...c })),
-  symptoms: '',
+  symptoms: [],
 };
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -77,14 +78,21 @@ export default function QuickIntakePage() {
   const [error, setError] = useState('');
   const [result, setResult] = useState<IntakeResult | null>(null);
 
-  const isFormValid = form.sex !== null && form.age.trim() !== '' && form.symptoms.trim() !== '';
+  // Typed but not added yet still counts as a symptom.
+  const [draft, setDraft] = useState('');
+  const [showMissing, setShowMissing] = useState(false);
+  const missing = [
+    form.sex === null && "choose the patient's sex",
+    form.age === '' && "enter the patient's age",
+    form.symptoms.length === 0 && draft.trim().length < 2 && 'add at least one symptom',
+  ].filter((x): x is string => !!x);
 
   function updateSex(sex: BiologicalSex) {
     setForm((prev) => ({ ...prev, sex }));
   }
 
   function updateAge(age: string) {
-    const cleaned = age.replace(/\D/g, '');
+    const cleaned = onlyDigits(age).slice(0, 3);
     setForm((prev) => ({ ...prev, age: cleaned }));
   }
 
@@ -101,12 +109,19 @@ export default function QuickIntakePage() {
     }));
   }
 
-  function updateSymptoms(symptoms: string) {
+  function updateSymptoms(symptoms: Symptom[]) {
     setForm((prev) => ({ ...prev, symptoms }));
   }
 
-  const handleSubmit = useCallback(async () => {
-    if (!isFormValid) return;
+  const handleSubmit = async () => {
+    if (missing.length > 0) {
+      setShowMissing(true);
+      return;
+    }
+    const symptoms = addSymptom(form.symptoms, draft);
+    updateSymptoms(symptoms);
+    setDraft('');
+    setShowMissing(false);
 
     setIsSubmitting(true);
     setError('');
@@ -120,7 +135,7 @@ export default function QuickIntakePage() {
         chronic_conditions: form.chronicConditions
           .filter((c) => c.checked)
           .map((c) => c.key),
-        symptoms_text: form.symptoms.trim(),
+        symptoms_text: symptomsText(symptoms, 'en'),
         locale: 'en',
       };
 
@@ -143,7 +158,7 @@ export default function QuickIntakePage() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [form, isFormValid]);
+  };
 
   function handleReset() {
     setForm({
@@ -152,6 +167,8 @@ export default function QuickIntakePage() {
     });
     setResult(null);
     setError('');
+    setDraft('');
+    setShowMissing(false);
   }
 
   return (
@@ -274,18 +291,13 @@ export default function QuickIntakePage() {
           {/* Step 2: Symptoms */}
           <section className="bg-white rounded-2xl p-6 space-y-4 shadow-card">
             <h2 className="text-lg font-bold text-navy">Symptoms</h2>
-            <ChoiceInput
-              kind="complaint"
-              side="en"
+            <SymptomList
               lang="en"
-              multiline
               value={form.symptoms}
               onChange={updateSymptoms}
-              placeholder="e.g. Severe headache since morning with fever and neck pain"
-              rows={5}
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm outline-none transition-colors focus:border-teal-500 bg-white resize-y leading-relaxed"
+              draft={draft}
+              onDraft={setDraft}
             />
-            <p className="text-xs text-gray-400">Describe the patient&apos;s symptoms</p>
           </section>
 
           {/* Error */}
@@ -293,11 +305,17 @@ export default function QuickIntakePage() {
             <div className="bg-rose-50 text-rose-700 rounded-xl p-3 text-sm">{error}</div>
           )}
 
+          {showMissing && missing.length > 0 && (
+            <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-900">
+              Still missing: {missing.join(', ')}
+            </p>
+          )}
+
           {/* Step 3: Submit */}
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={!isFormValid || isSubmitting}
+            disabled={isSubmitting}
             className="w-full bg-teal-600 text-white font-bold py-4 rounded-xl hover:bg-teal-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-base"
           >
             {isSubmitting ? 'Analyzing...' : 'Run immediate assessment'}

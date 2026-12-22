@@ -1,5 +1,6 @@
 'use client';
 
+import { onlyDigits } from '@triaji/shared/constants/phone';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -158,7 +159,7 @@ export default function DoctorForgotPasswordPage() {
                 <input
                   type="text"
                   value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onChange={(e) => setOtp(onlyDigits(e.target.value).slice(0, 6))}
                   placeholder="000000"
                   inputMode="numeric"
                   autoFocus

@@ -498,6 +498,20 @@ const IMAGING_REASONS = parse(`
 فحص دوري|Screening
 `);
 
+const SINCE = parse(`
+من ساعات قليلة|For a few hours
+من النهارده|Since today
+من امبارح|Since yesterday
+من يومين|For 2 days
+من 3 أيام|For 3 days
+من أسبوع|For a week
+من أسبوعين|For 2 weeks
+من شهر|For a month
+من أكتر من 3 شهور|For more than 3 months
+من سنة أو أكتر|For a year or more
+بييجي ويروح|Comes and goes
+`);
+
 const COMPLAINTS = parse(`
 صداع|Headache
 ارتفاع في الحرارة|Fever
@@ -771,6 +785,7 @@ const LISTS: Partial<Record<string, Choice[]>> = {
   imaging_region: IMAGING_REGIONS,
   imaging_reason: IMAGING_REASONS,
   complaint: COMPLAINTS,
+  since: SINCE,
   history: [...HISTORY, ...COMPLAINTS],
   examination: EXAMINATION,
   plan: PLANS,

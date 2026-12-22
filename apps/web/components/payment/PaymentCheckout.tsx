@@ -14,6 +14,7 @@
  * - Safe area padding for iOS notch
  */
 
+import { onlyDigits } from '@triaji/shared/constants/phone';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { t, type Lang } from '@triaji/shared/i18n/strings';
@@ -555,7 +556,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
                 dir="ltr"
                 placeholder="010XXXXXXXX"
                 value={vfPhone}
-                onChange={(e) => setVfPhone(e.target.value.replace(/\D/g, ''))}
+                onChange={(e) => setVfPhone(onlyDigits(e.target.value))}
                 maxLength={11}
                 className="w-full border border-gray-300 rounded-xl px-4 py-3 text-lg text-center font-mono min-h-[48px] focus:outline-none focus:ring-2 focus:ring-rose-500 focus:border-transparent"
               />
