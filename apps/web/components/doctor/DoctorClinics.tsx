@@ -19,7 +19,14 @@ interface Governorate {
   name_en: string | null;
 }
 
+interface Facility {
+  id: string;
+  name_ar: string;
+  name_en: string | null;
+}
+
 interface Draft {
+  tenant_id: string;
   name_ar: string;
   name_en: string;
   address_ar: string;
@@ -64,6 +71,13 @@ const T = {
   noHours: { ar: 'مواعيد العمل مش متسجلة', en: 'No working hours yet' },
   egp: { ar: 'ج.م', en: 'EGP' },
   // editor
+  facility: { ar: 'العيادة دي جوه منشأة على دكتور تريو؟', en: 'Is this clinic inside a facility on DoctorTrio?' },
+  noFacility: { ar: 'لأ، عيادة مستقلة', en: 'No, it is separate' },
+  oldFacility: { ar: 'المنشأة الحالية', en: 'Current facility' },
+  facilityHint: {
+    ar: 'صفحة المنشأة بتعرض للمرضى مواعيد وسعر العيادة دي بس.',
+    en: "The facility's page then shows patients this clinic's times and price only.",
+  },
   newTitle: { ar: 'عيادة جديدة', en: 'New clinic' },
   editTitle: { ar: 'تعديل العيادة', en: 'Edit clinic' },
   nameAr: { ar: 'اسم العيادة', en: 'Clinic name (Arabic)' },
@@ -111,6 +125,7 @@ const DAY_NAMES: Record<Day, { ar: string; en: string }> = {
 };
 
 const emptyDraft = (): Draft => ({
+  tenant_id: '',
   name_ar: '',
   name_en: '',
   address_ar: '',
@@ -127,6 +142,7 @@ const emptyDraft = (): Draft => ({
 });
 
 const toDraft = (l: DoctorLocation): Draft => ({
+  tenant_id: l.tenant_id ?? '',
   name_ar: l.name_ar,
   name_en: l.name_en ?? '',
   address_ar: l.address_ar ?? '',
@@ -154,6 +170,7 @@ export default function DoctorClinics({ lang }: { lang: Lang }) {
 
   const [places, setPlaces] = useState<DoctorLocation[] | null>(null);
   const [govs, setGovs] = useState<Governorate[]>([]);
+  const [facilities, setFacilities] = useState<Facility[]>([]);
   const [max, setMax] = useState(5);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
@@ -170,6 +187,7 @@ export default function DoctorClinics({ lang }: { lang: Lang }) {
       if (!res.ok) throw new Error(body.error || T.failed[lang]);
       setPlaces(body.locations as DoctorLocation[]);
       setGovs((body.governorates as Governorate[]) ?? []);
+      setFacilities((body.facilities as Facility[]) ?? []);
       if (typeof body.max === 'number') setMax(body.max);
     } catch (e) {
       setError(e instanceof Error ? e.message : T.failed[lang]);
@@ -188,6 +206,11 @@ export default function DoctorClinics({ lang }: { lang: Lang }) {
   const govName = (id: string | null) => {
     const g = govs.find((x) => x.id === id);
     return g ? (lang === 'en' ? g.name_en || g.name_ar : g.name_ar) : '';
+  };
+
+  const facilityName = (id: string | null) => {
+    const f = facilities.find((x) => x.id === id);
+    return f ? (lang === 'en' ? f.name_en || f.name_ar : f.name_ar) : '';
   };
 
   function setDraft(patch: Partial<Draft>) {
@@ -238,6 +261,7 @@ export default function DoctorClinics({ lang }: { lang: Lang }) {
     const d = editing.draft;
     const payload = {
       locale: lang,
+      tenant_id: d.tenant_id || null,
       name_ar: d.name_ar,
       name_en: d.name_en,
       address_ar: d.address_ar,
@@ -352,6 +376,23 @@ export default function DoctorClinics({ lang }: { lang: Lang }) {
           <span className={label}>{t('phone')}</span>
           <input value={editing.draft.phone} onChange={(e) => setDraft({ phone: e.target.value })} inputMode="tel" dir="ltr" maxLength={30} className={input} />
         </label>
+        {(facilities.length > 0 || editing.draft.tenant_id) && (
+          <label className="block sm:col-span-2">
+            <span className={label}>{t('facility')}</span>
+            <select value={editing.draft.tenant_id} onChange={(e) => setDraft({ tenant_id: e.target.value })} className={input}>
+              <option value="">{t('noFacility')}</option>
+              {editing.draft.tenant_id && !facilityName(editing.draft.tenant_id) && (
+                <option value={editing.draft.tenant_id}>{t('oldFacility')}</option>
+              )}
+              {facilities.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {lang === 'en' ? f.name_en || f.name_ar : f.name_ar}
+                </option>
+              ))}
+            </select>
+            <span className="mt-1 block text-xs text-gray-400">{t('facilityHint')}</span>
+          </label>
+        )}
       </div>
 
       <fieldset className="space-y-2">
@@ -504,6 +545,11 @@ export default function DoctorClinics({ lang }: { lang: Lang }) {
                       {p.is_main && <span className="rounded-full bg-teal-600 px-2 py-0.5 text-xs font-semibold text-white">{t('main')}</span>}
                       {!p.is_active && <span className="rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-600">{t('off')}</span>}
                     </h2>
+                    {facilityName(p.tenant_id) && (
+                      <p className="text-sm font-medium text-teal-700">
+                        🏥 <bdi>{facilityName(p.tenant_id)}</bdi>
+                      </p>
+                    )}
                     <p className="text-sm text-gray-700">
                       {[p.address_ar, p.area_ar, govName(p.governorate_id)].filter(Boolean).join('، ') || '—'}
                     </p>
