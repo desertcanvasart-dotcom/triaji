@@ -121,7 +121,7 @@ entry is `METHOD /api/path — purpose`. Some routes expose multiple verbs on on
 - `POST /api/phone/recording-status` · `POST /api/phone/callback-answer` · `POST /api/phone/callback-status`
 
 ## payments/* & webhooks/* — Payments (public + signature)
-- `POST /api/payments/initiate` — initiate a payment · `GET /api/payments/[reference]` — status
+- `POST /api/payments/initiate` — `{ reference, provider, lang? }`: pay again for what an earlier payment was for · `GET /api/payments/[reference]` — status
 - `POST /api/webhooks/fawry|paymob|vodafone` — payment provider callbacks
 - `POST /api/webhooks/lab-chain/alborg|alfa|almokhtabar` — lab results webhooks
 

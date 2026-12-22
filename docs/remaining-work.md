@@ -68,7 +68,7 @@ for those lacking `default`.
 - **Lab payments — DECIDED 2026-09-10: EXCLUDED from v1 (pay-at-lab).** Patients book & see the
   total but pay on-site / on home-collection delivery; the platform collects no lab payment online
   in v1. Not a bug — the booking flow ends cleanly and nothing is broken. The `lab_invoice` payable
-  is fully wired but dormant: `payments/initiate` requires a caller-supplied `amount_egp` (lookup
+  is fully wired but dormant: `initiatePayment` requires a server-side caller to pass `amountEgp` (lookup
   keyed to `lab_order_routing`, returns 0), `payments/[reference]` shows the chain_order_id, and the
   webhook `updateLabInvoice` is a no-op (payment_transactions is the source of truth). To enable
   later, add a durable amount (min: `lab_order_routing.patient_pays_egp`; full: a `lab_invoices`

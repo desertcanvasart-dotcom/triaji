@@ -18,6 +18,7 @@ import { onlyDigits } from '@triaji/shared/constants/phone';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { t, type Lang } from '@triaji/shared/i18n/strings';
+import { startFromPage, successPath } from '@/lib/payments/start-from-page';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -84,9 +85,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
 
       if (data.status === 'completed') {
         setState('success');
-        router.push(
-          `/${lang}/pay/success?reference=${reference}&amount=${data.amount_egp}&method=${data.provider}`,
-        );
+        router.push(successPath(lang, reference, data.amount_egp, data.provider));
         return;
       }
 
@@ -113,21 +112,19 @@ export default function PaymentCheckout({ reference, lang }: Props) {
 
   // ─── Polling for Vodafone Cash ─────────────────────────────────────────────
 
-  const startPolling = useCallback(() => {
+  const startPolling = useCallback((startedReference: string) => {
     if (pollRef.current) clearInterval(pollRef.current);
 
     pollRef.current = setInterval(async () => {
       try {
-        const res = await fetch(`/api/payments/${reference}`);
+        const res = await fetch(`/api/payments/${startedReference}`);
         if (!res.ok) return;
 
         const data: PaymentData = await res.json();
 
         if (data.status === 'completed') {
           if (pollRef.current) clearInterval(pollRef.current);
-          router.push(
-            `/${lang}/pay/success?reference=${reference}&amount=${data.amount_egp}&method=${data.provider}`,
-          );
+          router.push(successPath(lang, startedReference, data.amount_egp, data.provider));
         } else if (data.status === 'failed') {
           if (pollRef.current) clearInterval(pollRef.current);
           setState('failed');
@@ -139,7 +136,7 @@ export default function PaymentCheckout({ reference, lang }: Props) {
         // Silent retry on next poll
       }
     }, 5000);
-  }, [reference, lang, router]);
+  }, [lang, router]);
 
   useEffect(() => {
     return () => {
@@ -155,76 +152,50 @@ export default function PaymentCheckout({ reference, lang }: Props) {
   };
 
   const handlePaymobRedirect = () => {
-    // Initiate payment then redirect
-    setState('processing');
-    initiateAndRedirect('paymob');
+    startPayment('paymob');
   };
 
   const handleFawryOnlineRedirect = () => {
-    setState('processing');
-    initiateAndRedirect('fawry');
+    startPayment('fawry');
   };
 
   const handleVodafoneSubmit = () => {
     if (!vfPhone || vfPhone.length < 11) return;
+    startPayment('vodafone_cash');
+  };
+
+  const startPayment = async (provider: PaymentMethod) => {
     setState('processing');
-    initiateVodafone();
-  };
+    const outcome = await startFromPage(payment?.triaji_reference ?? reference, provider, lang);
 
-  const initiateAndRedirect = async (provider: PaymentMethod) => {
-    try {
-      const res = await fetch('/api/payments/initiate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          payable_type: payment?.payable_type,
-          payable_id: payment?.id,
-          provider,
-          return_url: `${window.location.origin}/${lang}/pay/success?reference=${reference}`,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (data.paymentUrl) {
-        window.location.href = data.paymentUrl;
-      } else if (data.fawryCode) {
-        // Reload to show Fawry code
-        await fetchPayment();
-        setState('selecting_method');
-        setSelectedMethod('fawry');
-      } else {
-        setState('failed');
-        setError(data.error ?? t('payment.errorOccurred', lang));
-      }
-    } catch {
-      setState('failed');
-      setError(t('payment.errorOccurred', lang));
+    if (outcome.kind === 'cancelled' && payment?.payable_type === 'booking') {
+      setState('expired');
+      return;
     }
-  };
+    if (outcome.kind === 'already_paid' && outcome.successPath) {
+      router.push(outcome.successPath);
+      return;
+    }
+    if (outcome.kind !== 'started') {
+      setState('failed');
+      setError(t(outcome.kind === 'already_paid' ? 'payment.invoicePaid' : 'payment.errorOccurred', lang));
+      return;
+    }
 
-  const initiateVodafone = async () => {
-    try {
-      const res = await fetch('/api/payments/initiate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          payable_type: payment?.payable_type,
-          payable_id: payment?.id,
-          provider: 'vodafone_cash',
-        }),
-      });
+    // This is a new payment with its own reference, and the provider confirms that
+    // one. Follow it, and put it in the address so a reload or "back" does too.
+    const { reference: startedReference, paymentUrl, fawryCode } = outcome;
+    setPayment((p) => p && { ...p, triaji_reference: startedReference, provider, fawry_code: fawryCode });
+    window.history.replaceState(null, '', `/${lang}/pay/${startedReference}`);
 
-      const data = await res.json();
-
-      if (data.reference) {
-        // Start polling for VF Cash confirmation
-        startPolling();
-      } else {
-        setState('failed');
-        setError(data.error ?? t('payment.errorOccurred', lang));
-      }
-    } catch {
+    if (paymentUrl) {
+      window.location.href = paymentUrl;
+    } else if (provider === 'vodafone_cash') {
+      startPolling(startedReference);
+    } else if (fawryCode) {
+      setState('selecting_method');
+      setSelectedMethod('fawry');
+    } else {
       setState('failed');
       setError(t('payment.errorOccurred', lang));
     }
