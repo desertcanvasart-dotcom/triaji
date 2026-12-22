@@ -109,8 +109,7 @@ export default function WidgetPage() {
     primaryColor: '${config.primary_color}',
   };
 </script>
-<script src="https://app.doctortrio.online/widget.js" async></script>
-<div id="triaji-widget"></div>`;
+<script src="https://app.doctortrio.online/widget.js" async></script>`;
   }
 
   if (loading) {
