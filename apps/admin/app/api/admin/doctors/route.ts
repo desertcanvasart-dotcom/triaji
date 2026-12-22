@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, tenantScope } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
+import { readableDbError } from '@/lib/db-error';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,7 +96,7 @@ export async function GET(request: NextRequest) {
   const { data, count, error } = await query;
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: readableDbError(error, 'load the doctors') }, { status: 500 });
   }
 
   return NextResponse.json({
@@ -135,7 +136,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (body['consultation_fee_egp'] !== undefined && body['consultation_fee_egp'] <= 0) {
+  if (body['consultation_fee_egp'] != null && !(Number(body['consultation_fee_egp']) > 0)) {
     return NextResponse.json(
       { error: 'Consultation fee must be a positive number.' },
       { status: 400 }
@@ -171,7 +172,7 @@ export async function POST(request: NextRequest) {
     bio_en: body['bio_en'] ?? null,
     photo_url: body['photo_url'] ?? null,
     years_of_experience: body['years_of_experience'] ?? null,
-    accepts_new_patients: body['accepts_new_patients'] ?? true,
+    accepting_new_patients: body['accepting_new_patients'] ?? true,
     available_for_booking: body['available_for_booking'] ?? true,
     insurance_providers: body['insurance_providers'] ?? [],
     tenant_id: tenantId,
@@ -185,7 +186,7 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: readableDbError(error, 'save this doctor') }, { status: 500 });
   }
 
   // Mirror the affiliation into doctor_tenants (no-op before migration 065).

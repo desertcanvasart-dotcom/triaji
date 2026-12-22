@@ -30,7 +30,7 @@ export default function EditDoctorPage({ params }: { params: Promise<{ id: strin
     bio_ar: '',
     bio_en: '',
     years_of_experience: '',
-    accepts_new_patients: true,
+    accepting_new_patients: true,
     available_for_booking: true,
   });
 
@@ -62,7 +62,7 @@ export default function EditDoctorPage({ params }: { params: Promise<{ id: strin
           bio_ar: d.bio_ar ?? '',
           bio_en: d.bio_en ?? '',
           years_of_experience: d.years_of_experience?.toString() ?? '',
-          accepts_new_patients: d.accepts_new_patients ?? true,
+          accepting_new_patients: d.accepting_new_patients ?? true,
           available_for_booking: d.available_for_booking ?? true,
         });
       }
@@ -211,7 +211,7 @@ export default function EditDoctorPage({ params }: { params: Promise<{ id: strin
         </div>
         <div className="flex gap-6">
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={form.accepts_new_patients} onChange={(e) => updateField('accepts_new_patients', e.target.checked)} className="rounded border-gray-300" />
+            <input type="checkbox" checked={form.accepting_new_patients} onChange={(e) => updateField('accepting_new_patients', e.target.checked)} className="rounded border-gray-300" />
             Accepting new patients
           </label>
           <label className="flex items-center gap-2 text-sm">

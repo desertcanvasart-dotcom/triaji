@@ -5,6 +5,7 @@
  *
  * The access token is simply the admin user's id.
  */
+import { randomUUID } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
@@ -32,7 +33,16 @@ const COLUMNS: Record<string, string[]> = {
     'completed_at', 'created_at',
   ],
   patients: ['id', 'tenant_id', 'phone_number', 'name_ar'],
-  doctors: ['id', 'tenant_id', 'name_ar', 'is_active'],
+  // Live columns plus migration 104 (title_en, phone, bio_en, years_of_experience).
+  doctors: [
+    'id', 'tenant_id', 'name_ar', 'name_en', 'title_ar', 'title_en', 'specialty_id', 'sub_specialty_ids', 'bio_ar',
+    'bio_en', 'photo_url', 'phone', 'languages', 'governorate_id', 'clinic_address_ar', 'location',
+    'consultation_fee_egp', 'accepts_insurance', 'insurance_providers', 'accepting_new_patients',
+    'available_for_booking', 'years_of_experience', 'rating_avg', 'rating_count', 'is_active', 'created_at',
+  ],
+  doctor_tenants: ['doctor_id', 'tenant_id', 'is_primary', 'created_at'],
+  specialties: ['id', 'name_ar', 'name_en', 'is_active'],
+  governorates: ['id', 'name_ar', 'name_en', 'code'],
   bookings: ['id', 'tenant_id', 'status', 'appointment_datetime', 'created_at', 'doctor_id', 'patient_id'],
   clinic_queue: [
     'id', 'tenant_id', 'doctor_id', 'patient_id', 'patient_name_ar', 'patient_phone', 'queue_number', 'source',
@@ -122,8 +132,9 @@ export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Pro
       }
 
       if (req.method === 'POST' || req.method === 'PATCH') {
-        const body = JSON.parse(Buffer.concat(chunks).toString() || '{}') as Row;
-        const bad = Object.keys(body).find(unknown);
+        const body = JSON.parse(Buffer.concat(chunks).toString() || '{}') as Row | Row[];
+        const sent = Array.isArray(body) ? body : [body];
+        const bad = sent.flatMap((row) => Object.keys(row)).find(unknown);
         if (bad) return missing(bad);
         if (!isService) {
           // An UPDATE that matches no visible row is not an error; an INSERT is.
@@ -131,12 +142,14 @@ export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Pro
             ? reply(200, [])
             : reply(403, { code: '42501', message: 'new row violates row-level security policy' });
         }
-        const conflict = url.searchParams.get('on_conflict');
+        const conflict = url.searchParams.get('on_conflict')?.split(',');
         if (req.method === 'POST') {
-          const existing = conflict ? tables[name]!.find((r) => r[conflict] === body[conflict]) : undefined;
-          const row = existing ?? {};
-          if (!existing) tables[name]!.push(row);
-          rows = [Object.assign(row, body)];
+          rows = sent.map((values) => {
+            const existing = conflict && tables[name]!.find((r) => conflict.every((c) => r[c] === values[c]));
+            const row: Row = existing ?? (unknown('id') ? {} : { id: randomUUID() });
+            if (!existing) tables[name]!.push(row);
+            return Object.assign(row, values);
+          });
         } else {
           rows.forEach((r) => Object.assign(r, body));
         }
@@ -221,7 +234,12 @@ export function sampleData(): Record<string, Row[]> {
       config('lab-a'),
     ],
     patients: [{ id: 'patient-1', name_ar: 'منى أحمد', phone_number: '+201000000000' }],
-    doctors: [{ id: 'doctor-1', tenant_id: 'clinic-a', name_ar: 'د. سارة', is_active: true }],
+    doctors: [
+      { id: 'doctor-1', tenant_id: 'clinic-a', name_ar: 'د. سارة', is_active: true },
+      { id: 'doctor-b', tenant_id: 'hospital-b', name_ar: 'د. كريم محمود حسن', phone: '01099999999', is_active: true },
+    ],
+    specialties: [{ id: 'cardiology', name_ar: 'أمراض القلب', name_en: 'Cardiology', is_active: true }],
+    governorates: [{ id: 'cairo', name_ar: 'القاهرة', name_en: 'Cairo', code: 'CAI' }],
     bookings: [
       { id: 'booking-a', tenant_id: 'clinic-a' },
       { id: 'booking-b', tenant_id: 'clinic-b' },
