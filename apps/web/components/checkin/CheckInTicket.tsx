@@ -62,7 +62,7 @@ export default function CheckInTicket({ ticket, lang }: { ticket: string; lang: 
     <main dir={dir} className="min-h-screen bg-slate-100 text-slate-900">
       <TicketPrintStyles />
       <div className="h-40 bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-500" aria-hidden />
-      <div className="mx-auto -mt-32 max-w-sm px-4 pb-12">
+      <div className="relative mx-auto -mt-32 max-w-sm px-4 pb-12">
         <h1 className="no-print mb-4 text-center text-xl font-bold text-white">{t('title')}</h1>
         {invalid ? (
           <p className="rounded-3xl bg-white p-6 text-center text-slate-700 shadow-xl">{t('invalid')}</p>

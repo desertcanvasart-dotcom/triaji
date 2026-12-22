@@ -67,7 +67,7 @@ export function TicketCard({ data, lang }: { data: TicketData; lang: Lang }) {
       </div>
 
       {/* Perforation */}
-      <div className="ticket-perf relative -mt-5 flex items-center" aria-hidden>
+      <div className="ticket-perf relative -mt-5 mb-5 flex items-center" aria-hidden>
         <span className="absolute -start-5 h-10 w-10 rounded-full bg-slate-100" />
         <span className="mx-8 flex-1 border-t-2 border-dashed border-slate-200" />
         <span className="absolute -end-5 h-10 w-10 rounded-full bg-slate-100" />
@@ -126,6 +126,8 @@ export function TicketPrintStyles() {
         @page { size: 80mm auto; margin: 4mm; }
         body * { visibility: hidden !important; }
         .checkin-ticket, .checkin-ticket * { visibility: visible !important; }
+        /* Measure from the paper, not from the page column the ticket sits in. */
+        main :has(.checkin-ticket) { position: static !important; }
         .checkin-ticket { position: absolute !important; inset: 0 auto auto 0 !important; width: 72mm !important;
           box-shadow: none !important; border-radius: 0 !important; }
         .checkin-ticket .ticket-band { background: #fff !important; color: #000 !important; border-bottom: 1px solid #000; padding-bottom: 8px !important; }

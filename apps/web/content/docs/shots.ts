@@ -47,6 +47,8 @@ export const SHOTS: Record<string, { file: string; w: number; h: number }> = {
   'patient-history': { file: 'patient-history.jpg', w: 741, h: 1482 },
   'patient-login': { file: 'patient-login.jpg', w: 741, h: 1482 },
   'patient-medical-record': { file: 'patient-medical-record.jpg', w: 741, h: 1482 },
+  'patient-messages': { file: 'patient-messages.jpg', w: 741, h: 1482 },
   'patient-records': { file: 'patient-records.jpg', w: 741, h: 1482 },
+  'patient-ticket': { file: 'patient-ticket.jpg', w: 741, h: 1482 },
   'provider-register': { file: 'provider-register.jpg', w: 1280, h: 800 },
 };
