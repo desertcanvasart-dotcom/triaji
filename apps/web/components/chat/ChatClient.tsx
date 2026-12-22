@@ -8,6 +8,7 @@ import DoctorList from '@/components/booking/DoctorList';
 import SlotPicker from '@/components/booking/SlotPicker';
 import PatientForm from '@/components/booking/PatientForm';
 import BookingConfirmation from '@/components/booking/BookingConfirmation';
+import { slotLabelsEn } from '@/lib/slots';
 import VoiceButton from '@/components/chat/VoiceButton';
 import LanguageToggle from '@/components/shared/LanguageToggle';
 
@@ -448,7 +449,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
       const result = (await res.json()) as BookingData & { error?: string; paymentReference?: string };
 
       if (res.status === 409) {
-        setBookingError(result.error ?? s.booking.slotConflict[lang]);
+        setBookingError((lang === 'ar' && result.error) || s.booking.slotConflict[lang]);
         setBookingStep('slot-picker');
         return;
       }
@@ -732,8 +733,12 @@ export default function ChatClient({ lang }: ChatClientProps) {
             <BookingConfirmation
               lang={lang}
               doctorNameAr={bookingData.doctorNameAr}
+              doctorNameEn={selectedDoctor?.nameEn ?? undefined}
               doctorId={selectedDoctor?.id ?? ''}
               specialtyNameAr={bookingData.specialtyNameAr}
+              specialtyNameEn={selectedDoctor?.specialtyNameEn ?? undefined}
+              dateEn={slotLabelsEn(bookingData.appointmentDatetime).day}
+              timeEn={slotLabelsEn(bookingData.appointmentDatetime).time}
               dateAr={bookingData.dateAr}
               timeAr={bookingData.timeAr}
               clinicAddressAr={bookingData.clinicAddressAr}
@@ -851,7 +856,8 @@ export default function ChatClient({ lang }: ChatClientProps) {
       {bookingStep === 'slot-picker' && selectedDoctor && (
         <SlotPicker
           doctorId={selectedDoctor.id}
-          doctorNameAr={selectedDoctor.nameAr}
+          doctorName={(lang === 'en' && selectedDoctor.nameEn) || selectedDoctor.nameAr}
+          lang={lang}
           onSelectSlot={handleSelectSlot}
           onClose={() => setBookingStep('none')}
         />

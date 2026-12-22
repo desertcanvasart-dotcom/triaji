@@ -80,6 +80,13 @@ export interface MatchedDoctor {
   insuranceAccepted: boolean;
   insuranceProviderNameAr?: string;
   offersTelehealth: boolean;
+  /** English versions, each present only when it was entered. */
+  nameEn?: string | null;
+  titleEn?: string | null;
+  specialtyNameEn?: string | null;
+  governorateNameEn?: string | null;
+  clinicAddressEn?: string | null;
+  insuranceProviderNameEn?: string | null;
   telehealthFeeEgp: number | null;
   /**
    * The doctor's active clinics (doctor_locations), nearest to the patient
@@ -95,6 +102,8 @@ export interface MatchedPlace {
   addressAr: string | null;
   areaAr: string | null;
   governorateNameAr: string | null;
+  nameEn?: string | null;
+  governorateNameEn?: string | null;
   feeEgp: number | null;
   distanceKm: number | null;
   mapUrl: string | null;
@@ -103,6 +112,7 @@ export interface MatchedPlace {
 export interface DoctorRecommendation {
   doctors: MatchedDoctor[];
   specialtyNameAr: string;
+  specialtyNameEn?: string | null;
   urgencyLevel: 'routine' | 'urgent' | 'emergency';
   summaryAr: string;
 }

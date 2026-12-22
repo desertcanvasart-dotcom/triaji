@@ -24,7 +24,7 @@ export function placeLabel(p: PublicPlace, lang: Lang): string {
 /** "Area, governorate" — the short line under a clinic name. */
 export function placeWhere(p: PublicPlace, lang: Lang): string {
   const gov = lang === 'en' ? p.governorate_en || p.governorate_ar : p.governorate_ar;
-  return [p.area_ar, gov].filter(Boolean).join('، ');
+  return [p.area_ar, gov].filter(Boolean).join(lang === 'en' ? ', ' : '، ');
 }
 
 export default function PlaceChooser({
@@ -40,6 +40,7 @@ export default function PlaceChooser({
 }) {
   const selected = places.find((p) => p.id === selectedId) ?? places[0] ?? null;
   if (!selected) return null;
+  const address = lang === 'en' ? selected.address_en || selected.address_ar : selected.address_ar;
   const nf = (n: number) => n.toLocaleString(lang === 'ar' ? 'ar-EG' : 'en-US');
   const map = selected.lat != null && selected.lng != null ? `https://www.google.com/maps?q=${selected.lat},${selected.lng}` : null;
 
@@ -78,8 +79,8 @@ export default function PlaceChooser({
       )}
       <div className="rounded-xl bg-gray-50 px-3 py-2 text-xs text-gray-600 space-y-0.5">
         {places.length > 1 ? null : <p className="font-semibold text-gray-800">{placeLabel(selected, lang)}</p>}
-        {(selected.address_ar || placeWhere(selected, lang)) && (
-          <p>{[selected.address_ar, placeWhere(selected, lang)].filter(Boolean).join('، ')}</p>
+        {(address || placeWhere(selected, lang)) && (
+          <p>{[address, placeWhere(selected, lang)].filter(Boolean).join(lang === 'en' ? ', ' : '، ')}</p>
         )}
         <p className="flex flex-wrap gap-x-3">
           {selected.fee_egp != null && (

@@ -30,6 +30,7 @@ export interface PublicPlace {
   name_ar: string;
   name_en: string | null;
   address_ar: string | null;
+  address_en: string | null;
   area_ar: string | null;
   governorate_ar: string | null;
   governorate_en: string | null;
@@ -78,7 +79,7 @@ export async function publicPlacesFor(
   const { data, error } = await supabase
     .from('doctor_locations')
     .select(
-      'id, doctor_id, name_ar, name_en, address_ar, area_ar, lat, lng, visit_fee_egp, is_main, sort_order, governorates:governorate_id ( name_ar, name_en )'
+      'id, doctor_id, name_ar, name_en, address_ar, address_en, area_ar, lat, lng, visit_fee_egp, is_main, sort_order, governorates:governorate_id ( name_ar, name_en )'
     )
     .in('doctor_id', doctorIds)
     .eq('is_active', true)
@@ -98,6 +99,7 @@ export async function publicPlacesFor(
       name_ar: r['name_ar'] as string,
       name_en: (r['name_en'] as string | null) ?? null,
       address_ar: (r['address_ar'] as string | null) ?? null,
+      address_en: (r['address_en'] as string | null) ?? null,
       area_ar: (r['area_ar'] as string | null) ?? null,
       governorate_ar: gov?.name_ar ?? null,
       governorate_en: gov?.name_en ?? null,

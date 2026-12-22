@@ -31,6 +31,15 @@ export function formatSlotClock(iso: string, locale = 'en-US'): string {
   });
 }
 
+/** A slot's day and time in English: "Thursday 31 December", "5:00 PM". */
+export function slotLabelsEn(iso: string): { day: string; time: string } {
+  const at = new Date(iso);
+  return {
+    day: at.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(',', ''),
+    time: at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }),
+  };
+}
+
 /** True when [aStart, aStart+aDur) and [bStart, bStart+bDur) overlap (ms + minutes). */
 export function slotsOverlap(aStart: number, aDurMin: number, bStart: number, bDurMin: number): boolean {
   return aStart < bStart + bDurMin * 60_000 && bStart < aStart + aDurMin * 60_000;
