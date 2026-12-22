@@ -1,7 +1,7 @@
 "use client";
 
 import { placeQuery, storedWorkPlace, useWorkPlace } from "@/lib/doctor/work-place-client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Lang } from "@triaji/shared/i18n";
 import { formatSlotClock } from "@/lib/slots";
@@ -150,16 +150,23 @@ export default function AssistantScreen({ lang }: { lang: Lang }) {
   // "I'm at": the clinic this device works at today (stage D).
   const workPlace = useWorkPlace();
 
+  // Only the newest request may fill the screen: after a clinic switch (or on
+  // first load) an older answer can arrive last, for the wrong clinic.
+  const latest = useRef(0);
+
   const load = useCallback(async () => {
+    const mine = ++latest.current;
     try {
       const res = await fetch(`/api/doctor/today?locale=${lang}${placeQuery(workPlace)}`, {
         cache: "no-store",
       });
       if (!res.ok) throw new Error();
-      setData((await res.json()) as TodayData);
+      const next = (await res.json()) as TodayData;
+      if (mine !== latest.current) return;
+      setData(next);
       setLoadError(false);
     } catch {
-      setLoadError(true);
+      if (mine === latest.current) setLoadError(true);
     }
   }, [lang, workPlace]);
 

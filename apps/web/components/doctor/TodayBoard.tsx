@@ -249,23 +249,34 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
   // "I'm at": the clinic this device works at today (stage D).
   const workPlace = useWorkPlace();
 
+  // Only the newest request may fill the screen: after a clinic switch (or on
+  // first load) an older answer can arrive last, for the wrong clinic.
+  const latest = useRef(0);
+  const shownPlace = useRef<string | null>(null);
+
   const load = useCallback(async () => {
+    const mine = ++latest.current;
     try {
       const res = await fetch(`/api/doctor/today?locale=${lang}${placeQuery(workPlace)}`, { cache: 'no-store' });
-      if (!res.ok) {
+      const next = res.ok ? ((await res.json()) as TodayData) : null;
+      if (mine !== latest.current) return;
+      if (!next) {
         setLoadError(true);
         return;
       }
-      const next = (await res.json()) as TodayData;
+      // Another clinic's patients are not new arrivals: no chime for a switch.
+      const nextPlace = next.work_place?.id ?? null;
+      if (nextPlace !== shownPlace.current) arrivedSeen.current = null;
+      shownPlace.current = nextPlace;
       const arrived = new Set(next.rows.filter((r) => r.arrived_at).map((r) => r.key));
       if (arrivedSeen.current && [...arrived].some((id) => !arrivedSeen.current!.has(id))) playChime();
       arrivedSeen.current = arrived;
       setData(next);
       setLoadError(false);
     } catch {
-      setLoadError(true);
+      if (mine === latest.current) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (mine === latest.current) setLoading(false);
     }
   }, [lang, workPlace]);
 
