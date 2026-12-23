@@ -7,7 +7,6 @@ import type { Lang } from '@triaji/shared/i18n';
 
 const t = {
   bookingSuccess: { ar: 'تم الحجز بنجاح', en: 'Booking confirmed' },
-  paymentPending: { ar: 'في انتظار الدفع', en: 'Awaiting payment' },
   appointmentDetails: { ar: 'تفاصيل الموعد', en: 'Appointment details' },
   doctor: { ar: 'الدكتور', en: 'Doctor' },
   specialty: { ar: 'التخصص', en: 'Specialty' },
@@ -16,9 +15,10 @@ const t = {
   address: { ar: 'العنوان', en: 'Address' },
   fee: { ar: 'رسوم الكشف', en: 'Consultation fee' },
   egp: { ar: 'جنيه', en: 'EGP' },
-  payAndConfirm: { ar: 'ادفع وأكد الحجز', en: 'Pay and confirm' },
-  bookWithoutPayment: { ar: 'احجز بدون دفع مسبق', en: 'Book without pre-payment' },
-  redirectingToPayment: { ar: 'جاري التحويل للدفع...', en: 'Redirecting to payment...' },
+  paymentNotStarted: {
+    ar: 'الدفع الأونلاين مش شغال دلوقتي. حجزك مؤكد، وتقدر تدفع في العيادة.',
+    en: 'Online payment is not working right now. Your booking is confirmed and you can pay at the clinic.',
+  },
   confirmationWhatsapp: {
     ar: 'تم إرسال تفاصيل الموعد إلى واتساب',
     en: 'Appointment details sent via WhatsApp',
@@ -30,10 +30,6 @@ const t = {
   confirmationPending: {
     ar: 'سيتم إرسال تفاصيل الموعد قريباً',
     en: 'Appointment details will be sent shortly',
-  },
-  paymentPendingNote: {
-    ar: 'سيتم تأكيد حجزك بعد إتمام الدفع. الموعد محجوز مؤقتاً.',
-    en: 'Your booking will be confirmed after payment. The slot is temporarily held.',
   },
   consentQuestion: {
     ar: 'هل توافق على مشاركة سجلك الطبي مع',
@@ -70,13 +66,8 @@ interface BookingConfirmationProps {
   appointmentDatetime: string;
   onNewSession: () => void;
   onGoHome: () => void;
-  // Payment fields
-  acceptsOnlinePayment?: boolean;
-  bookingId?: string;
-  sessionId?: string;
-  slotId?: string;
-  patientName?: string;
-  phoneNumber?: string;
+  /** The patient chose to pay online, but it was booked without a payment. */
+  paymentNotStarted?: boolean;
 }
 
 // ─── ICS Generation ───────────────────────────────────────────────────────────
@@ -126,16 +117,6 @@ export default function BookingConfirmation(props: BookingConfirmationProps) {
   const isRtl = lang === 'ar';
   const [consentGranted, setConsentGranted] = useState<boolean | null>(null);
   const [consentLoading, setConsentLoading] = useState(false);
-  const [paymentLoading, setPaymentLoading] = useState(false);
-  const [bookingWithoutPayment, setBookingWithoutPayment] = useState(false);
-  const [paymentPending, setPaymentPending] = useState(false);
-
-  const showPaymentOptions =
-    props.acceptsOnlinePayment &&
-    props.consultationFeeEgp !== null &&
-    props.consultationFeeEgp > 0 &&
-    !bookingWithoutPayment &&
-    !paymentPending;
 
   const doctorName = lang === 'en' && props.doctorNameEn ? props.doctorNameEn : props.doctorNameAr;
   const specialtyName = lang === 'en' && props.specialtyNameEn ? props.specialtyNameEn : props.specialtyNameAr;
@@ -164,46 +145,6 @@ export default function BookingConfirmation(props: BookingConfirmationProps) {
     }
   };
 
-  const handlePayAndConfirm = async () => {
-    setPaymentLoading(true);
-    try {
-      const res = await fetch('/api/booking', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          sessionId: props.sessionId,
-          doctorId: props.doctorId,
-          slotId: props.slotId,
-          patientName: props.patientName,
-          phoneNumber: props.phoneNumber,
-          payment_requested: true,
-        }),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        alert(errData.error ?? (lang === 'ar' ? 'خطأ في إنشاء الحجز' : 'Booking error'));
-        setPaymentLoading(false);
-        return;
-      }
-
-      const data = await res.json();
-      // Redirect to payment page
-      if (data.paymentReference) {
-        setPaymentPending(true);
-        window.location.href = `/${lang}/pay/${data.paymentReference}`;
-      }
-    } catch {
-      alert(lang === 'ar' ? 'خطأ في الاتصال' : 'Connection error');
-      setPaymentLoading(false);
-    }
-  };
-
-  const handleBookWithoutPayment = () => {
-    setBookingWithoutPayment(true);
-  };
-
   const channelText =
     props.confirmationChannel === 'whatsapp'
       ? t.confirmationWhatsapp[lang]
@@ -216,10 +157,9 @@ export default function BookingConfirmation(props: BookingConfirmationProps) {
       className="bg-white rounded-2xl p-6 shadow-card text-center animate-fade-in-up"
       dir={isRtl ? 'rtl' : 'ltr'}
     >
-      {/* Success / Payment Pending Icon */}
-      <div className="text-5xl mb-3">{paymentPending ? '⏳' : '✅'}</div>
+      <div className="text-5xl mb-3">✅</div>
       <h2 className="text-xl font-bold text-gray-900 mb-4">
-        {paymentPending ? t.paymentPending[lang] : t.bookingSuccess[lang]}
+        {t.bookingSuccess[lang]}
       </h2>
 
       {/* Appointment Details */}
@@ -256,101 +196,60 @@ export default function BookingConfirmation(props: BookingConfirmationProps) {
         )}
       </div>
 
-      {/* Payment Options — shown when provider accepts online payment */}
-      {showPaymentOptions && (
-        <div className="bg-teal-50 border border-teal-200 rounded-xl p-4 mb-4 space-y-3">
-          <p className={`text-sm text-gray-700 font-medium ${isRtl ? 'text-right' : 'text-left'}`}>
-            {lang === 'ar'
-              ? `رسوم الكشف: ${props.consultationFeeEgp} جنيه`
-              : `Consultation fee: EGP ${props.consultationFeeEgp}`}
+      {props.paymentNotStarted && (
+        <div role="status" className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 mb-4">
+          <p className="text-sm text-yellow-800">{t.paymentNotStarted[lang]}</p>
+        </div>
+      )}
+
+      <p className="text-sm text-teal-600 font-medium mb-1">{channelText}</p>
+      <p className="text-xs text-gray-400 mb-4 ltr-nums">{props.confirmationSentTo}</p>
+
+      {/* History consent */}
+      {consentGranted === null ? (
+        <div className={`bg-teal-50 rounded-xl p-4 mb-4 ${isRtl ? 'text-right' : 'text-left'}`}>
+          <p className="text-sm text-gray-700 mb-3">
+            {t.consentQuestion[lang]} {doctorName} {t.consentBefore[lang]}
           </p>
-
-          <button
-            onClick={handlePayAndConfirm}
-            disabled={paymentLoading}
-            className="w-full bg-teal-600 text-white py-3 rounded-xl font-semibold hover:bg-teal-700 transition-colors disabled:opacity-50"
-          >
-            {paymentLoading
-              ? t.redirectingToPayment[lang]
-              : `${t.payAndConfirm[lang]} \uD83D\uDCB3`}
-          </button>
-
-          <button
-            onClick={handleBookWithoutPayment}
-            disabled={paymentLoading}
-            className="w-full border border-teal-600 text-teal-600 py-3 rounded-xl font-semibold hover:bg-teal-50 transition-colors disabled:opacity-50"
-          >
-            {t.bookWithoutPayment[lang]}
-          </button>
+          <div className="flex gap-2 justify-center">
+            <button
+              onClick={() => handleConsent(true)}
+              disabled={consentLoading}
+              className="bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-teal-700 disabled:opacity-50"
+            >
+              {t.consentYes[lang]}
+            </button>
+            <button
+              onClick={() => handleConsent(false)}
+              disabled={consentLoading}
+              className="border border-gray-300 text-gray-600 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-gray-50 disabled:opacity-50"
+            >
+              {t.consentNo[lang]}
+            </button>
+          </div>
         </div>
-      )}
-
-      {/* Payment pending note */}
-      {paymentPending && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-3 mb-4">
-          <p className="text-sm text-yellow-800">{t.paymentPendingNote[lang]}</p>
-        </div>
-      )}
-
-      {/* Confirmation message — shown when NOT in payment flow */}
-      {!showPaymentOptions && !paymentPending && (
-        <>
-          <p className="text-sm text-teal-600 font-medium mb-1">{channelText}</p>
-          <p className="text-xs text-gray-400 mb-4 ltr-nums">{props.confirmationSentTo}</p>
-        </>
-      )}
-
-      {/* History consent — shown when booking is confirmed (no payment flow or after payment) */}
-      {!showPaymentOptions && !paymentPending && (
-        <>
-          {consentGranted === null ? (
-            <div className={`bg-teal-50 rounded-xl p-4 mb-4 ${isRtl ? 'text-right' : 'text-left'}`}>
-              <p className="text-sm text-gray-700 mb-3">
-                {t.consentQuestion[lang]} {doctorName} {t.consentBefore[lang]}
-              </p>
-              <div className="flex gap-2 justify-center">
-                <button
-                  onClick={() => handleConsent(true)}
-                  disabled={consentLoading}
-                  className="bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-teal-700 disabled:opacity-50"
-                >
-                  {t.consentYes[lang]}
-                </button>
-                <button
-                  onClick={() => handleConsent(false)}
-                  disabled={consentLoading}
-                  className="border border-gray-300 text-gray-600 px-4 py-2 rounded-lg text-sm font-semibold hover:bg-gray-50 disabled:opacity-50"
-                >
-                  {t.consentNo[lang]}
-                </button>
-              </div>
-            </div>
-          ) : consentGranted ? (
-            <p className="text-sm text-teal-600 mb-4">{t.consentGranted[lang]}</p>
-          ) : (
-            <p className="text-sm text-gray-400 mb-4">{t.consentDenied[lang]}</p>
-          )}
-        </>
+      ) : consentGranted ? (
+        <p className="text-sm text-teal-600 mb-4">{t.consentGranted[lang]}</p>
+      ) : (
+        <p className="text-sm text-gray-400 mb-4">{t.consentDenied[lang]}</p>
       )}
 
       {/* Actions */}
       <div className="space-y-2">
-        {!paymentPending && (
-          <button
-            onClick={() => {
-              const ics = generateICS({
-                doctorNameAr: props.doctorNameAr,
-                specialtyNameAr: props.specialtyNameAr,
-                clinicAddressAr: props.clinicAddressAr,
-                appointmentDatetime: props.appointmentDatetime,
-              });
-              downloadICS(ics);
-            }}
-            className="w-full border border-teal-600 text-teal-600 py-3 rounded-xl font-semibold hover:bg-teal-50 transition-colors"
-          >
-            &#128197; {t.addToCalendar[lang]}
-          </button>
-        )}
+        <button
+          onClick={() => {
+            const ics = generateICS({
+              doctorNameAr: props.doctorNameAr,
+              specialtyNameAr: props.specialtyNameAr,
+              clinicAddressAr: props.clinicAddressAr,
+              appointmentDatetime: props.appointmentDatetime,
+            });
+            downloadICS(ics);
+          }}
+          className="w-full border border-teal-600 text-teal-600 py-3 rounded-xl font-semibold hover:bg-teal-50 transition-colors"
+        >
+          &#128197; {t.addToCalendar[lang]}
+        </button>
         <button
           onClick={props.onNewSession}
           className="w-full bg-teal-600 text-white py-3 rounded-xl font-semibold hover:bg-teal-700 transition-colors"

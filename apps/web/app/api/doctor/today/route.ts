@@ -1,4 +1,5 @@
 import { normalizePatientPhone } from '@triaji/shared/constants/phone';
+import { bookingsAwaitingPayment } from '@triaji/shared/lib/booking/awaiting-payment';
 import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
@@ -111,6 +112,8 @@ export interface TodayRow {
   source: 'booking' | 'walk_in';
   /** The patient checked themselves in (kiosk or QR), migration 089. */
   self_check_in: boolean;
+  /** The patient still has to pay online for this booking. */
+  awaiting_payment: boolean;
   appointment_type: 'in_person' | 'telehealth';
   patient_name: string | null;
   patient_phone: string | null;
@@ -309,6 +312,7 @@ export async function GET(request: NextRequest) {
     const bookingById = new Map(bookings.map((b) => [b.id, b]));
     const queuedBookingIds = new Set(queue.map((q) => q.booking_id).filter(Boolean) as string[]);
 
+    const awaiting = await bookingsAwaitingPayment(supabase, bookings);
     const rows: TodayRow[] = [];
 
     for (const q of queue) {
@@ -332,6 +336,7 @@ export async function GET(request: NextRequest) {
         arrived_at: q.arrived_at,
         source: q.source === 'walk_in' ? 'walk_in' : 'booking',
         self_check_in: q.source === 'self_check_in',
+        awaiting_payment: false,
         appointment_type: booking?.appointment_type ?? 'in_person',
         patient_name: q.patient_name_ar || first(booking?.patients)?.name_ar || null,
         patient_phone: maskPhone(q.patient_phone ?? first(booking?.patients)?.phone_number ?? null),
@@ -361,6 +366,7 @@ export async function GET(request: NextRequest) {
         arrived_at: null,
         source: 'booking',
         self_check_in: false,
+        awaiting_payment: awaiting.has(b.id),
         appointment_type: b.appointment_type ?? 'in_person',
         patient_name: patient?.name_ar ?? null,
         patient_phone: maskPhone(patient?.phone_number ?? null),

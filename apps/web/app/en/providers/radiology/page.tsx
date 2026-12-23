@@ -24,7 +24,7 @@ const CONTENT: ProviderContent = {
     { icon: '🖼️', title: 'Digital Report Delivery', description: 'Reports and images are sent to the doctor and patient automatically' },
     { icon: '💰', title: 'Invoices & Payments', description: 'Make the invoice, record cash, card or bank transfer, and print the receipt' },
     { icon: '🔗', title: 'Connected to the Referral Network', description: 'Every doctor on DoctorTrio can refer their patients to your center directly' },
-    { icon: '📊', title: 'Revenue Reports', description: 'Daily and monthly revenue and performance per machine — all in one dashboard' },
+    { icon: '📊', title: 'Your Day at a Glance', description: 'Orders received and completed today, reports still pending, average turnaround time, and the money collected each day' },
   ],
   steps: [
     { number: '1', title: 'Register Your Center', description: 'Add your services (CT, MRI, ultrasound...) and appointment times' },

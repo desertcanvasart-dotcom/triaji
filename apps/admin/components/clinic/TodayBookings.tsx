@@ -140,6 +140,9 @@ export default function TodayBookings({ doctorId, tenantId, isHere, onCheckIn }:
                 <span className="text-sm font-medium text-gray-900 truncate block">
                   {booking.patient_name ?? booking.patient_name_ar ?? '---'}
                 </span>
+                {booking.awaiting_payment && (
+                  <span className="text-xs font-medium text-amber-700 block">في انتظار الدفع أونلاين</span>
+                )}
                 {booking.notes_ar && (
                   <span className="text-xs text-gray-400 truncate block">
                     {booking.notes_ar}
@@ -169,5 +172,6 @@ interface BookingRow extends Booking {
   /** GET /api/admin/bookings flattens the joined patient's name onto the row */
   patient_name?: string | null;
   patient_name_ar?: string;
+  awaiting_payment?: boolean;
   location_id?: string | null;
 }

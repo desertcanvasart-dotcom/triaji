@@ -28,12 +28,15 @@ interface PatientBooking {
   map_url?: string | null;
   is_upcoming: boolean;
   paid_online: boolean;
+  /** Pending because it still has to be paid online. */
+  awaiting_payment: boolean;
   cancel_block: 'status' | 'past' | 'paid' | null;
 }
 
 const COPY = {
   ar: {
     title: 'مواعيدي',
+    awaitingPayment: 'في انتظار الدفع',
     history: 'سجلّي',
     messages: '💬 رسائلي',
     messageDoctor: '💬 راسل الدكتور',
@@ -73,6 +76,7 @@ const COPY = {
   },
   en: {
     title: 'My appointments',
+    awaitingPayment: 'Awaiting payment',
     history: 'My history',
     messages: '💬 Messages',
     messageDoctor: '💬 Message the doctor',
@@ -223,7 +227,7 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
             </p>
           </div>
           <span className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold ${STATUS_STYLE[b.status] ?? 'bg-gray-100 text-gray-700'}`}>
-            {c.status[b.status] ?? b.status}
+            {b.awaiting_payment ? c.awaitingPayment : (c.status[b.status] ?? b.status)}
           </span>
         </div>
 
@@ -317,8 +321,8 @@ export default function MyAppointments({ lang }: { lang: Lang }) {
 
         {b.status === 'cancelled' && (b.cancelled_by || b.cancellation_reason) && (
           <p className="mt-3 text-xs text-gray-500">
-            {b.cancelled_by === 'patient' ? c.cancelledByYou : b.cancelled_by ? c.cancelledByClinic : ''}
-            {b.cancelled_by && b.cancellation_reason ? ' — ' : ''}
+            {b.cancelled_by === 'patient' ? c.cancelledByYou : b.cancelled_by && b.cancelled_by !== 'system' ? c.cancelledByClinic : ''}
+            {b.cancelled_by && b.cancelled_by !== 'system' && b.cancellation_reason ? ' — ' : ''}
             {cancelReasonLabel(b.cancellation_reason, lang)}
           </p>
         )}

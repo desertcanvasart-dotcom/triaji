@@ -5,6 +5,7 @@ import { canTakeBookings } from '@/lib/auth/types';
 import NewAppointmentButton from '@/components/clinic/NewAppointmentButton';
 import AppointmentActions from '@/components/clinic/AppointmentActions';
 import { CANCELLED_BY_LABEL, cancelReasonLabel, type CancelledBy } from '@triaji/shared/constants/cancellation';
+import { bookingsAwaitingPayment } from '@triaji/shared/lib/booking/awaiting-payment';
 import PageHeader from '@/components/ui/PageHeader';
 
 export default async function AppointmentsPage() {
@@ -73,6 +74,8 @@ export default async function AppointmentsPage() {
     .in('status', ['pending', 'confirmed'])
     .order('appointment_datetime', { ascending: true })
     .limit(50);
+
+  const awaiting = await bookingsAwaitingPayment(supabase, [...todayBookings, ...(rawUpcoming ?? [])]);
 
   const doctorNames = new Map((doctors ?? []).map((d) => [d.id as string, `${d.title_ar ?? 'د.'} ${d.name_ar}`]));
   const upcoming = (rawUpcoming ?? []).map((b) => {
@@ -173,7 +176,9 @@ export default async function AppointmentsPage() {
                         cancelled: { label: 'ملغي', className: 'bg-rose-100 text-rose-600' },
                         no_show: { label: 'لم يحضر', className: 'bg-gray-100 text-gray-600' },
                       };
-                      const badge = statusMap[booking.status as string] ?? { label: 'قادم', className: 'bg-yellow-100 text-yellow-700' };
+                      const badge = awaiting.has(booking.id as string)
+                        ? { label: 'في انتظار الدفع', className: 'bg-amber-100 text-amber-800' }
+                        : statusMap[booking.status as string] ?? { label: 'قادم', className: 'bg-yellow-100 text-yellow-700' };
 
                       return (
                         <div key={booking.id} className="flex items-center justify-between py-3">
@@ -229,7 +234,7 @@ export default async function AppointmentsPage() {
 
       <div className="bg-white rounded-2xl p-5 mt-6 shadow-card">
         <h2 className="text-lg font-semibold text-gray-900 mb-1">المواعيد القادمة</h2>
-        <p className="text-xs text-gray-400 mb-4">الحجوزات المؤكدة بعد النهارده</p>
+        <p className="text-xs text-gray-400 mb-4">الحجوزات بعد النهارده</p>
         {upcoming.length === 0 ? (
           <p className="text-sm text-gray-400 py-4 text-center">لا توجد مواعيد قادمة</p>
         ) : (
@@ -250,6 +255,7 @@ export default async function AppointmentsPage() {
                 </div>
                 <div className="text-left">
                   <p className="text-sm text-gray-700">{b.when}</p>
+                  {awaiting.has(b.id) && <p className="text-xs font-medium text-amber-700">في انتظار الدفع أونلاين</p>}
                   {/* Only bookings taken by staff carry a name. */}
                   {b.booked_by && <p className="text-xs text-gray-400">حجز بواسطة: {b.booked_by}</p>}
                 </div>

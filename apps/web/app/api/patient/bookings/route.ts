@@ -6,6 +6,7 @@ import { patientIdsForPhone } from '@/lib/auth/patient-identity';
 import { floatingNow } from '@/lib/slots';
 import { CANCELLABLE_STATUSES, cancelBlock } from '@/lib/booking/patient-bookings';
 import { createDirectBooking, SlotNotFoundError, SlotTakenError } from '@/lib/booking/engine';
+import { bookingsAwaitingPayment } from '@triaji/shared/lib/booking/awaiting-payment';
 import { redis } from '@/lib/cache/redis';
 
 interface BookingRow {
@@ -75,6 +76,8 @@ export async function GET() {
     for (const p of paid ?? []) paidIds.add(p.payable_id as string);
   }
 
+  const awaiting = await bookingsAwaitingPayment(supabase, rows);
+
   const now = floatingNow();
 
   const bookings = rows.map((r) => {
@@ -102,6 +105,7 @@ export async function GET() {
       map_url: mapUrl(place?.lat, place?.lng),
       is_upcoming: active && inFuture,
       paid_online: paidIds.has(r.id),
+      awaiting_payment: awaiting.has(r.id),
       cancel_block: cancelBlock(r, paidIds.has(r.id), now),
     };
   });
@@ -161,7 +165,7 @@ export async function POST(request: NextRequest) {
       supabase.from('patients').select('name_ar').eq('id', patient.patientId).maybeSingle(),
       supabase
         .from('doctors')
-        .select('id, tenant_id, is_active, available_for_booking')
+        .select('id, is_active, available_for_booking')
         .eq('id', doctorId)
         .maybeSingle(),
       supabase
@@ -190,7 +194,6 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await createDirectBooking({
-      tenantId: (doctor.tenant_id as string | null) ?? null,
       doctorId,
       slotId,
       patientName: name,

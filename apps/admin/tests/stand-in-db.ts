@@ -56,7 +56,11 @@ const COLUMNS: Record<string, string[]> = {
   doctor_tenants: ['doctor_id', 'tenant_id', 'is_primary', 'created_at'],
   specialties: ['id', 'name_ar', 'name_en', 'is_active'],
   governorates: ['id', 'name_ar', 'name_en', 'code'],
-  bookings: ['id', 'tenant_id'],
+  bookings: ['id', 'tenant_id', 'status', 'appointment_datetime', 'created_at', 'doctor_id', 'patient_id'],
+  clinic_queue: [
+    'id', 'tenant_id', 'doctor_id', 'patient_id', 'patient_name_ar', 'patient_phone', 'queue_number', 'source',
+    'booking_id', 'queue_date',
+  ],
   clinic_invoices: [
     'id', 'tenant_id', 'patient_pays_egp', 'subtotal_egp', 'status', 'payment_method', 'invoice_number',
     'invoice_date', 'patient_name_ar', 'doctor_id', 'created_at',
@@ -114,7 +118,10 @@ export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Pro
         reply(400, { code: '42703', message: `column ${name}.${col} does not exist` });
 
       const select = url.searchParams.get('select') ?? '*';
-      const plain = select.replace(/[^,]*\([^)]*\)/g, '').split(',').filter((c) => c && c !== '*');
+      // Embedded tables, innermost first.
+      let flat = select;
+      while (flat.includes('(')) flat = flat.replace(/[^,()]*\([^()]*\)/g, '');
+      const plain = flat.split(',').filter((c) => c && c !== '*');
       for (const col of plain) {
         const real = col.split(':').pop()!;
         if (unknown(real)) return missing(real);

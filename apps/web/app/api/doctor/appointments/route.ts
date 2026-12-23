@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { bookingsAwaitingPayment } from '@triaji/shared/lib/booking/awaiting-payment';
 import { onlyDigits } from '@triaji/shared/constants/phone';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { doctorPlaces } from '@/lib/doctor/locations';
@@ -108,6 +109,7 @@ export async function GET(request: NextRequest) {
     counts[s] = countRes[i]?.count ?? 0;
   });
 
+  const awaiting = await bookingsAwaitingPayment(supabase, listRes.data as unknown as { id: string; status: string }[]);
   const rows = (listRes.data ?? []).map((b) => {
     const p = (Array.isArray(b.patients) ? b.patients[0] : b.patients) as
       | { name_ar: string | null; phone_number: string | null }
@@ -117,6 +119,7 @@ export async function GET(request: NextRequest) {
       appointment_datetime: b.appointment_datetime as string,
       appointment_type: b.appointment_type as string | null,
       status: b.status as Status,
+      awaiting_payment: awaiting.has(b.id as string),
       cancellation_reason: (b.cancellation_reason as string | null) ?? null,
       cancelled_by: (b.cancelled_by as string | null) ?? null,
       booked_by_role: (b.booked_by_role as string | null) ?? null,
