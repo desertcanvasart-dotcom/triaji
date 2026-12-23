@@ -2,6 +2,7 @@
 
 import { CONSENT_VERSION } from '@triaji/shared/constants/consent';
 import { onlyDigits } from '@triaji/shared/constants/phone';
+import { waitsForSignUp } from '@/lib/triage/sign-up-gate';
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
 import type { DoctorRecommendation, MatchedDoctor } from '@triaji/shared/types';
 import { s, type Lang } from '@triaji/shared/i18n';
@@ -10,6 +11,7 @@ import SlotPicker from '@/components/booking/SlotPicker';
 import PatientForm from '@/components/booking/PatientForm';
 import BookingConfirmation from '@/components/booking/BookingConfirmation';
 import ChatConsent from '@/components/chat/ChatConsent';
+import { slotLabelsEn } from '@/lib/slots';
 import VoiceButton from '@/components/chat/VoiceButton';
 import LanguageToggle from '@/components/shared/LanguageToggle';
 
@@ -43,6 +45,8 @@ interface BookingData {
   confirmationChannel: 'whatsapp' | 'sms' | 'both' | null;
   dateAr: string;
   timeAr: string;
+  /** The patient chose to pay online, but it was booked without a payment. */
+  paymentNotStarted?: boolean;
 }
 
 interface SelectedSlot {
@@ -52,6 +56,7 @@ interface SelectedSlot {
   dayAr: string;
   dateAr: string;
   timeAr: string;
+  payOnlineEgp?: number | null;
 }
 
 type BookingStep = 'none' | 'slot-picker' | 'patient-form' | 'confirmed';
@@ -141,7 +146,10 @@ export default function ChatClient({ lang }: ChatClientProps) {
   const [showSignUpGate, setShowSignUpGate] = useState(false);
   const [gatePhone, setGatePhone] = useState('');
   const [gateConsent, setGateConsent] = useState(false);
-  const [guestMode, setGuestMode] = useState(false);
+  /** The patient signed up or chose to go on as a guest. */
+  const [gatePassed, setGatePassed] = useState(false);
+  /** The checked answer that waits behind the sign-up form. */
+  const [heldAnswer, setHeldAnswer] = useState<ChatResult | null>(null);
   const [gateStep, setGateStep] = useState<'phone' | 'otp'>('phone');
   const [gateOtp, setGateOtp] = useState('');
   const [gateLoading, setGateLoading] = useState(false);
@@ -203,6 +211,8 @@ export default function ChatClient({ lang }: ChatClientProps) {
     setMessages([]);
     setRecommendation(null);
     setEmergencyInfo(undefined);
+    setShowSignUpGate(false);
+    setHeldAnswer(null);
     setBookingStep('none');
     setSelectedDoctor(null);
     setSelectedSlot(null);
@@ -296,6 +306,24 @@ export default function ChatClient({ lang }: ChatClientProps) {
     setPendingPreviews((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const showAnswer = (data: ChatResult) => {
+    setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'ai', content: data.response }]);
+    if (data.isEmergency) {
+      setSessionStatus('escalated');
+      setEmergencyInfo(data.emergency);
+    } else if (data.sessionComplete) {
+      setSessionStatus('completed');
+      if (data.recommendation) setRecommendation(data.recommendation);
+    }
+  };
+
+  const passGate = () => {
+    setGatePassed(true);
+    setShowSignUpGate(false);
+    if (heldAnswer) showAnswer(heldAnswer);
+    setHeldAnswer(null);
+  };
+
   const sendMessage = async () => {
     const text = input.trim();
     if ((!text && pendingImages.length === 0) || !sessionId || isLoading || sessionStatus !== 'active') return;
@@ -339,20 +367,6 @@ export default function ChatClient({ lang }: ChatClientProps) {
     };
     setMessages((prev) => [...prev, patientMsg]);
 
-    // Sign-up gate: pause after 3rd patient message
-    const patientCount = messages.filter((m) => m.role === 'patient').length + 1; // +1 for the one just added
-    if (patientCount >= 3 && !guestMode && !showSignUpGate) {
-      const aiPauseMsg: ChatMessage = {
-        id: `a-gate-${Date.now()}`,
-        role: 'ai',
-        content: s.signUpGate.aiPause[lang],
-      };
-      setMessages((prev) => [...prev, aiPauseMsg]);
-      setShowSignUpGate(true);
-      setIsLoading(false);
-      return;
-    }
-
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -370,21 +384,18 @@ export default function ChatClient({ lang }: ChatClientProps) {
         throw new Error(data.error ?? 'Failed to send message');
       }
 
-      const aiMsg: ChatMessage = {
-        id: `a-${Date.now()}`,
-        role: 'ai',
-        content: data.response,
-      };
-      setMessages((prev) => [...prev, aiMsg]);
-
-      if (data.isEmergency) {
-        setSessionStatus('escalated');
-        setEmergencyInfo(data.emergency);
-      } else if (data.sessionComplete && data.recommendation) {
-        setSessionStatus('completed');
-        setRecommendation(data.recommendation);
-      } else if (data.sessionComplete) {
-        setSessionStatus('completed');
+      // The message is always checked first, so the form can never hide an emergency.
+      const patientMessages = messages.filter((m) => m.role === 'patient').length + 1;
+      if (waitsForSignUp(data, patientMessages, gatePassed)) {
+        setHeldAnswer(data);
+        setMessages((prev) => [...prev, {
+          id: `a-gate-${Date.now()}`,
+          role: 'ai',
+          content: s.signUpGate.aiPause[lang],
+        }]);
+        setShowSignUpGate(true);
+      } else {
+        showAnswer(data);
       }
     } catch (err) {
       console.error('Chat send failed:', err);
@@ -426,7 +437,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
     setBookingStep('patient-form');
   };
 
-  const handleConfirmBooking = async (data: { patientName: string; phoneNumber: string }) => {
+  const handleConfirmBooking = async (data: { patientName: string; phoneNumber: string; payOnline: boolean }) => {
     if (!sessionId || !selectedDoctor || !selectedSlot) return;
 
     setIsBooking(true);
@@ -442,13 +453,14 @@ export default function ChatClient({ lang }: ChatClientProps) {
           slotId: selectedSlot.id,
           patientName: data.patientName,
           phoneNumber: data.phoneNumber,
+          ...(data.payOnline && { payment_requested: true, lang }),
         }),
       });
 
-      const result = (await res.json()) as BookingData & { error?: string };
+      const result = (await res.json()) as BookingData & { error?: string; paymentReference?: string };
 
       if (res.status === 409) {
-        setBookingError(result.error ?? s.booking.slotConflict[lang]);
+        setBookingError((lang === 'ar' && result.error) || s.booking.slotConflict[lang]);
         setBookingStep('slot-picker');
         return;
       }
@@ -457,7 +469,15 @@ export default function ChatClient({ lang }: ChatClientProps) {
         throw new Error(result.error ?? s.booking.bookingFailed[lang]);
       }
 
-      setBookingData(result);
+      if (result.paymentReference) {
+        // Held, not confirmed: the pay page takes it from here. The form closes so that
+        // the same slot cannot be sent twice while that page loads.
+        setBookingStep('none');
+        window.location.assign(`/${lang}/pay/${result.paymentReference}`);
+        return;
+      }
+
+      setBookingData({ ...result, paymentNotStarted: data.payOnline });
       setBookingStep('confirmed');
     } catch (err) {
       setBookingError(err instanceof Error ? err.message : s.booking.bookingFailed[lang]);
@@ -514,6 +534,11 @@ export default function ChatClient({ lang }: ChatClientProps) {
                 <h3 className="text-gray-900 font-bold text-base mb-4 text-center">
                   {s.signUpGate.cardTitle[lang]}
                 </h3>
+                <p className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-center text-sm font-semibold text-red-700">
+                  {s.home.emergencyWarning[lang]}{' '}
+                  <a href="tel:123" className="underline">{s.common.emergencyNumber[lang]}</a>{' '}
+                  {s.home.emergencyImmediately[lang]}
+                </p>
 
                 {gateStep === 'phone' ? (
                   <>
@@ -603,29 +628,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
 
                     {/* Guest option */}
                     <button
-                      onClick={() => {
-                        setGuestMode(true);
-                        setShowSignUpGate(false);
-                        // Re-send the last patient message through the API
-                        const lastPatientMsg = messages.filter((m) => m.role === 'patient').pop();
-                        if (lastPatientMsg) {
-                          setIsLoading(true);
-                          fetch('/api/chat', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ sessionId, message: lastPatientMsg.content, lang }),
-                          })
-                            .then((r) => r.json())
-                            .then((data) => {
-                              setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'ai', content: data.response }]);
-                              if (data.isEmergency) { setSessionStatus('escalated'); setEmergencyInfo(data.emergency); }
-                              else if (data.sessionComplete && data.recommendation) { setSessionStatus('completed'); setRecommendation(data.recommendation); }
-                              else if (data.sessionComplete) { setSessionStatus('completed'); }
-                            })
-                            .catch(() => {})
-                            .finally(() => setIsLoading(false));
-                        }
-                      }}
+                      onClick={passGate}
                       className="w-full text-gray-400 text-xs py-2 hover:text-gray-600 transition-colors"
                     >
                       {s.signUpGate.guestButton[lang]}
@@ -665,23 +668,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
                           });
                           const data = await res.json();
                           if (!res.ok) throw new Error(data.error ?? 'Failed');
-                          // OTP verified — dismiss gate and resume conversation
-                          setShowSignUpGate(false);
-                          setIsLoading(true);
-                          const lastPatientMsg = messages.filter((m) => m.role === 'patient').pop();
-                          if (lastPatientMsg) {
-                            const chatRes = await fetch('/api/chat', {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ sessionId, message: lastPatientMsg.content, lang }),
-                            });
-                            const chatData = await chatRes.json();
-                            setMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: 'ai', content: chatData.response }]);
-                            if (chatData.isEmergency) { setSessionStatus('escalated'); setEmergencyInfo(chatData.emergency); }
-                            else if (chatData.sessionComplete && chatData.recommendation) { setSessionStatus('completed'); setRecommendation(chatData.recommendation); }
-                            else if (chatData.sessionComplete) { setSessionStatus('completed'); }
-                          }
-                          setIsLoading(false);
+                          passGate();
                         } catch (err) {
                           setGateError(err instanceof Error ? err.message : s.common.error[lang]);
                         } finally {
@@ -735,8 +722,12 @@ export default function ChatClient({ lang }: ChatClientProps) {
             <BookingConfirmation
               lang={lang}
               doctorNameAr={bookingData.doctorNameAr}
+              doctorNameEn={selectedDoctor?.nameEn ?? undefined}
               doctorId={selectedDoctor?.id ?? ''}
               specialtyNameAr={bookingData.specialtyNameAr}
+              specialtyNameEn={selectedDoctor?.specialtyNameEn ?? undefined}
+              dateEn={slotLabelsEn(bookingData.appointmentDatetime).day}
+              timeEn={slotLabelsEn(bookingData.appointmentDatetime).time}
               dateAr={bookingData.dateAr}
               timeAr={bookingData.timeAr}
               clinicAddressAr={bookingData.clinicAddressAr}
@@ -744,6 +735,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
               confirmationSentTo={bookingData.confirmationSentTo}
               confirmationChannel={bookingData.confirmationChannel}
               appointmentDatetime={bookingData.appointmentDatetime}
+              paymentNotStarted={bookingData.paymentNotStarted}
               onNewSession={handleNewSession}
               onGoHome={handleGoHome}
             />
@@ -853,7 +845,8 @@ export default function ChatClient({ lang }: ChatClientProps) {
       {bookingStep === 'slot-picker' && selectedDoctor && (
         <SlotPicker
           doctorId={selectedDoctor.id}
-          doctorNameAr={selectedDoctor.nameAr}
+          doctorName={(lang === 'en' && selectedDoctor.nameEn) || selectedDoctor.nameAr}
+          lang={lang}
           onSelectSlot={handleSelectSlot}
           onClose={() => setBookingStep('none')}
         />
@@ -861,6 +854,8 @@ export default function ChatClient({ lang }: ChatClientProps) {
 
       {bookingStep === 'patient-form' && (
         <PatientForm
+          lang={lang}
+          payOnlineEgp={selectedSlot?.payOnlineEgp ?? null}
           onSubmit={handleConfirmBooking}
           onBack={() => setBookingStep('slot-picker')}
           isSubmitting={isBooking}

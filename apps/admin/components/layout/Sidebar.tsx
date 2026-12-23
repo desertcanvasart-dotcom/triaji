@@ -40,7 +40,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Bookings', href: '/bookings', icon: '📅', group: 'Daily work' },
   { label: 'Patient Chats', href: '/chats', icon: '💬', group: 'Daily work', icuRoles: ['tenant_admin', 'tenant_manager'] },
   { label: 'Phone Calls', href: '/calls', icon: '📞', group: 'Daily work' },
-  { label: 'Analytics', href: '/analytics', icon: '📊', group: 'Daily work' },
+  { label: 'Widget Analytics', href: '/analytics', icon: '📊', group: 'Daily work' },
   { label: 'Widget & Embed', href: '/widget', icon: '⚙️', group: 'Daily work' },
   { label: 'ICU Setup', href: '/icu/setup', icon: '🏥', group: 'ICU', icuRoles: ['tenant_admin'] },
   { label: 'ICU Beds', href: '/icu/beds', icon: '🛏️', group: 'ICU', icuRoles: ['tenant_admin', 'tenant_manager', 'icu_coordinator'] },

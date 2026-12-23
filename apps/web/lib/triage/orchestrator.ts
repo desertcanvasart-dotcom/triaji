@@ -17,7 +17,6 @@
  */
 
 import { normalize } from '@triaji/normalization';
-import { evaluate } from '@triaji/rules-engine';
 import type { RulesInput } from '@triaji/rules-engine';
 import type { PatientProfile, MatchedDoctor, DoctorRecommendation, StructuredPatientProfile } from '@triaji/shared/types';
 import type { Lang } from '@triaji/shared/i18n';
@@ -29,6 +28,7 @@ import { buildSystemPrompt, buildMessages } from './prompt-builder';
 import { parseAIResponse, type ParsedResponse } from './response-parser';
 import { callClaude } from './claude-client';
 import { matchDoctors } from './doctor-matcher';
+import { checkRules } from './child-check';
 import { loadFullPatientProfile } from './profile-loader';
 import {
   getSession,
@@ -127,7 +127,17 @@ export async function handlePatientMessage(
 
   // 3. EMERGENCY CHECK — runs before anything else, always
   const rulesInput = buildRulesInput(normalized.symptoms, patientMessage, profile, structured);
-  const rulesResult = evaluate(rulesInput);
+  // Earlier messages may say the patient is a child ("my son is 2"). A failed
+  // read must never stop the emergency check.
+  const history = await getSessionMessages(sessionId).catch((err) => {
+    console.error('[Orchestrator] Failed to load history:', err);
+    return null;
+  });
+  const rulesResult = checkRules(
+    rulesInput,
+    profile,
+    (history ?? []).filter((m) => m.role === 'patient').map((m) => m.content_ar)
+  );
 
   if (rulesResult.emergency.triggered) {
     // Emergency detected — escalate immediately, NO LLM call
@@ -162,9 +172,11 @@ export async function handlePatientMessage(
 
   // 4. BRS is already calculated in rulesResult.brs
 
-  // 5. RAG retrieval, recent records, and history are independent — fetch in parallel.
-  // retrieveByText is the slow one (Cohere embed + pgvector RPC); the other two are DB reads.
-  const [ragDocs, recentRecords, history] = await Promise.all([
+  if (!history) throw new Error('Failed to load the conversation');
+
+  // 5. RAG retrieval and recent records are independent — fetch in parallel.
+  // retrieveByText is the slow one (Cohere embed + pgvector RPC).
+  const [ragDocs, recentRecords] = await Promise.all([
     retrieveByText(patientMessage, {
       threshold: 0.50,
       maxResults: 5,
@@ -172,7 +184,6 @@ export async function handlePatientMessage(
     session.patient_id
       ? getRecentHealthRecords(session.patient_id, 90)
       : Promise.resolve([]),
-    getSessionMessages(sessionId),
   ]);
 
   // 6. Build LLM prompt (language-aware)
@@ -342,6 +353,7 @@ export async function handlePatientMessage(
       result.recommendation = {
         doctors,
         specialtyNameAr: (specialty.name_ar as string) ?? parsed.determination.determined_specialty_ar,
+        specialtyNameEn: specialty.name_en as string | null,
         urgencyLevel: parsed.determination.urgency,
         summaryAr: parsed.determination.summary_ar,
       };
@@ -358,7 +370,14 @@ export async function handlePatientMessage(
       };
     }
   } else if (parsed.sessionComplete && parsed.determination?.emergency) {
-    // AI detected emergency (shouldn't normally happen)
+    // The AI spotted an emergency the rules missed. The chat must show it
+    // exactly like one the rules caught: the red box with 123.
+    result.isEmergency = true;
+    result.emergency = {
+      escalationType: parsed.determination.escalation_type,
+      reasonAr: parsed.determination.reason_ar,
+      instructionsAr: parsed.determination.instructions_ar,
+    };
     sessionUpdates.status = 'escalated';
     sessionUpdates.emergency_triggered = true;
     sessionUpdates.urgency_level = 'emergency';

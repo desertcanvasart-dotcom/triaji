@@ -71,9 +71,11 @@ export async function GET(request: NextRequest) {
     query = query.eq('governorate_id', governorate);
   }
 
-  // Status filter
+  // Status filter: the same three as lib/doctor-status.ts
   if (status === 'active') {
-    query = query.eq('is_active', true);
+    query = query.eq('is_active', true).eq('available_for_booking', true);
+  } else if (status === 'hidden') {
+    query = query.eq('is_active', true).eq('available_for_booking', false);
   } else if (status === 'inactive') {
     query = query.eq('is_active', false);
   }

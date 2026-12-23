@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
 import { fetchTimeOff } from '@/lib/time-off';
+import { bookingsAwaitingPayment } from '@triaji/shared/lib/booking/awaiting-payment';
 import { doctorPlaces } from '@/lib/doctor/locations';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,7 @@ export const dynamic = 'force-dynamic';
 
 const MONTH_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
+/** payment_pending is not stored: it is a pending booking with an open online payment. */
 type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show' | 'payment_pending';
 
 interface PatientEmbed { name_ar: string | null }
@@ -144,6 +146,7 @@ export async function GET(request: NextRequest) {
       location_id: string | null;
       patients: PatientEmbed | PatientEmbed[] | null;
     }[];
+    const awaiting = await bookingsAwaitingPayment(supabase, bookings);
     for (const b of bookings) {
       if (locationFilter && b.location_id !== locationFilter) continue;
       const day = days.get(dateOf(b.appointment_datetime));
@@ -151,7 +154,7 @@ export async function GET(request: NextRequest) {
       day.bookings.push({
         id: b.id,
         time: clock(b.appointment_datetime),
-        status: b.status,
+        status: awaiting.has(b.id) ? 'payment_pending' : b.status,
         patient_name: first(b.patients)?.name_ar ?? null,
         appointment_type: b.appointment_type ?? 'in_person',
         cancelled_by: b.cancelled_by ?? null,

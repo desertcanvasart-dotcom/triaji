@@ -2,34 +2,14 @@
 // real routes, signature checks and processor. Only the database is a stand-in.
 import { createHash, createHmac } from 'crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Row } from './stand-in-db';
 
-type Row = Record<string, any>;
 const h = vi.hoisted(() => ({ tables: {} as Record<string, Record<string, any>[]> }));
 
-vi.mock('@triaji/shared/supabase', () => ({
-  createServerClient: () => ({
-    from: (table: string) => {
-      const tests: ((r: Row) => boolean)[] = [];
-      let change: Row | null = null;
-      const run = () => {
-        const rows = h.tables[table]!.filter((r) => tests.every((ok) => ok(r)));
-        if (change) rows.forEach((r) => Object.assign(r, change));
-        return structuredClone(rows);
-      };
-      const query: Row = {
-        select: () => query,
-        update: (c: Row) => ((change = c), query),
-        eq: (k: string, v: unknown) => (tests.push((r) => r[k] === v), query),
-        single: async () => {
-          const row = run()[0];
-          return { data: row ?? null, error: row ? null : { message: 'no rows' } };
-        },
-        then: (done: (v: unknown) => void) => done({ data: run(), error: null }),
-      };
-      return query;
-    },
-  }),
-}));
+vi.mock('@triaji/shared/supabase', async () => {
+  const { standInClient } = await import('./stand-in-db');
+  return { createServerClient: () => standInClient(h) };
+});
 vi.mock('@/lib/whatsapp/client', () => ({ sendWhatsAppMessage: async () => {} }));
 vi.mock('@/lib/chain/patient-recognition', () => ({ getChainForTenant: async () => null, upsertChainPatient: async () => {} }));
 

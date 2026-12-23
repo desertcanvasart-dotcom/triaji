@@ -50,6 +50,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Booking already checked in', message: 'تم تسجيل الحضور مسبقاً' }, { status: 409 });
   }
 
+  // The list on screen can be old: a cancelled booking may have lost its slot to
+  // another patient, so arriving must not bring it back.
+  const over = () =>
+    NextResponse.json({ error: 'الحجز ده اتلغى أو خلص. حدّث الصفحة.' }, { status: 409 });
+  if (booking.status !== 'pending' && booking.status !== 'confirmed') return over();
+
+  // Confirmed before the patient joins the queue, so that an online payment running
+  // out of time cannot cancel the booking of somebody who is already here.
+  if (booking.status === 'pending') {
+    const { data: confirmed, error: confirmError } = await supabase
+      .from('bookings')
+      .update({ status: 'confirmed' })
+      .eq('id', booking_id)
+      .in('status', ['pending', 'confirmed'])
+      .select('id');
+    if (confirmError) {
+      return NextResponse.json({ error: confirmError.message }, { status: 500 });
+    }
+    if (!confirmed || confirmed.length === 0) return over();
+  }
+
   // Get queue number
   const queueNumber = await assignQueueNumber(tenantId, booking.doctor_id);
 
@@ -75,12 +96,6 @@ export async function POST(request: NextRequest) {
   if (insertError) {
     return NextResponse.json({ error: insertError.message }, { status: 500 });
   }
-
-  // Update booking status to confirmed
-  await supabase
-    .from('bookings')
-    .update({ status: 'confirmed' })
-    .eq('id', booking_id);
 
   return NextResponse.json({ entry, queueNumber });
 }

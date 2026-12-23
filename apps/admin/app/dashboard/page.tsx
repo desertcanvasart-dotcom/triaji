@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/server';
 import { isPlatformAdmin } from '@/lib/auth/types';
 import { canCallPatients } from '@/lib/callback-requests';
 import { countChatsSince } from '@/lib/patient-chats';
+import { bookingsAwaitingPayment } from '@triaji/shared/lib/booking/awaiting-payment';
 import DashboardView, { type StatCard } from '@/components/dashboard/DashboardView';
 
 export default async function DashboardPage() {
@@ -107,6 +108,8 @@ export default async function DashboardPage() {
   }
   const { data: recentBookings } = await recentQuery;
 
+  const awaiting = await bookingsAwaitingPayment(supabase, recentBookings ?? []);
+
   return (
     <DashboardView
       stats={tenantStats}
@@ -122,7 +125,7 @@ export default async function DashboardPage() {
           patient: patient?.name_ar ?? (patient?.phone_number ? maskPhone(patient.phone_number) : '—'),
           doctor: doctor?.name_ar ?? doctor?.name_en ?? '—',
           at: b.appointment_datetime as string | null,
-          status: b.status as string,
+          status: awaiting.has(b.id as string) ? 'awaiting_payment' : (b.status as string),
         };
       })}
     />
