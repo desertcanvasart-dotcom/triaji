@@ -1,5 +1,6 @@
 'use client';
 
+import { CONSENT_VERSION } from '@triaji/shared/constants/consent';
 import { onlyDigits } from '@triaji/shared/constants/phone';
 import { waitsForSignUp } from '@/lib/triage/sign-up-gate';
 import { useState, useRef, useEffect, useCallback, memo } from 'react';
@@ -9,6 +10,7 @@ import DoctorList from '@/components/booking/DoctorList';
 import SlotPicker from '@/components/booking/SlotPicker';
 import PatientForm from '@/components/booking/PatientForm';
 import BookingConfirmation from '@/components/booking/BookingConfirmation';
+import ChatConsent from '@/components/chat/ChatConsent';
 import { slotLabelsEn } from '@/lib/slots';
 import VoiceButton from '@/components/chat/VoiceButton';
 import LanguageToggle from '@/components/shared/LanguageToggle';
@@ -119,6 +121,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [needsConsent, setNeedsConsent] = useState(true);
   const [fromHospital, setFromHospital] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [sessionStatus, setSessionStatus] = useState<'idle' | 'active' | 'completed' | 'escalated'>('idle');
@@ -155,7 +158,6 @@ export default function ChatClient({ lang }: ChatClientProps) {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const sessionStartedRef = useRef(false);
 
   const isRtl = lang === 'ar';
 
@@ -202,7 +204,9 @@ export default function ChatClient({ lang }: ChatClientProps) {
     );
   }, [lang]);
 
+  // Called only when the patient agrees: until then nothing is saved or sent.
   const startSession = useCallback(async () => {
+    setNeedsConsent(false);
     setIsLoading(true);
     setMessages([]);
     setRecommendation(null);
@@ -225,7 +229,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
       const sessionRes = await fetch('/api/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ patientId: null, tenantId, channel: 'app' }),
+        body: JSON.stringify({ patientId: null, tenantId, channel: 'app', consentVersion: CONSENT_VERSION }),
       });
       const sessionData = (await sessionRes.json()) as {
         session: { id: string; tenant_id: string | null };
@@ -257,14 +261,6 @@ export default function ChatClient({ lang }: ChatClientProps) {
       setIsLoading(false);
     }
   }, [lang, updateSessionLocation]);
-
-  useEffect(() => {
-    // Guard against React StrictMode double-invocation creating two sessions
-    if (sessionStartedRef.current) return;
-    sessionStartedRef.current = true;
-    startSession();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Image handling
   const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -493,7 +489,12 @@ export default function ChatClient({ lang }: ChatClientProps) {
   const handleNewSession = () => {
     setSessionId(null);
     setSessionStatus('idle');
-    startSession();
+    setMessages([]);
+    setRecommendation(null);
+    setEmergencyInfo(undefined);
+    setBookingStep('none');
+    setBookingData(null);
+    setNeedsConsent(true);
   };
 
   const handleGoHome = () => {
@@ -523,6 +524,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
       {/* Chat Area */}
       <div className="flex-1 overflow-y-auto chat-scroll">
         <div className="max-w-2xl mx-auto w-full p-4 space-y-4">
+          {needsConsent && <ChatConsent lang={lang} onAgree={startSession} />}
           <MessageList messages={messages} isRtl={isRtl} lang={lang} />
 
           {/* Sign-Up Gate Card */}
@@ -756,7 +758,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
       </div>
 
       {/* Input Area */}
-      <div className="sticky bottom-0 border-t border-gray-100 bg-white/90 p-4 backdrop-blur shadow-[0_-8px_24px_-16px_rgb(13_59_58/0.25)]">
+      {!needsConsent && <div className="sticky bottom-0 border-t border-gray-100 bg-white/90 p-4 backdrop-blur shadow-[0_-8px_24px_-16px_rgb(13_59_58/0.25)]">
         <div className="max-w-2xl mx-auto">
           {/* Image previews */}
           {pendingPreviews.length > 0 && (
@@ -837,7 +839,7 @@ export default function ChatClient({ lang }: ChatClientProps) {
             )}
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Booking Modals */}
       {bookingStep === 'slot-picker' && selectedDoctor && (
