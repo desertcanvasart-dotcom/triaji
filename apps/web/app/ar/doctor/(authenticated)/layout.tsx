@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { DoctorViewProvider, ASSISTANT_PREVIEW_KEY } from '@/components/doctor/DoctorViewContext';
 import LanguageToggle from '@/components/shared/LanguageToggle';
 import WorkPlaceSwitcher from '@/components/doctor/WorkPlaceSwitcher';
+import DoctorTour, { tourSeenKey } from '@/components/doctor/DoctorTour';
 import { AREA, type Area } from '@/components/ui/kit';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -147,6 +148,18 @@ export default function DoctorAuthenticatedLayout({
     };
   }, [pathname]);
   const [loggingOut, setLoggingOut] = useState(false);
+  // The guided tour: opens by itself the first time this account is seen on
+  // this device, and again whenever "Take the tour" is pressed.
+  const [tourOpen, setTourOpen] = useState(false);
+  const tourKey = useRef<string | null>(null);
+  const closeTour = useCallback(() => {
+    setTourOpen(false);
+    try {
+      if (tourKey.current) localStorage.setItem(tourKey.current, '1');
+    } catch {
+      // Storage unavailable — the tour will just offer itself again.
+    }
+  }, []);
   const [assistantName, setAssistantName] = useState<string | null>(null);
   const isAssistant = assistantName !== null;
   // A doctor can preview exactly what their assistant sees (client-side only —
@@ -202,6 +215,14 @@ export default function DoctorAuthenticatedLayout({
 
         setAssistantName(data.role === 'assistant' ? (data.assistant?.name ?? '') : null);
         setDoctor(account);
+
+        const asAssistant = data.role === 'assistant';
+        tourKey.current = tourSeenKey(asAssistant ? 'assistant' : 'doctor', (asAssistant && data.assistant?.id) || account.id);
+        try {
+          if (!localStorage.getItem(tourKey.current)) setTourOpen(true);
+        } catch {
+          // Storage unavailable — no automatic tour.
+        }
       } catch {
         router.replace('/ar/doctor/login');
       } finally {
@@ -340,6 +361,7 @@ export default function DoctorAuthenticatedLayout({
               <Link
                 key={item.label}
                 href={item.href}
+                data-tour={item.href.split('/').pop()}
                 className={`group flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 ${
                   isActive
                     ? 'bg-teal-50 text-teal-900 shadow-card ring-1 ring-teal-100'
@@ -380,6 +402,17 @@ export default function DoctorAuthenticatedLayout({
           </div>
         )}
 
+        {/* Run the guided tour again, any time */}
+        <div className="px-4 pb-2">
+          <button
+            type="button"
+            onClick={() => setTourOpen(true)}
+            className="w-full px-4 py-2 rounded-lg text-xs font-medium border bg-white text-teal-700 border-teal-200 hover:bg-teal-50 transition-colors"
+          >
+            🧭 جولة في البوابة
+          </button>
+        </div>
+
         {/* Language — every portal page exists in both languages */}
         <div className="px-4 pb-3">
           <LanguageToggle lang="ar" variant="sidebar" />
@@ -414,6 +447,13 @@ export default function DoctorAuthenticatedLayout({
           </button>
         </div>
       </aside>
+
+      <DoctorTour
+        lang="ar"
+        open={tourOpen}
+        pages={navItems.map((item) => item.href.split('/').pop() as string)}
+        onClose={closeTour}
+      />
 
       {/* Main content */}
       <main className="flex-1 min-h-screen overflow-x-hidden">
