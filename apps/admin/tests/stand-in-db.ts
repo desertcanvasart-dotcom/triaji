@@ -49,6 +49,12 @@ const COLUMNS: Record<string, string[]> = {
     'id', 'icu_unit_id', 'tenant_id', 'action', 'before', 'after', 'changed_by', 'changed_by_name', 'created_at',
   ],
   icu_transfer_requests: ['id', 'receiving_tenant_id', 'icu_unit_id', 'status'],
+  // Live columns plus migration 107 (consent_given_at, consent_version).
+  triage_sessions: [
+    'id', 'patient_id', 'tenant_id', 'session_start', 'status', 'chief_complaint_ar', 'extracted_symptoms',
+    'determined_specialty_id', 'urgency_level', 'emergency_triggered', 'booking_id', 'channel', 'consent_given_at',
+    'consent_version',
+  ],
   callback_requests: [
     'id', 'tenant_id', 'session_id', 'patient_name', 'phone', 'specialty_id', 'urgency_level', 'status', 'handled_by',
     'handled_by_name', 'handled_at', 'created_at',
@@ -89,6 +95,7 @@ export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Pro
     req.on('end', () => {
       const reply = (status: number, body: unknown) => {
         res.writeHead(status, {
+          ...(Array.isArray(body) && { 'Content-Range': `*/${body.length}` }),
           'Content-Type': 'application/json',
           'Access-Control-Allow-Origin': '*',
           'Access-Control-Allow-Headers': '*',
@@ -136,6 +143,7 @@ export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Pro
         const list = arg.slice(1, -1).split(',').map((v) => v.replace(/^"|"$/g, ''));
         rows = rows.filter((r) => {
           const v = String(r[key]);
+          if (value === 'not.is.null') return r[key] != null;
           if (op === 'eq') return v === arg;
           if (op === 'in') return list.includes(v);
           if (op === 'gte') return v >= arg;
@@ -233,6 +241,12 @@ export function sampleData(): Record<string, Row[]> {
     handled_at: null, created_at: '2026-12-01T08:00:00Z',
   });
   const now = Date.now();
+  const chat = (id: string, tenant_id: string | null, daysAgo: number, extra: Row = {}) => ({
+    id, tenant_id, patient_id: 'patient-1', session_start: new Date(now - daysAgo * 86_400_000).toISOString(),
+    status: 'completed', chief_complaint_ar: 'صداع', extracted_symptoms: [], determined_specialty_id: 'cardiology',
+    urgency_level: 'routine', emergency_triggered: false, booking_id: null, channel: 'app',
+    consent_given_at: new Date(now - daysAgo * 86_400_000).toISOString(), consent_version: 'v', ...extra,
+  });
   const payment = (id: string, payable_type: string, payable_id: string, amount: number, status = 'pending', n = 0) => ({
     id, payable_type, payable_id, amount_egp: amount, status, provider: 'fawry', patient_id: 'patient-1',
     triaji_reference: `PAY-2026-${id}`, created_at: new Date(now - n * 60_000).toISOString(),
@@ -270,6 +284,17 @@ export function sampleData(): Record<string, Row[]> {
     icu_units: [
       icuUnit('icu-a', 'hospital-a', { available_beds: 4 }),
       icuUnit('icu-b', 'hospital-b'),
+    ],
+    triage_sessions: [
+      chat('chat-routine', 'hospital-a', 1),
+      chat('chat-emergency', 'hospital-a', 5, {
+        emergency_triggered: true, status: 'escalated', urgency_level: 'emergency', chief_complaint_ar: null,
+        extracted_symptoms: ['chest_pain'],
+      }),
+      chat('chat-no-consent', 'hospital-a', 2, { consent_given_at: null }),
+      chat('chat-old', 'hospital-a', 40),
+      chat('chat-b', 'hospital-b', 1),
+      chat('chat-general', null, 1),
     ],
     callback_requests: [
       callback('call-a', 'hospital-a'),
