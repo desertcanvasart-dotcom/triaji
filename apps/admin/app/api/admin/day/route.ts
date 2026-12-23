@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { bookingsAwaitingPayment } from '@triaji/shared/lib/booking/awaiting-payment';
 import { authenticateAdmin, requireClinicAccess } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { clinicToday } from '@/lib/clinic/today';
@@ -173,6 +174,8 @@ export async function GET(request: NextRequest) {
       | null
       | undefined;
 
+  const awaiting = await bookingsAwaitingPayment(supabase, bookingsRes.data ?? []);
+
   const allRows: DayRow[] = [];
   const bookingsInQueue = new Set<string>();
 
@@ -185,6 +188,7 @@ export async function GET(request: NextRequest) {
       queue_entry_id: q.id as string,
       booking_id: (q.booking_id as string | null) ?? null,
       booking_status: booking ? (booking.status as string) : null,
+      awaiting_payment: false,
       appointment_datetime: booking ? (booking.appointment_datetime as string) : null,
       queue_number: q.queue_number as number,
       patient_id: (q.patient_id as string | null) ?? (booking?.patient_id as string | undefined) ?? null,
@@ -222,6 +226,7 @@ export async function GET(request: NextRequest) {
       queue_entry_id: null,
       booking_id: b.id as string,
       booking_status: status,
+      awaiting_payment: awaiting.has(b.id as string),
       appointment_datetime: b.appointment_datetime as string,
       queue_number: null,
       patient_id: (b.patient_id as string | null) ?? null,

@@ -24,7 +24,7 @@ const CONTENT: ProviderContent = {
     { icon: '⚡', title: 'Automatic Result Delivery', description: 'Results are sent to the patient record and the doctor automatically — no phone calls' },
     { icon: '🔗', title: 'Connected to the Doctor Network', description: 'Every doctor registered on DoctorTrio can send you orders directly' },
     { icon: '💰', title: 'Invoices & Payments', description: 'Make the invoice, record cash, card or bank transfer, and print the receipt' },
-    { icon: '📊', title: 'Performance Reports', description: 'Order count, turnaround time, and revenue — all in one report' },
+    { icon: '📊', title: 'Your Day at a Glance', description: 'Orders received and completed today, results still pending, average turnaround time, and the money collected each day' },
   ],
   steps: [
     { number: '1', title: 'Register Your Lab', description: 'Add your test catalog and prices — from the ready-made list or manually' },

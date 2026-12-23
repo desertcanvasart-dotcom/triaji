@@ -30,6 +30,7 @@ export interface PublicPlace {
   name_ar: string;
   name_en: string | null;
   address_ar: string | null;
+  address_en: string | null;
   area_ar: string | null;
   governorate_ar: string | null;
   governorate_en: string | null;
@@ -78,7 +79,7 @@ export async function publicPlacesFor(
   const { data, error } = await supabase
     .from('doctor_locations')
     .select(
-      'id, doctor_id, name_ar, name_en, address_ar, area_ar, lat, lng, visit_fee_egp, is_main, sort_order, governorates:governorate_id ( name_ar, name_en )'
+      'id, doctor_id, name_ar, name_en, address_ar, address_en, area_ar, lat, lng, visit_fee_egp, is_main, sort_order, governorates:governorate_id ( name_ar, name_en )'
     )
     .in('doctor_id', doctorIds)
     .eq('is_active', true)
@@ -98,6 +99,7 @@ export async function publicPlacesFor(
       name_ar: r['name_ar'] as string,
       name_en: (r['name_en'] as string | null) ?? null,
       address_ar: (r['address_ar'] as string | null) ?? null,
+      address_en: (r['address_en'] as string | null) ?? null,
       area_ar: (r['area_ar'] as string | null) ?? null,
       governorate_ar: gov?.name_ar ?? null,
       governorate_en: gov?.name_en ?? null,
@@ -136,6 +138,34 @@ export async function placesAtFacility(
   const linked = all.filter((p) => p.tenant_id === tenantId);
   const here = linked.length ? linked : all.filter((p) => !p.tenant_id);
   return new Set(here.filter((p) => p.is_active).map((p) => p.id));
+}
+
+/**
+ * The clinic (facility) a booking of this slot belongs to: the one that published
+ * the slot, else the one the slot's place is linked to, else the doctor's own.
+ * null = an independent doctor. Throws when it cannot be read, so that nothing is
+ * booked that no clinic would see.
+ */
+export async function clinicOfSlot(supabase: SupabaseClient, slotId: string): Promise<string | null> {
+  const { data, error } = await supabase
+    .from('doctor_availability')
+    .select('tenant_id, doctor_locations:location_id ( tenant_id ), doctors:doctor_id ( tenant_id )')
+    .eq('id', slotId)
+    .maybeSingle();
+  if (error) throw new Error(`clinic of slot: ${error.message}`);
+  return clinicOfSlotRow(data as unknown as SlotClinics | null);
+}
+
+type Linked = { tenant_id: string | null } | null;
+export interface SlotClinics {
+  tenant_id: string | null;
+  doctor_locations: Linked;
+  doctors: Linked;
+}
+
+/** The same, for a slot already read with its place and doctor. */
+export function clinicOfSlotRow(slot: SlotClinics | null): string | null {
+  return slot?.tenant_id ?? slot?.doctor_locations?.tenant_id ?? slot?.doctors?.tenant_id ?? null;
 }
 
 /** Straight-line distance in km (haversine), to one decimal. */

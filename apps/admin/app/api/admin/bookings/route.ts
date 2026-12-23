@@ -3,6 +3,7 @@ import { normalizePatientPhone } from '@triaji/shared/constants/phone';
 import { authenticateAdmin, tenantScope } from '@/lib/auth/api-auth';
 import { canTakeBookings } from '@/lib/auth/types';
 import { sendManualBookingConfirmation } from '@triaji/shared/lib/booking/manual-confirmation';
+import { bookingsAwaitingPayment } from '@triaji/shared/lib/booking/awaiting-payment';
 import { createAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -59,6 +60,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
+  // Paid online but cancelled: the patient has no appointment and somebody must act.
+  const cancelledIds = (data ?? []).filter((b) => b.status === 'cancelled').map((b) => b.id as string);
+  const paidReference = new Map<string, string>();
+  if (cancelledIds.length > 0) {
+    const { data: paid, error: paidError } = await supabase
+      .from('payment_transactions')
+      .select('payable_id, triaji_reference')
+      .eq('payable_type', 'booking')
+      .eq('status', 'completed')
+      .in('payable_id', cancelledIds);
+    if (paidError) return NextResponse.json({ error: paidError.message }, { status: 500 });
+    for (const p of paid ?? []) paidReference.set(p.payable_id as string, p.triaji_reference as string);
+  }
+
+  const awaiting = await bookingsAwaitingPayment(supabase, data ?? []);
+
   // Flatten the joined patient onto each row (the table reads patient_name/phone).
   const bookings = (data ?? []).map((b) => {
     const patient = Array.isArray(b.patients) ? b.patients[0] : b.patients;
@@ -66,6 +83,8 @@ export async function GET(request: NextRequest) {
       ...b,
       patient_name: patient?.name_ar ?? null,
       patient_phone: patient?.phone_number ?? '',
+      awaiting_payment: awaiting.has(b.id as string),
+      paid_but_cancelled: paidReference.get(b.id as string) ?? null,
     };
   });
 

@@ -36,6 +36,7 @@ interface Row {
   source: 'booking' | 'walk_in';
   /** Checked themselves in (kiosk or QR poster). */
   self_check_in?: boolean;
+  awaiting_payment?: boolean;
   appointment_type: 'in_person' | 'telehealth';
   patient_name: string | null;
   patient_phone: string | null;
@@ -129,6 +130,7 @@ const T = {
   callNow:       { ar: 'نادي عليه دلوقتي', en: 'Call now' },
   walkInTag:     { ar: 'بدون حجز', en: 'Walk-in' },
   selfCheckIn:   { ar: 'الحضور الذاتي', en: 'Self check-in' },
+  awaitingPay:   { ar: 'في انتظار الدفع', en: 'Awaiting payment' },
   selfTag:       { ar: 'سجّل بنفسه', en: 'Self check-in' },
   clinic:        { ar: 'عيادة', en: 'Clinic' },
   online:        { ar: 'أونلاين', en: 'Online' },
@@ -515,6 +517,7 @@ export default function TodayBoard({ lang }: { lang: Lang }) {
         {row.source === 'walk_in' ? t('walkInTag') : row.appointment_type === 'telehealth' ? t('online') : t('clinic')}
         {row.visit_type ? ` · ${row.visit_type.name}` : ''}
         {row.self_check_in ? ` · ✋ ${t('selfTag')}` : ''}
+        {row.awaiting_payment ? ` · ⏳ ${t('awaitingPay')}` : ''}
       </span>
     );
   }

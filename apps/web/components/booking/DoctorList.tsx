@@ -21,7 +21,7 @@ const TEXTS = {
 };
 
 export default function DoctorList({ recommendation, onBookDoctor, lang = 'ar', hospitalSessionId }: DoctorListProps) {
-  const { doctors, specialtyNameAr, urgencyLevel } = recommendation;
+  const { doctors, specialtyNameAr, specialtyNameEn, urgencyLevel } = recommendation;
 
   return (
     <div className="w-full animate-fade-in-up">
@@ -31,7 +31,7 @@ export default function DoctorList({ recommendation, onBookDoctor, lang = 'ar', 
           {TEXTS.header[lang]}
         </h2>
         <p className="text-sm text-teal-600 font-medium mt-1">
-          {TEXTS.specialty[lang]} {specialtyNameAr}
+          {TEXTS.specialty[lang]} {(lang === 'en' && specialtyNameEn) || specialtyNameAr}
         </p>
       </div>
 
@@ -44,7 +44,7 @@ export default function DoctorList({ recommendation, onBookDoctor, lang = 'ar', 
               className="animate-fade-in-up"
               style={{ animationDelay: `${index * 100}ms` }}
             >
-              <DoctorCard doctor={doctor} urgencyLevel={urgencyLevel} onBookDoctor={onBookDoctor} />
+              <DoctorCard doctor={doctor} urgencyLevel={urgencyLevel} lang={lang} onBookDoctor={onBookDoctor} />
             </div>
           ))}
         </div>

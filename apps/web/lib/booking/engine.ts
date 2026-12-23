@@ -19,15 +19,13 @@ import {
 import type { ConfirmChannel } from '@triaji/shared/types';
 import { getAdapter } from '@triaji/his-adapters';
 import { slotIdIsBlocked } from '@/lib/time-off';
-import type { PaymentProvider } from '@triaji/payment-adapters';
-import { OFFERED_PAYMENT_PROVIDERS } from '@triaji/shared/constants/payment';
+import type { Lang } from '@triaji/shared/i18n/strings';
+import { getTenantBookingMode, onlinePaymentProvider, type BookingMode } from '@/lib/booking/mode';
 import { initiatePayment } from '@/lib/payments/initiate';
 import type { HisAdapterConfig } from '@triaji/his-adapters';
 import { decryptCredentials } from '@/lib/his/crypto';
 import { getChainForTenant, upsertChainPatient } from '@/lib/chain/patient-recognition';
-import { PLACE_EMBED, mapUrl, onePlace, placeAddressAr, placeFee } from '@/lib/booking/place';
-
-type BookingMode = 'native' | 'his_integration' | 'hybrid';
+import { PLACE_EMBED, clinicOfSlot, mapUrl, onePlace, placeAddressAr, placeFee } from '@/lib/booking/place';
 
 const ARABIC_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] as const;
 const ARABIC_MONTHS = [
@@ -91,34 +89,6 @@ export class SlotNotFoundError extends Error {
 }
 
 /**
- * Determine booking mode for a tenant.
- * Checks if tenant has active HIS integration.
- */
-async function getTenantBookingMode(tenantId: string): Promise<BookingMode> {
-  const supabase = createServerClient();
-
-  const { data: integration } = await supabase
-    .from('his_integrations')
-    .select('id, vendor')
-    .eq('tenant_id', tenantId)
-    .eq('sync_enabled', true)
-    .single();
-
-  if (!integration) return 'native';
-
-  // booking_mode is configured on tenant_config (not his_integrations).
-  const { data: config } = await supabase
-    .from('tenant_config')
-    .select('booking_mode')
-    .eq('tenant_id', tenantId)
-    .single();
-
-  const mode = (config?.booking_mode as string) ?? 'hybrid';
-  if (mode === 'his_integration' || mode === 'hybrid') return mode;
-  return 'native';
-}
-
-/**
  * Get HIS adapter for a tenant.
  */
 async function getAdapterForTenant(tenantId: string) {
@@ -154,6 +124,22 @@ async function getAdapterForTenant(tenantId: string) {
 }
 
 /**
+ * reserve_slot does not know the clinic. Without it the booking and its payment
+ * are on no clinic screen. Kept apart from status changes, so that a refused
+ * status cannot lose the clinic too.
+ */
+async function attachClinic(
+  supabase: ReturnType<typeof createServerClient>,
+  bookingId: string,
+  tenantId: string | null
+): Promise<void> {
+  if (!tenantId) return;
+  const { error } = await supabase.from('bookings').update({ tenant_id: tenantId }).eq('id', bookingId);
+  // The patient has the slot by now, so the booking stands.
+  if (error) console.error(`[Booking] clinic not saved on ${bookingId}:`, error.message);
+}
+
+/**
  * Execute the full booking flow.
  * Determines booking mode and routes accordingly.
  */
@@ -181,7 +167,7 @@ export async function createBooking(input: BookingInput): Promise<BookingResult>
   // Determine booking mode
   let bookingMode: BookingMode = 'native';
   if (tenantId) {
-    bookingMode = await getTenantBookingMode(tenantId);
+    bookingMode = await getTenantBookingMode(supabase, tenantId);
   }
 
   if (bookingMode === 'native') {
@@ -210,6 +196,8 @@ async function nativeBooking(
 ): Promise<BookingResult> {
   const supabase = createServerClient();
 
+  const clinicId = await clinicOfSlot(supabase, input.slotId);
+
   // Atomic slot reservation via RPC
   const { data: rpcResult, error: rpcError } = await supabase.rpc('reserve_slot', {
     p_slot_id: input.slotId,
@@ -234,6 +222,7 @@ async function nativeBooking(
   }
 
   const bookingId = reservation.booking_id as string;
+  await attachClinic(supabase, bookingId, clinicId);
   return finalizeBooking(input, bookingId, 'native');
 }
 
@@ -244,8 +233,8 @@ async function nativeBooking(
  * created) by phone within the clinic, as the admin booking flow does.
  */
 export async function createDirectBooking(input: {
-  /** null for an independent doctor with no clinic attached. */
-  tenantId: string | null;
+  /** The clinic whose own page or link this is; left out, it is the slot's clinic. */
+  tenantId?: string;
   doctorId: string;
   slotId: string;
   patientName: string;
@@ -261,9 +250,11 @@ export async function createDirectBooking(input: {
     throw new Error('الموعد ده مبقاش متاح، اختار موعد تاني.');
   }
 
+  const tenantId = input.tenantId ?? (await clinicOfSlot(supabase, input.slotId));
+
   const patientLookup = supabase.from('patients').select('id').eq('phone_number', input.phoneNumber);
-  const { data: existing } = await (input.tenantId
-    ? patientLookup.eq('tenant_id', input.tenantId)
+  const { data: existing } = await (tenantId
+    ? patientLookup.eq('tenant_id', tenantId)
     : patientLookup.is('tenant_id', null)
   ).maybeSingle();
 
@@ -271,7 +262,7 @@ export async function createDirectBooking(input: {
   if (!patientId) {
     const { data: created, error } = await supabase
       .from('patients')
-      .insert({ phone_number: input.phoneNumber, name_ar: input.patientName, tenant_id: input.tenantId })
+      .insert({ phone_number: input.phoneNumber, name_ar: input.patientName, tenant_id: tenantId })
       .select('id')
       .single();
     if (error || !created) throw new Error('خطأ في تسجيل بيانات المريض.');
@@ -301,21 +292,17 @@ export async function createDirectBooking(input: {
   }
 
   const bookingId = reservation.booking_id as string;
-  // reserve_slot doesn't know the clinic — attach it so the booking shows up
-  // in the clinic's reception views.
-  await supabase
-    .from('bookings')
-    .update({
-      tenant_id: input.tenantId,
-      ...(input.bookedBy
-        ? {
-            booked_by_role: input.bookedBy.role,
-            booked_by_user_id: input.bookedBy.userId,
-            booked_by_name: input.bookedBy.name,
-          }
-        : {}),
-    })
-    .eq('id', bookingId);
+  await attachClinic(supabase, bookingId, tenantId);
+  if (input.bookedBy) {
+    await supabase
+      .from('bookings')
+      .update({
+        booked_by_role: input.bookedBy.role,
+        booked_by_user_id: input.bookedBy.userId,
+        booked_by_name: input.bookedBy.name,
+      })
+      .eq('id', bookingId);
+  }
 
   return finalizeBooking(input, bookingId, 'native');
 }
@@ -330,6 +317,9 @@ async function hisBooking(
   tenantId: string
 ): Promise<BookingResult> {
   const supabase = createServerClient();
+
+  // Read before the hospital is asked, so a failure here books nothing there.
+  const clinicId = await clinicOfSlot(supabase, input.slotId);
 
   // Get HIS adapter
   const adapter = await getAdapterForTenant(tenantId);
@@ -396,6 +386,8 @@ async function hisBooking(
   }
 
   const bookingId = reservation.booking_id as string;
+
+  await attachClinic(supabase, bookingId, clinicId);
 
   // Store HIS booking ref on the booking record
   await supabase
@@ -486,7 +478,7 @@ async function finalizeBooking(
   }
 
   // Update booking status to confirmed
-  await supabase
+  const { error: confirmError } = await supabase
     .from('bookings')
     .update({
       status: 'confirmed',
@@ -494,6 +486,8 @@ async function finalizeBooking(
       confirmation_channel: confirmationChannel,
     })
     .eq('id', bookingId);
+  // The patient has the slot and the message by now, so the booking stands.
+  if (confirmError) console.error(`[Booking] ${bookingId} not marked confirmed:`, confirmError.message);
 
   // ─── Chain Patient Registry (non-blocking side effect) ──────────────────
   // AMENDMENT: Triggered ONLY on status → 'confirmed'
@@ -536,19 +530,25 @@ async function finalizeBooking(
 
 // ─── Payment-Pending Booking Flow ─────────────────────────────────────────────
 //
-// Creates a booking with status='payment_pending', then initiates a payment
-// transaction. The booking is confirmed only after the payment webhook fires.
-// No confirmation WhatsApp is sent at this stage.
+// Creates a booking, then initiates a payment transaction. The booking stays
+// 'pending' until the payment webhook fires: a pending booking with an open payment
+// is one awaiting payment (bookingsAwaitingPayment). No confirmation WhatsApp is
+// sent at this stage.
+//
+// If the payment cannot be started, this becomes an ordinary confirmed booking, paid
+// at the clinic, and the caller gets the same answer as for one.
 
 export async function createBookingPaymentPending(
   input: BookingInput,
-): Promise<BookingPaymentPendingResult> {
+  /** Language of the page the patient comes back to after paying. */
+  lang?: Lang,
+): Promise<BookingPaymentPendingResult | BookingResult> {
   const supabase = createServerClient();
 
   // 1. Get session to find patient_id
   const { data: session, error: sessionError } = await supabase
     .from('triage_sessions')
-    .select('patient_id, tenant_id')
+    .select('patient_id')
     .eq('id', input.sessionId)
     .single();
 
@@ -556,12 +556,17 @@ export async function createBookingPaymentPending(
     throw new Error('الجلسة غير موجودة.');
   }
 
+  const patientId = session.patient_id as string;
+  const clinicId = await clinicOfSlot(supabase, input.slotId);
+
+  // The clinic does not take online payment (any more): book it the ordinary way.
+  const provider = await onlinePaymentProvider(supabase, clinicId);
+  if (!provider) return createBooking(input);
+
   // The doctor took this time off after the slot was published.
   if (await slotIdIsBlocked(supabase, input.slotId)) {
     throw new Error('الموعد ده مبقاش متاح، اختار موعد تاني.');
   }
-
-  const patientId = session.patient_id as string;
 
   // 2. Reserve the slot atomically
   const { data: rpcResult, error: rpcError } = await supabase.rpc('reserve_slot', {
@@ -588,15 +593,11 @@ export async function createBookingPaymentPending(
 
   const bookingId = reservation.booking_id as string;
 
-  // 3. Set booking status to payment_pending (not confirmed yet)
-  await supabase
-    .from('bookings')
-    .update({ status: 'payment_pending' })
-    .eq('id', bookingId);
+  await attachClinic(supabase, bookingId, clinicId);
 
-  // 4. Fee: the booked clinic's visit price, else the doctor's
+  // 3. Fee: the booked clinic's visit price, else the doctor's
   const [{ data: doctor }, { data: bookedRow }] = await Promise.all([
-    supabase.from('doctors').select('consultation_fee_egp, tenant_id').eq('id', input.doctorId).single(),
+    supabase.from('doctors').select('consultation_fee_egp').eq('id', input.doctorId).single(),
     supabase.from('bookings').select(PLACE_EMBED).eq('id', bookingId).maybeSingle(),
   ]);
 
@@ -605,42 +606,19 @@ export async function createBookingPaymentPending(
       onePlace((bookedRow as Record<string, unknown> | null)?.['doctor_locations']),
       doctor?.consultation_fee_egp as number | null
     ) ?? 0;
-  const tenantId = (doctor?.tenant_id as string) ?? (session.tenant_id as string);
 
-  // 5. Determine preferred payment provider from tenant config
-  const { data: tenantConfig } = await supabase
-    .from('tenant_config')
-    .select('accepts_online_payment, payment_providers')
-    .eq('tenant_id', tenantId)
-    .single();
-
-  // Pick the first enabled provider we offer, defaulting to fawry.
-  // tenant_config.payment_providers may still name one we do not offer.
-  const enabled = (tenantConfig?.payment_providers ?? []) as PaymentProvider[];
-  const provider = enabled.find((p) => OFFERED_PAYMENT_PROVIDERS.includes(p)) ?? 'fawry';
-
-  // 6. Initiate payment transaction in-process (shared with /api/payments/initiate)
+  // 4. Initiate payment transaction in-process (shared with /api/payments/initiate)
   const payment = await initiatePayment({
     payableType: 'booking',
     payableId: bookingId,
     provider,
     amountEgp: fee,
+    lang,
   });
 
   if (!payment.ok) {
-    // Payment initiation failed — still return booking but without payment
     console.error('[createBookingPaymentPending] Payment initiation failed:', payment.error);
-    // Revert to confirmed status so booking is not stuck
-    await supabase
-      .from('bookings')
-      .update({ status: 'confirmed' })
-      .eq('id', bookingId);
-
-    return {
-      bookingId,
-      paymentReference: '',
-      status: 'payment_pending',
-    };
+    return finalizeBooking(input, bookingId, 'native');
   }
 
   return {
