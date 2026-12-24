@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { onlyDigits } from '@triaji/shared/constants/phone';
 import type { ChoiceKind } from '@/lib/doctor/choices/kinds';
 import {
@@ -8,6 +8,8 @@ import {
   type Answers, type Lang, type Symptom, type VitalKey, type Vitals,
 } from '@/lib/doctor/quick-assessment/input';
 import { currentAnswers, questionsFor } from '@/lib/doctor/quick-assessment/ask';
+import { conditionValue, dictatedSymptoms, INTAKE_ITEMS, INTAKE_PRESETS, itemLabel, presetFor } from '@/lib/doctor/quick-assessment/specialty';
+import VoiceButton from '@/components/chat/VoiceButton';
 import { useDoctorView } from './DoctorViewContext';
 import AssessmentResult, { type AssessmentAnswer } from './AssessmentResult';
 import AssessmentToQueue from './AssessmentToQueue';
@@ -61,6 +63,12 @@ const T = {
   again: { ar: 'تقييم جديد', en: 'New assessment' },
   remove: { ar: 'شيل', en: 'Remove' },
   retry: { ar: 'حاول التحليل تاني', en: 'Try the analysis again' },
+  listsFor: { ar: 'قوائم جاهزة لتخصص', en: 'Ready lists for' },
+  general: { ar: 'عام', en: 'General' },
+  commonIn: { ar: 'شائع في', en: 'Common in' },
+  generalConditions: { ar: 'أمراض عامة', en: 'General conditions' },
+  dictate: { ar: 'إملاء بالصوت', en: 'Dictate' },
+  dictateHint: { ar: 'قول الأعراض وافصل بينها بوقفة؛ كل جملة بتتضاف كعرض.', en: 'Say the symptoms with a pause between them; each sentence is added as a symptom.' },
 } as const;
 
 const EMPTY = {
@@ -155,6 +163,24 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState<AssessmentAnswer | null>(null);
+  /** Whose ready lists are shown: the doctor's own specialty until they pick another. '' is the general lists only. */
+  const [specialty, setSpecialty] = useState('');
+  const preset = presetFor(specialty);
+  const specialtyName = preset ? (lang === 'ar' ? preset.specialty_ar : preset.specialty_en) : '';
+
+  useEffect(() => {
+    let gone = false;
+    fetch('/api/doctor/auth/me')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((me: { doctorAccount?: { specialty_ar?: string | null } } | null) => {
+        const own = presetFor(me?.doctorAccount?.specialty_ar);
+        if (!gone && own) setSpecialty(own.specialty_ar);
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, []);
 
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
   const setVital = (key: VitalKey, typed: string) => setForm((f) => ({ ...f, vitals: { ...f.vitals, [key]: typed.slice(0, 6) } }));
@@ -262,7 +288,24 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
     </div>
   );
 
-  const typedConditions = form.conditions.filter((c) => !(CONDITION_KEYS as string[]).includes(c));
+  const specialtyConditions = (preset?.conditions ?? []).map((key) => ({ value: conditionValue(key, lang), label: itemLabel(key, lang) }));
+  const generalKeys = CONDITION_KEYS.filter((key) => !specialtyConditions.some((c) => c.value === key));
+  const typedConditions = form.conditions.filter((c) => !(CONDITION_KEYS as string[]).includes(c) && !specialtyConditions.some((s) => s.value === c));
+  const conditionChip = (value: string, label: string) => {
+    const on = form.conditions.includes(value);
+    return (
+      <button
+        key={value}
+        type="button"
+        aria-pressed={on}
+        onClick={() => set({ conditions: on ? form.conditions.filter((c) => c !== value) : [...form.conditions, value] })}
+        className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${on ? 'border-teal-700 bg-teal-700 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-teal-500'}`}
+      >
+        {on && <span aria-hidden>✓ </span>}
+        {label}
+      </button>
+    );
+  };
 
   return (
     <div className="space-y-6" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
@@ -273,6 +316,16 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
 
       {!result ? (
         <div className="space-y-6">
+          <div className="no-print flex flex-wrap items-center gap-3">
+            <label htmlFor="intake-specialty" className="text-sm font-semibold text-gray-700">{t('listsFor')}</label>
+            <select id="intake-specialty" value={preset?.specialty_ar ?? ''} onChange={(e) => setSpecialty(e.target.value)} className={`${FIELD} w-auto min-w-48 flex-1 sm:flex-none`}>
+              <option value="">{t('general')}</option>
+              {INTAKE_PRESETS.map((p) => (
+                <option key={p.specialty_ar} value={p.specialty_ar}>{lang === 'ar' ? p.specialty_ar : p.specialty_en}</option>
+              ))}
+            </select>
+          </div>
+
           <section className={CARD}>
             <h2 className="text-lg font-bold text-navy">{t('basics')}</h2>
             <div className="grid gap-5 sm:grid-cols-2">
@@ -304,8 +357,19 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
           </section>
 
           <section className={CARD}>
-            <h2 className="text-lg font-bold text-navy">{t('symptoms')}</h2>
-            <SymptomList lang={lang} value={form.symptoms} onChange={(symptoms) => set({ symptoms })} questions={questionsFor(form.symptoms, who)} answers={form.answers} onAnswer={(key, a) => setForm((f) => ({ ...f, answers: { ...f.answers, [key]: a } }))} draft={drafts.symptom} onDraft={(symptom) => setDraft({ symptom })} />
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold text-navy">{t('symptoms')}</h2>
+                <div className="no-print">
+                  <VoiceButton
+                    locale={lang} context="doctor" label={t('dictate')} disabled={busy}
+                    onTranscription={(spoken) => setForm((f) => ({ ...f, symptoms: dictatedSymptoms(f.symptoms, spoken) }))}
+                  />
+                </div>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">{t('dictateHint')}</p>
+            </div>
+            <SymptomList suggestions={preset ? { title: `${t('commonIn')} ${specialtyName}:`, names: preset.symptoms.map((key) => INTAKE_ITEMS[key][lang]) } : undefined} lang={lang} value={form.symptoms} onChange={(symptoms) => set({ symptoms })} questions={questionsFor(form.symptoms, who)} answers={form.answers} onAnswer={(key, a) => setForm((f) => ({ ...f, answers: { ...f.answers, [key]: a } }))} draft={drafts.symptom} onDraft={(symptom) => setDraft({ symptom })} />
           </section>
 
           <section className={CARD}>
@@ -340,23 +404,14 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
             <h2 className="text-lg font-bold text-navy">{t('history')}</h2>
             <div>
               <span className={LABEL}>{t('conditions')}</span>
-              <div className="mb-3 flex flex-wrap gap-2">
-                {CONDITION_KEYS.map((key) => {
-                  const on = form.conditions.includes(key);
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => set({ conditions: on ? form.conditions.filter((c) => c !== key) : [...form.conditions, key] })}
-                      className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${on ? 'border-teal-700 bg-teal-700 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-teal-500'}`}
-                    >
-                      {on && <span aria-hidden>✓ </span>}
-                      {CONDITIONS[key][lang]}
-                    </button>
-                  );
-                })}
-              </div>
+              {specialtyConditions.length > 0 && (
+                <>
+                  <p className="mb-2 text-xs font-semibold text-gray-600">{t('commonIn')} {specialtyName}</p>
+                  <div className="mb-3 flex flex-wrap gap-2">{specialtyConditions.map((c) => conditionChip(c.value, c.label))}</div>
+                  <p className="mb-2 text-xs font-semibold text-gray-600">{t('generalConditions')}</p>
+                </>
+              )}
+              <div className="mb-3 flex flex-wrap gap-2">{generalKeys.map((key) => conditionChip(key, CONDITIONS[key][lang]))}</div>
               <Tags
                 kind="condition" lang={lang} hint={t('otherCondition')}
                 value={typedConditions}
@@ -407,7 +462,7 @@ export default function QuickAssessment({ lang }: { lang: Lang }) {
 
       <style>{`
         @media print {
-          nav, aside, button, textarea, input, .no-print { display: none !important; }
+          nav, aside, button, textarea, input, select, .no-print { display: none !important; }
           body { background: white !important; }
           section { break-inside: avoid; page-break-inside: avoid; }
         }
