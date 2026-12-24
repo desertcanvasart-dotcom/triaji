@@ -11,10 +11,12 @@ import {
   daysBetween,
   type InvoiceClaimStatus,
 } from '@triaji/shared/lib/billing/insurance-claim';
+import { parseAgreedPrices, parseDiscountPct } from '@triaji/shared/lib/billing/insurer-pricing';
 import { cairoToday, isDay } from '@/lib/doctor/expenses';
 
 export { cairoToday, isDay, DEFAULT_TERMS_DAYS, MAX_INSURERS, claimStatus, daysBetween };
-export { isUuid } from '@/lib/doctor/expenses';
+import { isUuid } from '@/lib/doctor/expenses';
+export { isUuid };
 
 /** Most claims one listing reads; a practice bills far fewer per year. */
 export const MAX_CLAIMS = 5000;
@@ -25,6 +27,8 @@ export const INS_T = {
   name: { ar: 'اكتب اسم شركة التأمين', en: 'Name the insurer' },
   coverage: { ar: 'نسبة التغطية لازم تكون بين 1 و 100', en: 'Coverage must be between 1 and 100%' },
   terms: { ar: 'مدة السداد لازم تكون بين 0 و 365 يوم', en: 'Payment terms must be 0 to 365 days' },
+  discount: { ar: 'نسبة الخصم لازم تكون بين 1 و 100', en: 'The discount must be between 1 and 100%' },
+  prices: { ar: 'السعر المتفق عليه لازم يكون رقم موجب', en: 'An agreed price must be a positive number' },
   provider: { ar: 'شركة التأمين دي مش في القايمة', en: 'That insurer is not on the platform list' },
   duplicate: { ar: 'فيه شركة تأمين بنفس الاسم', en: 'An insurer with this name already exists' },
   limit: { ar: `الحد الأقصى ${MAX_INSURERS} شركة تأمين`, en: `You can save up to ${MAX_INSURERS} insurers` },
@@ -107,20 +111,70 @@ export function parseInsurer(body: Record<string, unknown>) {
     terms = Number(body.payment_terms_days);
     if (!Number.isInteger(terms) || terms < 0 || terms > 365) return { ok: false as const, field: 'terms' as const };
   }
+  const discount = parseDiscountPct(body.discount_pct);
+  if (Number.isNaN(discount)) return { ok: false as const, field: 'discount' as const };
+  const prices = parseAgreedPrices(body.prices);
+  if (!prices) return { ok: false as const, field: 'prices' as const };
   const providerCode = text(body.provider_code, 40);
   return {
     ok: true as const,
+    /** Agreed price per visit type id; null clears one. */
+    prices,
     value: {
       name,
       provider_code: providerCode,
       coverage_pct: coverage,
       payment_terms_days: terms,
+      discount_pct: discount,
       phone: text(body.phone, 30),
       email: text(body.email, 120),
       notes: text(body.notes, 500),
       active: body.active === false ? false : true,
     },
   };
+}
+
+/** True when the query failed only because migration 109 (contract discount and agreed prices) is not applied yet. */
+export const contractMissing = (error: { message?: string } | null | undefined): boolean =>
+  !!error && /discount_pct|doctor_insurer_prices/.test(error.message ?? '');
+
+/** The same row without the contract discount, for a database before migration 109. */
+export const withoutContract = (row: Record<string, unknown>): Record<string, unknown> => {
+  const { discount_pct: _discount, ...rest } = row;
+  return rest;
+};
+
+/** Agreed prices (migration 109) of the given insurers: insurer id → visit type id → price. */
+export async function loadAgreedPrices(supabase: Db, insurerIds: string[]): Promise<Map<string, Record<string, number>>> {
+  const out = new Map<string, Record<string, number>>();
+  if (insurerIds.length === 0) return out;
+  const { data, error } = await supabase.from('doctor_insurer_prices').select('insurer_id, visit_type_id, price_egp').in('insurer_id', insurerIds);
+  if (contractMissing(error)) return out;
+  if (error) throw new Error(error.message);
+  for (const r of (data ?? []) as { insurer_id: string; visit_type_id: string; price_egp: unknown }[]) {
+    out.set(r.insurer_id, { ...(out.get(r.insurer_id) ?? {}), [r.visit_type_id]: num(r.price_egp) });
+  }
+  return out;
+}
+
+/** Saves an insurer's agreed prices. Only the doctor's own visit types count; a null price is removed. */
+export async function saveAgreedPrices(supabase: Db, doctorId: string, insurerId: string, prices: Record<string, number | null>): Promise<void> {
+  const ids = Object.keys(prices).filter(isUuid);
+  if (ids.length === 0) return;
+  const { data: own, error } = await supabase.from('doctor_visit_types').select('id').eq('doctor_id', doctorId).in('id', ids);
+  if (error) throw new Error(error.message);
+  const mine = ((own ?? []) as { id: string }[]).map((t) => t.id);
+  const set = mine.filter((id) => prices[id] != null).map((id) => ({ insurer_id: insurerId, visit_type_id: id, price_egp: prices[id] }));
+  const clear = mine.filter((id) => prices[id] == null);
+  if (set.length > 0) {
+    const res = await supabase.from('doctor_insurer_prices').upsert(set, { onConflict: 'insurer_id,visit_type_id' });
+    if (contractMissing(res.error)) return;
+    if (res.error) throw new Error(res.error.message);
+  }
+  if (clear.length > 0) {
+    const res = await supabase.from('doctor_insurer_prices').delete().eq('insurer_id', insurerId).in('visit_type_id', clear);
+    if (res.error && !contractMissing(res.error)) throw new Error(res.error.message);
+  }
 }
 
 // ─── Claims ────────────────────────────────────────────────────────────────

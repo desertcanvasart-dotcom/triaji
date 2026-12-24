@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
-import { INS_T, isUuid, parseInsurer } from '@/lib/doctor/insurers';
+import { INS_T, contractMissing, isUuid, parseInsurer, saveAgreedPrices, withoutContract } from '@/lib/doctor/insurers';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,12 +23,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
     const keys = Object.keys(body).filter((k) => k !== 'locale');
     let update: Record<string, unknown>;
+    let prices: Record<string, number | null> = {};
     if (keys.length === 1 && keys[0] === 'active') {
       update = { active: body.active !== false };
     } else {
       const parsed = parseInsurer(body);
       if (!parsed.ok) return NextResponse.json({ error: INS_T[parsed.field][locale] }, { status: 400 });
       update = parsed.value;
+      prices = parsed.prices;
     }
 
     const supabase = getDoctorServiceClient();
@@ -37,16 +39,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (!provider) return NextResponse.json({ error: INS_T.provider[locale] }, { status: 400 });
     }
 
-    const { data, error } = await supabase
-      .from('doctor_insurers')
-      .update(update)
-      .eq('id', id)
-      .eq('doctor_id', account.doctor_id)
-      .select('id')
-      .maybeSingle();
+    const save = (row: Record<string, unknown>) =>
+      supabase.from('doctor_insurers').update(row).eq('id', id).eq('doctor_id', account.doctor_id).select('id').maybeSingle();
+    let { data, error } = await save(update);
+    if (contractMissing(error)) ({ data, error } = await save(withoutContract(update)));
     if (error?.code === '23505') return NextResponse.json({ error: INS_T.duplicate[locale] }, { status: 409 });
     if (error) throw new Error(error.message);
     if (!data) return NextResponse.json({ error: INS_T.notFound[locale] }, { status: 404 });
+    await saveAgreedPrices(supabase, account.doctor_id, id, prices);
     return NextResponse.json({ success: true });
   } catch (err) {
     console.error('[insurers] update failed:', err instanceof Error ? err.message : err);

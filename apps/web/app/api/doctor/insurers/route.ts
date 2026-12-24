@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateDoctorWorkspace, getDoctorServiceClient } from '@/lib/auth/doctor-account';
-import { INS_T, MAX_INSURERS, insurersTableMissing, loadClaims, num, parseInsurer, round } from '@/lib/doctor/insurers';
+import { INS_T, MAX_INSURERS, contractMissing, insurersTableMissing, withoutContract, loadAgreedPrices, loadClaims, num, parseInsurer, round, saveAgreedPrices } from '@/lib/doctor/insurers';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,8 @@ export const dynamic = 'force-dynamic';
  * GET  — the list. Open to assistants too, so the front desk can pick the
  *        insurer on an invoice; only the doctor gets what each insurer owes.
  *        ?active=1 leaves out switched-off insurers.
- * POST { name, provider_code?, coverage_pct?, payment_terms_days?, phone?, email?, notes? } — doctor only.
+ * POST { name, provider_code?, coverage_pct?, payment_terms_days?, discount_pct?,
+ *        prices?: { [visit_type_id]: price }, phone?, email?, notes? } — doctor only.
  */
 
 export async function GET(request: NextRequest) {
@@ -23,17 +24,24 @@ export async function GET(request: NextRequest) {
     const isDoctor = account.actor.role === 'doctor';
 
     const supabase = getDoctorServiceClient();
-    let q = supabase
-      .from('doctor_insurers')
-      .select('id, name, provider_code, coverage_pct, payment_terms_days, phone, email, notes, active')
-      .eq('doctor_id', account.doctor_id);
-    if (params.get('active') === '1') q = q.eq('active', true);
-    const [{ data, error }, { data: providers }] = await Promise.all([
-      q.order('active', { ascending: false }).order('name', { ascending: true }),
+    const list = (columns: string) => {
+      let q = supabase.from('doctor_insurers').select(columns).eq('doctor_id', account.doctor_id);
+      if (params.get('active') === '1') q = q.eq('active', true);
+      return q.order('active', { ascending: false }).order('name', { ascending: true });
+    };
+    const COLUMNS = 'id, name, provider_code, coverage_pct, payment_terms_days, phone, email, notes, active';
+    const [first, { data: providers }] = await Promise.all([
+      list(`${COLUMNS}, discount_pct`),
       supabase.from('insurance_providers').select('code, name_ar, name_en, type').eq('is_active', true).neq('code', 'no_insurance').order('sort_order', { ascending: true }),
     ]);
+    // Before migration 109 there is no contract discount; the list still works.
+    const { data: found, error } = contractMissing(first.error) ? await list(COLUMNS) : first;
+    const data = (found ?? []) as unknown as Record<string, unknown>[];
     if (insurersTableMissing(error)) return NextResponse.json({ available: false, insurers: [], providers: [] });
     if (error) throw new Error(error.message);
+
+    // The contract (migration 109), for the front desk too: an invoice is priced by it.
+    const agreed = await loadAgreedPrices(supabase, (data ?? []).map((i: Record<string, unknown>) => i.id as string));
 
     // What each insurer owes, all time — doctor only.
     const owed = new Map<string, { claims: number; outstanding: number }>();
@@ -56,6 +64,8 @@ export async function GET(request: NextRequest) {
         provider_code: (i.provider_code as string | null) ?? null,
         coverage_pct: i.coverage_pct == null ? null : num(i.coverage_pct),
         payment_terms_days: (i.payment_terms_days as number | null) ?? null,
+        discount_pct: i.discount_pct == null ? null : num(i.discount_pct),
+        prices: agreed.get(i.id as string) ?? {},
         active: i.active !== false,
         ...(isDoctor
           ? {
@@ -103,13 +113,13 @@ export async function POST(request: NextRequest) {
     if (insurersTableMissing(countError)) return NextResponse.json({ error: INS_T.notReady[locale] }, { status: 503 });
     if ((count ?? 0) >= MAX_INSURERS) return NextResponse.json({ error: INS_T.limit[locale] }, { status: 400 });
 
-    const { data, error } = await supabase
-      .from('doctor_insurers')
-      .insert({ doctor_id: account.doctor_id, ...parsed.value })
-      .select('id')
-      .single();
+    const insert = (row: Record<string, unknown>) =>
+      supabase.from('doctor_insurers').insert({ doctor_id: account.doctor_id, ...row }).select('id').single();
+    let { data, error } = await insert(parsed.value);
+    if (contractMissing(error)) ({ data, error } = await insert(withoutContract(parsed.value)));
     if (error?.code === '23505') return NextResponse.json({ error: INS_T.duplicate[locale] }, { status: 409 });
-    if (error) throw new Error(error.message);
+    if (error || !data) throw new Error(error?.message ?? 'insurer insert failed');
+    await saveAgreedPrices(supabase, account.doctor_id, data.id as string, parsed.prices);
     return NextResponse.json({ success: true, id: data.id }, { status: 201 });
   } catch (err) {
     console.error('[insurers] create failed:', err instanceof Error ? err.message : err);

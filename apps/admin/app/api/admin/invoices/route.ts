@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin, requireClinicAccess, tenantScope } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { clinicToday } from '@/lib/clinic/today';
+import { insurerFor, isUuid, parseInsurerChoice } from '@/lib/clinic/claims';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,6 +91,25 @@ export async function POST(request: NextRequest) {
 
   const patientPays = Math.max(0, subtotal - discount_egp - insurance_covered);
 
+  // The company the insurance share is on, so the claim is not left without one.
+  // Only for a doctor of this clinic; a failure here never blocks the invoice.
+  let insurerId: string | null = null;
+  let visitTypeId: string | null = null;
+  try {
+    const { data: own } = await supabase.from('doctors').select('id').eq('id', doctor_id).eq('tenant_id', tenantId).maybeSingle();
+    const choice = parseInsurerChoice(body.insurer);
+    if (own && choice && Number(insurance_covered) > 0) {
+      const found = await insurerFor(supabase, doctor_id, choice);
+      if ('id' in found) insurerId = found.id;
+    }
+    if (own && isUuid(body.visit_type_id)) {
+      const { data: type } = await supabase.from('doctor_visit_types').select('id').eq('id', body.visit_type_id).eq('doctor_id', doctor_id).maybeSingle();
+      visitTypeId = (type?.id as string | undefined) ?? null;
+    }
+  } catch (err) {
+    console.error('[invoices] insurer link failed:', err instanceof Error ? err.message : err);
+  }
+
   const { data: invoice, error: insertError } = await supabase
     .from('clinic_invoices')
     .insert({
@@ -109,6 +129,8 @@ export async function POST(request: NextRequest) {
       booking_id: booking_id ?? null,
       patient_id: patient_id ?? null,
       notes_ar: notes_ar ?? null,
+      ...(insurerId ? { insurer_id: insurerId } : {}),
+      ...(visitTypeId ? { visit_type_id: visitTypeId } : {}),
       created_by: admin.id,
       // Not the column default: CURRENT_DATE is UTC and lags Cairo after midnight
       invoice_date: clinicToday(),

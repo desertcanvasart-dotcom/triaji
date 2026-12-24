@@ -59,8 +59,18 @@ const COLUMNS: Record<string, string[]> = {
   ],
   clinic_invoices: [
     'id', 'tenant_id', 'patient_pays_egp', 'subtotal_egp', 'status', 'payment_method', 'invoice_number',
-    'invoice_date', 'patient_name_ar', 'doctor_id', 'created_at',
+    'invoice_date', 'patient_name_ar', 'doctor_id', 'created_at', 'discount_egp', 'insurance_covered',
+    'insurance_rejected_egp', 'insurance_reject_reason', 'insurer_id', 'insurance_claim_ref', 'insurance_submitted_on',
   ],
+  clinic_invoice_payments: ['id', 'invoice_id', 'amount_egp'],
+  doctor_insurers: [
+    'id', 'doctor_id', 'name', 'provider_code', 'coverage_pct', 'payment_terms_days', 'phone', 'email', 'notes',
+    'active', 'created_at', 'discount_pct',
+  ],
+  doctor_insurer_prices: ['insurer_id', 'visit_type_id', 'price_egp', 'created_at'],
+  doctor_visit_types: ['id', 'doctor_id', 'tenant_id', 'name', 'duration_minutes', 'is_default', 'created_at', 'price_egp'],
+  doctor_insurer_allocations: ['id', 'invoice_id', 'amount_egp'],
+  insurance_providers: ['id', 'code', 'name_ar', 'name_en', 'type', 'logo_url', 'is_active', 'sort_order'],
   pharmacy_invoices: ['id', 'tenant_id'],
   lab_order_routing: ['id', 'lab_tenant_id'],
   insurance_claims: ['id', 'provider_tenant_id'],
@@ -74,9 +84,21 @@ export interface StandInDb {
   close: () => Promise<void>;
 }
 
-export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Promise<StandInDb> {
+/**
+ * @param without columns to leave out of a table, or null to leave the table out: a database
+ *                that has not had a migration yet.
+ */
+export async function startStandInDb(
+  seed: Record<string, Row[]>,
+  port = 0,
+  without: Record<string, string[] | null> = {},
+): Promise<StandInDb> {
   const tables: Record<string, Row[]> = {};
   for (const name of Object.keys(COLUMNS)) tables[name] = structuredClone(seed[name] ?? []);
+  const columnsOf = (name: string): string[] | undefined => {
+    const gone = without[name];
+    return gone === null ? undefined : COLUMNS[name]?.filter((c) => !gone?.includes(c));
+  };
   const broken = new Set<string>();
 
   const server: Server = createServer((req, res) => {
@@ -103,8 +125,8 @@ export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Pro
       }
 
       const name = url.pathname.replace('/rest/v1/', '');
-      const columns = COLUMNS[name];
-      if (!columns) return reply(404, { code: 'PGRST205', message: `no table ${name}` });
+      const columns = columnsOf(name);
+      if (!columns) return reply(404, { code: 'PGRST205', message: `Could not find the table 'public.${name}' in the schema cache` });
       if (broken.has(name)) return reply(500, { message: `${name} is down` });
 
       const isService = req.headers['apikey'] === SERVICE_KEY;
@@ -186,6 +208,9 @@ export async function startStandInDb(seed: Record<string, Row[]>, port = 0): Pro
         }
         if (select.includes('patients:patient_id')) {
           out['patients'] = tables['patients']!.find((p) => p['id'] === r['patient_id']) ?? null;
+        }
+        if (select.includes('doctor_insurers(')) {
+          out['doctor_insurers'] = tables['doctor_insurers']!.find((i) => i['id'] === r['insurer_id']) ?? null;
         }
         // One profile per patient (unique patient_id), so PostgREST gives an object.
         if (select.includes('patient_profiles(')) out['patient_profiles'] = r['patient_profiles'] ?? null;

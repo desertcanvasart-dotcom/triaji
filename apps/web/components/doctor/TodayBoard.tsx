@@ -1,5 +1,6 @@
 'use client';
 
+import { insurerPricing } from '@triaji/shared/lib/billing/insurer-pricing';
 import { placeQuery, storedWorkPlace, useWorkPlace } from '@/lib/doctor/work-place-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { onSoundChange, playChime, setSoundOn, soundOn } from '@/lib/ui/notify-sound';
@@ -989,10 +990,21 @@ const INV = {
   tooMuch:    { ar: 'الخصم والتأمين أكبر من الإجمالي', en: 'Discount plus insurance exceeds the subtotal' },
   insurer:    { ar: 'شركة التأمين', en: 'Insurer' },
   noInsurer:  { ar: '— اختار الشركة —', en: '— Pick the insurer —' },
+  agreedNote: { ar: 'سعر الكشف هو السعر المتفق عليه مع الشركة.', en: 'The visit is at the price agreed with this insurer.' },
+  discountNote: { ar: 'الخصم هو خصم التعاقد مع الشركة.', en: 'The discount is this insurer\'s contract discount.' },
   claimRef:   { ar: 'رقم الموافقة (اختياري)', en: 'Approval no. (optional)' },
   noInsurers: { ar: 'ضيف شركات التأمين من صفحة التأمين عشان تتابع التحصيل منها.', en: 'Add your insurers on the Insurance page to track what they pay.' },
   failed:     { ar: 'حصل خطأ، حاول تاني', en: 'Something went wrong, please try again' },
 };
+
+/** An insurer on the invoice form, with its contract (migration 109). */
+interface InsurerOption {
+  id: string;
+  name: string;
+  coverage_pct: number | null;
+  discount_pct?: number | null;
+  prices?: Record<string, number>;
+}
 
 interface DraftItem {
   description: string;
@@ -1033,7 +1045,9 @@ function InvoiceDialog({
     setTypeId(id);
     const type = visitTypes.find((v) => v.id === id) ?? null;
     // Only the first line follows the type; extra lines stay as typed.
-    setItems((prev) => [lineFor(type), ...prev.slice(1)]);
+    const next = [lineFor(type), ...items.slice(1)];
+    setItems(next);
+    if (insurerId) applyContract(insurerId, id, next);
   }
   // The doctor's saved price list (exam page): picking an item brings its price.
   const [priced, setPriced] = useState<{ name: string; price_egp: number }[]>([]);
@@ -1055,7 +1069,9 @@ function InvoiceDialog({
   const [insurance, setInsurance] = useState('');
   const [insurerId, setInsurerId] = useState('');
   const [claimRef, setClaimRef] = useState('');
-  const [insurers, setInsurers] = useState<{ id: string; name: string; coverage_pct: number | null }[] | null>(null);
+  const [insurers, setInsurers] = useState<InsurerOption[] | null>(null);
+  // The price the visit line had before a contract price replaced it.
+  const [contract, setContract] = useState<{ agreed: boolean; discount: number } | null>(null);
 
   // The doctor's insurers (migration 088), so the insurance share has someone to chase.
   useEffect(() => {
@@ -1063,7 +1079,7 @@ function InvoiceDialog({
     let live = true;
     fetch(`/api/doctor/insurers?active=1&locale=${lang}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((j: { available?: boolean; insurers?: { id: string; name: string; coverage_pct: number | null }[] } | null) => {
+      .then((j: { available?: boolean; insurers?: InsurerOption[] } | null) => {
         if (live) setInsurers(j?.available ? (j.insurers ?? []) : null);
       })
       .catch(() => undefined);
@@ -1072,9 +1088,38 @@ function InvoiceDialog({
     };
   }, [mode, lang]);
 
+  /**
+   * Prices the invoice by the insurer's contract (migration 109): the agreed
+   * price of the visit type on the first line, else the contract discount.
+   */
+  function applyContract(id: string, type: string, lines: DraftItem[]) {
+    const insurer = insurers?.find((i) => i.id === id) ?? null;
+    const own = visitTypes.find((v) => v.id === type)?.price_egp ?? fee ?? n(lines[0]?.price ?? '');
+    const others = lines.slice(1).reduce((sum, i) => sum + n(i.qty) * n(i.price), 0);
+    const terms = insurer ? { discount_pct: insurer.discount_pct ?? null, prices: insurer.prices ?? {} } : null;
+    const priced = insurerPricing(terms, type || null, own, others);
+    const hasContract = !!terms && (priced.agreed || priced.discount > 0);
+    // Without a contract the form is left alone, unless one was applied before.
+    if (!hasContract && !contract) return;
+    const next = lines.map((line, at) => (at === 0 ? { ...line, qty: '1', price: String(priced.visit_price) } : line));
+    setItems(next);
+    setDiscount(priced.discount > 0 ? String(priced.discount) : '');
+    setContract(hasContract ? { agreed: priced.agreed, discount: priced.discount } : null);
+    const pct = insurer?.coverage_pct;
+    if (pct) {
+      const net = Math.max(0, next.reduce((sum, i) => sum + n(i.qty) * n(i.price), 0) - priced.discount);
+      setInsurance(String(Math.round(net * pct) / 100));
+    }
+  }
+
   function pickInsurer(id: string) {
     setInsurerId(id);
-    const pct = insurers?.find((i) => i.id === id)?.coverage_pct;
+    const insurer = insurers?.find((i) => i.id === id);
+    if (contract || insurer?.discount_pct || Object.keys(insurer?.prices ?? {}).length > 0) {
+      applyContract(id, typeId, items);
+      return;
+    }
+    const pct = insurer?.coverage_pct;
     // The insurer's usual coverage fills an empty share; a typed share is kept.
     if (pct && !insurance.trim()) {
       const net = Math.max(0, items.reduce((sum, i) => sum + n(i.qty) * n(i.price), 0) - n(discount));
@@ -1273,6 +1318,11 @@ function InvoiceDialog({
               ) : (
                 <p className="text-xs text-gray-500">{t('noInsurers')}</p>
               )
+            )}
+            {contract && insurerId && (
+              <p className="text-xs text-teal-700">
+                {[contract.agreed ? t('agreedNote') : null, contract.discount > 0 ? t('discountNote') : null].filter(Boolean).join(' ')}
+              </p>
             )}
 
             <div className="rounded-lg bg-gray-50 p-3 text-sm space-y-1">
