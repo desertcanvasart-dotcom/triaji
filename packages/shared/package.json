@@ -22,7 +22,8 @@
     "./lib/booking/manual-confirmation": "./lib/booking/manual-confirmation.ts",
     "./lib/billing/receipt": "./lib/billing/receipt.ts",
     "./lib/billing/insurance-claim": "./lib/billing/insurance-claim.ts",
-    "./lib/billing/provider-invoice": "./lib/billing/provider-invoice.ts"
+    "./lib/billing/provider-invoice": "./lib/billing/provider-invoice.ts",
+    "./lib/billing/insurer-pricing": "./lib/billing/insurer-pricing.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

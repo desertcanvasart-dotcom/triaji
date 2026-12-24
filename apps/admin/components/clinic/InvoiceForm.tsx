@@ -2,6 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import { insurerPricing } from '@triaji/shared/lib/billing/insurer-pricing';
+import type { ClinicInsurersData } from '@/lib/clinic/insurers';
 
 interface LineItem {
   id: string;
@@ -110,6 +112,59 @@ export default function InvoiceForm({
     fetchChainPrice();
   }, [fetchChainPrice]);
 
+  // ─── Insurance company and its contract (migration 109) ───────────────────
+  // Only the owner and billing staff can read the companies; for anyone else
+  // the picker stays hidden and the form works as before.
+  const [companies, setCompanies] = useState<ClinicInsurersData | null>(null);
+  const [insurerName, setInsurerName] = useState('');
+  const [visitTypeId, setVisitTypeId] = useState('');
+  const [contractNote, setContractNote] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    fetch('/api/admin/invoices/claims/insurers', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: ClinicInsurersData | null) => live && d && Array.isArray(d.insurers) && setCompanies(d))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const activeInsurers = (companies?.insurers ?? []).filter((i) => i.active);
+  const doctorTypes = (companies?.visit_types ?? []).filter((v) => v.doctor_id === doctorId);
+
+  /** Prices the visit line by the company's contract: its agreed price, else its discount. */
+  function applyContract(name: string, typeId: string) {
+    setInsurerName(name);
+    setVisitTypeId(typeId);
+    const insurer = activeInsurers.find((i) => i.name === name) ?? null;
+    const type = doctorTypes.find((v) => v.id === typeId) ?? null;
+    const others = lineItems.slice(1).reduce((sum, item) => sum + item.quantity * item.price, 0);
+    const own = type?.price_egp ?? lineItems[0]?.price ?? 0;
+    const priced = insurerPricing(insurer ? { discount_pct: insurer.discount_pct, prices: insurer.prices } : null, typeId || null, own, others);
+    const hasContract = priced.agreed || priced.discount > 0;
+    if (type || hasContract) {
+      setLineItems((prev) =>
+        prev.map((item, at) =>
+          at === 0
+            ? { ...item, description: type?.name ?? item.description, quantity: 1, price: priced.visit_price, chainPriceSource: null }
+            : item,
+        ),
+      );
+    }
+    if (hasContract || contractNote) setDiscount(priced.discount);
+    setContractNote(
+      [priced.agreed ? 'سعر الكشف هو السعر المتفق عليه مع الشركة.' : '', priced.discount > 0 ? `الخصم هو خصم التعاقد (${insurer?.discount_pct}%).` : '']
+        .filter(Boolean)
+        .join(' '),
+    );
+    if (insurer?.coverage_pct && (hasContract || !insuranceCoverage)) {
+      const net = Math.max(0, priced.visit_price + others - priced.discount);
+      setInsuranceCoverage(Math.round(net * insurer.coverage_pct) / 100);
+    }
+  }
+
   const subtotal = lineItems.reduce((sum, item) => sum + item.quantity * item.price, 0);
   const patientPays = Math.max(0, subtotal - discount - insuranceCoverage);
 
@@ -162,6 +217,8 @@ export default function InvoiceForm({
         })),
         discount_egp: discount,
         insurance_covered: insuranceCoverage,
+        insurer: insuranceCoverage > 0 && insurerName ? { name: insurerName } : null,
+        visit_type_id: visitTypeId || null,
         payment_method: paymentMethod,
         notes_ar: notes || null,
         status,
@@ -213,7 +270,10 @@ export default function InvoiceForm({
           <label className="block text-sm font-medium text-gray-700 mb-1">الطبيب</label>
           <select
             value={doctorId}
-            onChange={(e) => setDoctorId(e.target.value)}
+            onChange={(e) => {
+              setDoctorId(e.target.value);
+              setVisitTypeId('');
+            }}
             className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none"
           >
             <option value="">اختر الطبيب</option>
@@ -312,6 +372,49 @@ export default function InvoiceForm({
           &#10133; إضافة بند
         </button>
       </div>
+
+      {/* Insurance company */}
+      {activeInsurers.length > 0 && (
+        <div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="invoice-insurer" className="block text-sm font-medium text-gray-700 mb-1">شركة التأمين (اختياري)</label>
+              <select
+                id="invoice-insurer"
+                value={insurerName}
+                onChange={(e) => applyContract(e.target.value, visitTypeId)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none"
+              >
+                <option value="">من غير تأمين</option>
+                {activeInsurers.map((i) => (
+                  <option key={i.id} value={i.name}>
+                    {i.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {doctorTypes.length > 0 && (
+              <div>
+                <label htmlFor="invoice-visit-type" className="block text-sm font-medium text-gray-700 mb-1">نوع الكشف</label>
+                <select
+                  id="invoice-visit-type"
+                  value={visitTypeId}
+                  onChange={(e) => applyContract(insurerName, e.target.value)}
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-teal-500 focus:border-transparent outline-none"
+                >
+                  <option value="">— اختار —</option>
+                  {doctorTypes.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+          {contractNote && <p className="mt-1 text-xs text-teal-700">{contractNote}</p>}
+        </div>
+      )}
 
       {/* Discount & Insurance */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

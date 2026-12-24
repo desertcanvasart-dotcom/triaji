@@ -91,6 +91,16 @@ export const IT = {
   iProvider: { ar: 'من قايمة المنصة (اختياري)', en: 'From the platform list (optional)' },
   iCoverage: { ar: 'نسبة التغطية المعتادة %', en: 'Usual coverage %' },
   iTerms: { ar: 'مدة السداد (يوم)', en: 'Payment terms (days)' },
+  iDiscount: { ar: 'خصم التعاقد % (اختياري)', en: 'Contract discount % (optional)' },
+  iPrices: { ar: 'أسعار متفق عليها', en: 'Agreed prices' },
+  iPricesHint: {
+    ar: 'السعر المتفق عليه لنوع الكشف بيتحط في الفاتورة بدل سعرك. نوع الكشف اللي من غير سعر بياخد خصم التعاقد.',
+    en: 'An agreed price replaces your own price on the invoice. A visit type without one takes the contract discount.',
+  },
+  iYourPrice: { ar: 'سعرك', en: 'your price' },
+  iContract: { ar: 'التعاقد', en: 'Contract' },
+  iDiscountShort: { ar: 'خصم', en: 'discount' },
+  iAgreedCount: { ar: 'سعر متفق عليه', en: 'agreed price(s)' },
   iTermsDefault: { ar: 'افتراضي ٦٠ يوم', en: 'default 60 days' },
   iPhone: { ar: 'الهاتف (اختياري)', en: 'Phone (optional)' },
   iEmail: { ar: 'البريد الإلكتروني (اختياري)', en: 'Email (optional)' },
@@ -794,6 +804,8 @@ interface Insurer {
   provider_code: string | null;
   coverage_pct: number | null;
   payment_terms_days: number | null;
+  discount_pct: number | null;
+  prices: Record<string, number>;
   phone: string | null;
   email: string | null;
   notes: string | null;
@@ -802,7 +814,9 @@ interface Insurer {
   outstanding_egp: number;
 }
 
-const blankInsurer = () => ({ id: '', name: '', provider_code: '', coverage: '', terms: '', phone: '', email: '', notes: '' });
+const blankInsurer = () => ({
+  id: '', name: '', provider_code: '', coverage: '', terms: '', discount: '', prices: {} as Record<string, string>, phone: '', email: '', notes: '',
+});
 
 export function InsuranceInsurers({ lang, onChanged }: { lang: Lang; onChanged: () => void }) {
   const { t, money, count, send } = useFmt(lang);
@@ -811,6 +825,18 @@ export function InsuranceInsurers({ lang, onChanged }: { lang: Lang; onChanged: 
   const [form, setForm] = useState<ReturnType<typeof blankInsurer> | null>(null);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  // The doctor's visit types, so a contract can fix a price for each.
+  const [visitTypes, setVisitTypes] = useState<{ id: string; name: string; price_egp: number | null }[]>([]);
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/doctor/visit-types?locale=${lang}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => live && Array.isArray(j?.visit_types) && setVisitTypes(j.visit_types))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [lang]);
 
   const load = useCallback(async () => {
     try {
@@ -841,6 +867,9 @@ export function InsuranceInsurers({ lang, onChanged }: { lang: Lang; onChanged: 
       provider_code: form.provider_code || null,
       coverage_pct: form.coverage,
       payment_terms_days: form.terms,
+      discount_pct: form.discount,
+      // Every visit type is sent, so an emptied price is removed.
+      prices: Object.fromEntries(visitTypes.map((v) => [v.id, form.prices[v.id] ?? ''])),
       phone: form.phone,
       email: form.email,
       notes: form.notes,
@@ -916,6 +945,17 @@ export function InsuranceInsurers({ lang, onChanged }: { lang: Lang; onChanged: 
                       {(providerName(i.provider_code) || i.phone) && (
                         <span className="block text-xs text-gray-400">{[providerName(i.provider_code), i.phone].filter(Boolean).join(' · ')}</span>
                       )}
+                      {(i.discount_pct != null || Object.keys(i.prices ?? {}).length > 0) && (
+                        <span className="block text-xs text-teal-700">
+                          {t('iContract')}:{' '}
+                          {[
+                            i.discount_pct != null ? `${t('iDiscountShort')} ${count(i.discount_pct)}%` : null,
+                            Object.keys(i.prices ?? {}).length > 0 ? `${count(Object.keys(i.prices).length)} ${t('iAgreedCount')}` : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-2 text-gray-600 whitespace-nowrap">{i.coverage_pct != null ? `${count(i.coverage_pct)}%` : '—'}</td>
                     <td className="px-4 py-2 text-gray-600 whitespace-nowrap">
@@ -943,6 +983,8 @@ export function InsuranceInsurers({ lang, onChanged }: { lang: Lang; onChanged: 
                             provider_code: i.provider_code ?? '',
                             coverage: i.coverage_pct != null ? String(i.coverage_pct) : '',
                             terms: i.payment_terms_days != null ? String(i.payment_terms_days) : '',
+                            discount: i.discount_pct != null ? String(i.discount_pct) : '',
+                            prices: Object.fromEntries(Object.entries(i.prices ?? {}).map(([id, p]) => [id, String(p)])),
                             phone: i.phone ?? '',
                             email: i.email ?? '',
                             notes: i.notes ?? '',
@@ -999,6 +1041,40 @@ export function InsuranceInsurers({ lang, onChanged }: { lang: Lang; onChanged: 
               <input type="number" min={0} max={365} step="1" inputMode="numeric" placeholder={t('iTermsDefault')} value={form.terms} onChange={(e) => setForm({ ...form, terms: e.target.value })} className={inputCls} />
             </label>
           </div>
+          <label className="block text-xs text-gray-600">
+            {t('iDiscount')}
+            <input type="number" min={1} max={100} step="0.01" inputMode="decimal" value={form.discount} onChange={(e) => setForm({ ...form, discount: e.target.value })} className={inputCls} />
+          </label>
+          {visitTypes.length > 0 && (
+            <fieldset className="rounded-lg border border-gray-200 p-3">
+              <legend className="px-1 text-xs font-medium text-gray-700">{t('iPrices')}</legend>
+              <p className="mb-2 text-xs text-gray-500">{t('iPricesHint')}</p>
+              <div className="space-y-2">
+                {visitTypes.map((v) => (
+                  <label key={v.id} className="flex items-center justify-between gap-3 text-xs text-gray-600">
+                    <span>
+                      {v.name}
+                      {v.price_egp != null && (
+                        <span className="ms-1 text-gray-400">
+                          ({t('iYourPrice')} {money(v.price_egp)})
+                        </span>
+                      )}
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      inputMode="decimal"
+                      dir="ltr"
+                      value={form.prices[v.id] ?? ''}
+                      onChange={(e) => setForm({ ...form, prices: { ...form.prices, [v.id]: e.target.value } })}
+                      className="w-28 rounded-lg border border-gray-300 px-2 py-1.5 text-sm"
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-xs text-gray-600">
               {t('iPhone')}

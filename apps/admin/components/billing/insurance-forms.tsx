@@ -431,10 +431,35 @@ export function PaymentForm({ data, send }: { data: InsuranceData; send: Send })
   );
 }
 
-export function InsurerForm({ insurer, suggestions, send }: { insurer: ProviderInsurer | null; suggestions: string[]; send: Send }) {
+/** A clinic company's contract (migration 109); labs and pharmacies have none. */
+export interface InsurerContract {
+  discount_pct: number | null;
+  prices: Record<string, number>;
+  visitTypes: { id: string; label: string; price_egp: number | null }[];
+}
+
+export function InsurerForm({
+  insurer,
+  suggestions,
+  send,
+  contract,
+}: {
+  insurer: ProviderInsurer | null;
+  suggestions: string[];
+  send: Send;
+  contract?: InsurerContract;
+}) {
+  const [discount, setDiscount] = useState(contract?.discount_pct?.toString() ?? '');
+  const [prices, setPrices] = useState<Record<string, string>>(
+    Object.fromEntries(Object.entries(contract?.prices ?? {}).map(([id, p]) => [id, String(p)])),
+  );
+  // Every visit type is sent, so an emptied price is removed.
+  const terms = contract
+    ? { discount_pct: discount, prices: Object.fromEntries(contract.visitTypes.map((v) => [v.id, prices[v.id] ?? ''])) }
+    : {};
   const [name, setName] = useState(insurer?.name ?? '');
   const [coverage, setCoverage] = useState(insurer?.coverage_pct?.toString() ?? '');
-  const [terms, setTerms] = useState(insurer?.payment_terms_days?.toString() ?? '');
+  const [days, setDays] = useState(insurer?.payment_terms_days?.toString() ?? '');
   const [phone, setPhone] = useState(insurer?.phone ?? '');
   const [notes, setNotes] = useState(insurer?.notes ?? '');
   const [active, setActive] = useState(insurer?.active ?? true);
@@ -447,7 +472,7 @@ export function InsurerForm({ insurer, suggestions, send }: { insurer: ProviderI
         e.preventDefault();
         if (!name.trim()) return;
         run(() =>
-          send({ action: 'insurer', id: insurer?.id, name, coverage_pct: coverage, payment_terms_days: terms, phone, notes, active }, 'الشركة اتحفظت'),
+          send({ action: 'insurer', id: insurer?.id, name, coverage_pct: coverage, payment_terms_days: days, phone, notes, active, ...terms }, 'الشركة اتحفظت'),
         );
       }}
     >
@@ -464,10 +489,42 @@ export function InsurerForm({ insurer, suggestions, send }: { insurer: ProviderI
           <input {...amountProps} max={100} value={coverage} onChange={(e) => setCoverage(e.target.value)} />
         </Field>
         <Field label="بتسدد خلال كام يوم (اختياري)">
-          <input {...amountProps} step={1} max={365} value={terms} onChange={(e) => setTerms(e.target.value)} />
+          <input {...amountProps} step={1} max={365} value={days} onChange={(e) => setDays(e.target.value)} />
         </Field>
       </div>
       <p className="text-xs text-gray-600">النسبة بتملى المبلغ في المطالبة لوحدها. والمطالبة بتبقى «متأخرة» بعد المدة دي من تاريخ الفاتورة (60 يوم لو سيبتها فاضية).</p>
+      {contract && (
+        <>
+          <Field label="خصم التعاقد % (اختياري)">
+            <input {...amountProps} max={100} value={discount} onChange={(e) => setDiscount(e.target.value)} />
+          </Field>
+          {contract.visitTypes.length > 0 && (
+            <fieldset className="rounded-lg border border-gray-200 p-3">
+              <legend className="px-1 text-sm font-medium text-gray-800">أسعار متفق عليها</legend>
+              <p className="mb-2 text-xs text-gray-600">
+                السعر المتفق عليه لنوع الكشف بيتحط في الفاتورة بدل سعر الدكتور. نوع الكشف اللي من غير سعر بياخد خصم التعاقد.
+              </p>
+              <div className="space-y-2">
+                {contract.visitTypes.map((v) => (
+                  <label key={v.id} className="flex items-center justify-between gap-3 text-sm text-gray-800">
+                    <span>
+                      {v.label}
+                      {v.price_egp != null && <span className="ms-1 text-xs text-gray-500">(سعره {egp(v.price_egp)})</span>}
+                    </span>
+                    <input
+                      {...amountProps}
+                      className={`${inputClass} !w-28`}
+                      dir="ltr"
+                      value={prices[v.id] ?? ''}
+                      onChange={(e) => setPrices({ ...prices, [v.id]: e.target.value })}
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+        </>
+      )}
       <Field label="التليفون (اختياري)">
         <input value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={40} dir="ltr" className={inputClass} />
       </Field>

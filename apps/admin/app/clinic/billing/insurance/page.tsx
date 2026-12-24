@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth/session';
-import ClinicClaims from '@/components/clinic/ClinicClaims';
+import ClinicInsurance from '@/components/clinic/ClinicInsurance';
 import NoClinic from '@/components/clinic/NoClinic';
 import PageHeader from '@/components/ui/PageHeader';
 
@@ -12,8 +12,8 @@ export default async function ClinicBillingInsurancePage() {
     <div>
       <PageHeader
         icon="🛡️"
-        title="مطالبات التأمين"
-        subtitle="الجزء اللي على شركات التأمين من فواتير العيادة، ووصل لفين."
+        title="التأمين"
+        subtitle="الجزء اللي على شركات التأمين من فواتير العيادة، والشركات اللي بتتعاملوا معاها."
         action={
           <>
             <Link
@@ -31,7 +31,7 @@ export default async function ClinicBillingInsurancePage() {
           </>
         }
       />
-      <ClinicClaims />
+      <ClinicInsurance />
     </div>
   );
 }
