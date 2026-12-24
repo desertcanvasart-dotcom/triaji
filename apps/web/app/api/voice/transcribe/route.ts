@@ -85,13 +85,20 @@ export async function POST(request: NextRequest) {
     const whisperForm = new FormData();
     whisperForm.append('file', audioFile, audioFile.name || 'recording.webm');
     whisperForm.append('model', 'whisper-1');
-    whisperForm.append('language', 'ar');
-    whisperForm.append(
-      'prompt',
-      'المريض بيوصف أعراضه بالعامية المصرية. ' +
-        'أجزاء الجسم: راس، رقبة، كتف، ضهر، صدر، بطن، دراع، إيد، رجل، ركبة، عين، ودن، أنف، زور، سنان. ' +
-        'أعراض شائعة: وجع، ألم، سخونية، صداع، كحة، ترجيع، إسهال، دوخة، حرقان، تنميل، ورم، حساسية، ضيق نفس، رعشة.'
-    );
+    // Doctor dictation (quick intake): doctors may dictate in English or Arabic
+    // from either UI, so send neither a language nor a prompt — a prompt written
+    // in one language steers Whisper's output to that language regardless of
+    // what was spoken. Patient speech stays pinned to Arabic.
+    const isDoctor = formData.get('context') === 'doctor';
+    if (!isDoctor) {
+      whisperForm.append('language', 'ar');
+      whisperForm.append(
+        'prompt',
+        'المريض بيوصف أعراضه بالعامية المصرية. ' +
+          'أجزاء الجسم: راس، رقبة، كتف، ضهر، صدر، بطن، دراع، إيد، رجل، ركبة، عين، ودن، أنف، زور، سنان. ' +
+          'أعراض شائعة: وجع، ألم، سخونية، صداع، كحة، ترجيع، إسهال، دوخة، حرقان، تنميل، ورم، حساسية، ضيق نفس، رعشة.'
+      );
+    }
 
     const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
       method: 'POST',

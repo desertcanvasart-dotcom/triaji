@@ -7,6 +7,7 @@ import { addGroup } from '@/components/doctor/SymptomList';
 import { currentAnswers, questionsFor } from '@/lib/doctor/quick-assessment/ask';
 import { GROUPS, QUESTION_KEYS, QUESTIONS, TOPICS, type Question } from '@/lib/doctor/quick-assessment/questions';
 import { floorOf, higher, RULE_NAMES, safetyFindings, signsOf } from '@/lib/doctor/quick-assessment/safety';
+import { conditionValue, dictatedSymptoms, INTAKE_ITEMS, INTAKE_PRESETS, itemLabel, presetFor, withImpliedConditions } from '@/lib/doctor/quick-assessment/specialty';
 
 const sym = (name: string, severity: Severity = '', since = '') => ({ name, since, severity });
 const patient = (p: Partial<Patient> = {}): Patient => ({
@@ -171,6 +172,47 @@ describe('symptom groups', () => {
   });
 });
 
+describe('specialty lists', () => {
+  it('has lists for a specialty by its Arabic name, and none for an unknown one', () => {
+    expect(presetFor(' عيون ')?.specialty_en).toBe('Ophthalmology');
+    for (const none of [null, undefined, '', 'تخصص مش موجود']) expect(presetFor(none)).toBeNull();
+    expect(new Set(INTAKE_PRESETS.map((p) => p.specialty_ar)).size).toBe(INTAKE_PRESETS.length);
+  });
+  it('never repeats an item inside one list, and names each in both languages', () => {
+    for (const p of INTAKE_PRESETS) {
+      for (const list of [p.conditions, p.symptoms]) {
+        expect(list.length, p.specialty_en).toBeGreaterThanOrEqual(6);
+        expect(new Set(list).size, p.specialty_en).toBe(list.length);
+        for (const lang of ['ar', 'en'] as const) expect(new Set(list.map((k) => INTAKE_ITEMS[k][lang])).size, p.specialty_en).toBe(list.length);
+      }
+    }
+    for (const item of Object.values(INTAKE_ITEMS)) expect(item.ar && item.en).toBeTruthy();
+  });
+  it('stores a fixed condition as its key and any other by name', () => {
+    expect(conditionValue('diabetes', 'en')).toBe('diabetes');
+    expect(itemLabel('diabetes', 'en')).toBe('Diabetes');
+    expect(conditionValue('glaucoma', 'en')).toBe('Glaucoma');
+    expect(conditionValue('glaucoma', 'ar')).toBe(INTAKE_ITEMS.glaucoma.ar);
+  });
+  it('lets the safety checks see what a specific condition implies', () => {
+    expect(withImpliedConditions(['Heart failure', 'النقرس'])).toEqual(['Heart failure', 'النقرس', 'heart_disease']);
+    expect(withImpliedConditions([INTAKE_ITEMS.lymphoma.ar, 'cancer'])).toEqual([INTAKE_ITEMS.lymphoma.ar, 'cancer']);
+    expect(withImpliedConditions(['Glaucoma'])).toEqual(['Glaucoma']);
+    // Fever with cancer is one of the fixed checks.
+    const fever = { vitals: { temperature: 38.5 } };
+    const plain = said({ ...fever, conditions: ['Lymphoma'] });
+    const implied = said({ ...fever, conditions: withImpliedConditions(['Lymphoma']) });
+    expect(implied.length).toBeGreaterThan(plain.length);
+    expect(implied).toEqual(said({ ...fever, conditions: ['cancer'] }));
+  });
+  it('turns dictated speech into one symptom per part', () => {
+    const list = dictatedSymptoms([sym('صداع')], 'صداع، ألم في الرقبة. حرارة 39.4 من امبارح\n\nو , a');
+    expect(list.map((s) => s.name)).toEqual(['صداع', 'ألم في الرقبة', 'حرارة 39.4 من امبارح']);
+    expect(dictatedSymptoms([], 'Chest pain, shortness of breath; sweating.').map((s) => s.name)).toEqual(['Chest pain', 'shortness of breath', 'sweating']);
+    expect(dictatedSymptoms([], '  ')).toEqual([]);
+  });
+});
+
 // ---- the route
 const h = vi.hoisted(() => ({ signedIn: true, role: 'doctor', answer: '' as string | Error, sent: '' }));
 vi.mock('@/lib/auth/doctor-account', () => ({ authenticateDoctorWorkspace: async () => (h.signedIn ? { id: 'd1', actor: { role: h.role } } : null) }));
@@ -213,6 +255,15 @@ describe('/api/doctor/quick-intake', () => {
     expect(low.body).toMatchObject({ urgency_level: 'emergency', urgency_label_ar: 'Emergency', safety: [{ level: 'emergency', text: 'Low oxygen: 88%' }] });
     h.answer = ai('emergency');
     expect((await post(base)).body.urgency_level).toBe('emergency');
+  });
+  it('counts a specific condition from a specialty list as the fixed one it implies', async () => {
+    const fever = { ...base, vitals: { temperature: 38.5 } };
+    const withCancer = (await post({ ...fever, chronic_conditions: ['cancer'] })).body;
+    const withLymphoma = (await post({ ...fever, chronic_conditions: ['Lymphoma'] })).body;
+    expect(withLymphoma.safety).toEqual(withCancer.safety);
+    expect(withLymphoma.safety.length).toBeGreaterThan((await post({ ...fever, chronic_conditions: ['Glaucoma'] })).body.safety.length);
+    // The AI is told what was entered, not the implied key.
+    expect(h.sent).not.toContain('Cancer');
   });
   it('still warns when the AI does not answer, and never invents a routine', async () => {
     for (const bad of [new Error('down'), 'sorry']) {

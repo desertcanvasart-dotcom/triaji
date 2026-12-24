@@ -6,14 +6,52 @@ import { VoiceRecorder } from '@/lib/voice/recorder';
 interface VoiceButtonProps {
   onTranscription: (text: string) => void;
   disabled: boolean;
+  /** UI language for the button's own labels. Defaults to Arabic. */
+  locale?: 'ar' | 'en';
+  /** Who is speaking — tunes the transcription hint. Defaults to the patient. */
+  context?: 'patient' | 'doctor';
+  /** Show a text label next to the mic icon in the idle state. */
+  label?: string;
 }
+
+const STRINGS = {
+  ar: {
+    tooShort: 'التسجيل قصير جداً، حاول مرة أخرى',
+    failed: 'لم نتمكن من تفريغ الصوت، حاول مرة أخرى أو اكتب رسالتك',
+    unsupported: 'المتصفح الحالي لا يدعم التسجيل الصوتي',
+    micDenied: 'يرجى السماح بالوصول إلى الميكروفون في إعدادات المتصفح',
+    processing: 'جارٍ التفريغ...',
+    recording: 'جارٍ التسجيل...',
+    stop: 'إيقاف',
+    cancel: 'إلغاء',
+    title: 'تسجيل صوتي',
+  },
+  en: {
+    tooShort: 'Recording too short, try again',
+    failed: "Couldn't transcribe the audio. Try again or type instead",
+    unsupported: "This browser doesn't support voice recording",
+    micDenied: 'Please allow microphone access in your browser settings',
+    processing: 'Transcribing...',
+    recording: 'Recording...',
+    stop: 'Stop',
+    cancel: 'Cancel',
+    title: 'Voice recording',
+  },
+} as const;
 
 type VoiceState = 'idle' | 'recording' | 'processing' | 'error';
 
 const MAX_DURATION_MS = 60 * 1000; // 60 seconds
 const MIN_DURATION_MS = 1000; // 1 second
 
-export default function VoiceButton({ onTranscription, disabled }: VoiceButtonProps) {
+export default function VoiceButton({
+  onTranscription,
+  disabled,
+  locale = 'ar',
+  context = 'patient',
+  label,
+}: VoiceButtonProps) {
+  const t = STRINGS[locale];
   const [state, setState] = useState<VoiceState>('idle');
   const [duration, setDuration] = useState(0);
   const [errorMessage, setErrorMessage] = useState('');
@@ -59,7 +97,7 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
 
     if (elapsed < MIN_DURATION_MS) {
       recorder.cancel();
-      showError('التسجيل قصير جداً، حاول مرة أخرى');
+      showError(t.tooShort);
       return;
     }
 
@@ -69,6 +107,7 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
 
       const formData = new FormData();
       formData.append('audio', audioBlob, 'recording.webm');
+      if (context !== 'patient') formData.append('context', context);
 
       const res = await fetch('/api/voice/transcribe', {
         method: 'POST',
@@ -78,20 +117,21 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
       const data = (await res.json()) as { text?: string; error?: string };
 
       if (!res.ok || !data.text) {
-        showError(data.error ?? 'لم نتمكن من تفريغ الصوت، حاول مرة أخرى أو اكتب رسالتك');
+        // The API's own messages are Arabic; English UI shows the generic one.
+        showError((locale === 'ar' ? data.error : undefined) ?? t.failed);
         return;
       }
 
       setState('idle');
       onTranscription(data.text);
     } catch {
-      showError('لم نتمكن من تفريغ الصوت، حاول مرة أخرى أو اكتب رسالتك');
+      showError(t.failed);
     }
-  }, [cleanup, showError, onTranscription]);
+  }, [cleanup, showError, onTranscription, t, context, locale]);
 
   const startRecording = useCallback(async () => {
     if (!isSupported) {
-      showError('المتصفح الحالي لا يدعم التسجيل الصوتي');
+      showError(t.unsupported);
       return;
     }
 
@@ -115,12 +155,12 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
     } catch (err) {
       cleanup();
       if (err instanceof DOMException && err.name === 'NotAllowedError') {
-        showError('يرجى السماح بالوصول إلى الميكروفون في إعدادات المتصفح');
+        showError(t.micDenied);
       } else {
-        showError('المتصفح الحالي لا يدعم التسجيل الصوتي');
+        showError(t.unsupported);
       }
     }
-  }, [isSupported, showError, cleanup, stopRecording]);
+  }, [isSupported, showError, cleanup, stopRecording, t]);
 
   const cancelRecording = useCallback(() => {
     cleanup();
@@ -149,7 +189,7 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
     return (
       <div className="flex items-center gap-2 text-sm text-gray-500">
         <div className="w-5 h-5 border-2 border-teal-600 border-t-transparent rounded-full animate-spin" />
-        <span>جارٍ التفريغ...</span>
+        <span>{t.processing}</span>
       </div>
     );
   }
@@ -161,20 +201,20 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
         <span className="text-sm text-rose-600 font-medium ltr-nums">
           {formatDuration(duration)}
         </span>
-        <span className="text-xs text-gray-500">جارٍ التسجيل...</span>
+        <span className="text-xs text-gray-500">{t.recording}</span>
         <button
           type="button"
           onClick={stopRecording}
           className="bg-teal-600 text-white px-3 py-1 rounded-lg text-sm font-semibold hover:bg-teal-700 transition-colors"
         >
-          إيقاف
+          {t.stop}
         </button>
         <button
           type="button"
           onClick={cancelRecording}
           className="text-gray-400 hover:text-rose-500 transition-colors text-sm"
         >
-          إلغاء
+          {t.cancel}
         </button>
       </div>
     );
@@ -186,8 +226,13 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
       type="button"
       onClick={startRecording}
       disabled={disabled}
-      className="text-teal-600 hover:text-teal-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed p-1"
-      title="تسجيل صوتي"
+      className={
+        label
+          ? 'inline-flex items-center gap-2 text-sm font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-xl px-3 py-1.5 transition-colors disabled:opacity-30 disabled:cursor-not-allowed'
+          : 'text-teal-600 hover:text-teal-700 transition-colors disabled:opacity-30 disabled:cursor-not-allowed p-1'
+      }
+      title={t.title}
+      aria-label={label ?? t.title}
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -197,12 +242,13 @@ export default function VoiceButton({ onTranscription, disabled }: VoiceButtonPr
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="w-6 h-6"
+        className={label ? 'w-4 h-4' : 'w-6 h-6'}
       >
         <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
         <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
         <line x1="12" x2="12" y1="19" y2="22" />
       </svg>
+      {label && <span>{label}</span>}
     </button>
   );
 }

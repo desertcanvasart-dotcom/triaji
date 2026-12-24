@@ -10,6 +10,7 @@ import { seal } from '@/lib/doctor/quick-assessment/saved';
 import { currentAnswers, questionsFor } from '@/lib/doctor/quick-assessment/ask';
 import { QUESTIONS } from '@/lib/doctor/quick-assessment/questions';
 import { findingText, floorOf, higher, safetyFindings, type Finding } from '@/lib/doctor/quick-assessment/safety';
+import { withImpliedConditions } from '@/lib/doctor/quick-assessment/specialty';
 
 export const dynamic = 'force-dynamic';
 
@@ -245,7 +246,8 @@ export async function POST(request: NextRequest) {
   if (problem) return NextResponse.json({ error: problem }, { status: 400 });
 
   // Fixed checks first: they do not need the AI and it cannot lower them.
-  const findings = safetyFindings(patient);
+  // A specific condition from a specialty list counts as the fixed one it implies (heart failure is heart disease).
+  const findings = safetyFindings({ ...patient, conditions: withImpliedConditions(patient.conditions) });
   const floor = floorOf(findings);
   const safety = findings.map((f) => ({ level: f.level, text: findingText(f, locale) }));
 

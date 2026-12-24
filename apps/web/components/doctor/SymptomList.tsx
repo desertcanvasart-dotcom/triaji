@@ -52,6 +52,7 @@ export default function SymptomList({
   onAnswer,
   draft,
   onDraft,
+  suggestions,
 }: {
   lang: Lang;
   value: Symptom[];
@@ -64,6 +65,8 @@ export default function SymptomList({
   /** Typed but not added yet; the page includes it when the assessment starts. */
   draft: string;
   onDraft: (next: string) => void;
+  /** Ready symptoms for the doctor's specialty; one tap adds one. */
+  suggestions?: { title: string; names: string[] };
 }) {
   const t = (k: keyof typeof T) => T[k][lang];
   const input = 'w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm outline-none transition-colors focus:border-teal-500';
@@ -176,6 +179,26 @@ export default function SymptomList({
           {t('add')}
         </button>
       </div>
+      {suggestions && suggestions.names.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold text-gray-600">{suggestions.title}</span>
+          {suggestions.names.map((name) => {
+            const on = value.some((s) => s.name.toLowerCase() === name.toLowerCase());
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onChange(on ? value.filter((s) => s.name.toLowerCase() !== name.toLowerCase()) : addSymptom(value, name))}
+                className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${on ? 'border-teal-700 bg-teal-700 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-teal-500'}`}
+              >
+                {on && <span aria-hidden>✓ </span>}
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-gray-600">{t('groups')}</span>
         {GROUPS.map((g) => (
