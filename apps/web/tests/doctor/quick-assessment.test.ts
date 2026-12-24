@@ -172,13 +172,14 @@ describe('symptom groups', () => {
 });
 
 // ---- the route
-const h = vi.hoisted(() => ({ signedIn: true, role: 'doctor', answer: '' as string | Error, sent: '' }));
+const h = vi.hoisted(() => ({ signedIn: true, role: 'doctor', answer: '' as string | Error, sent: '', system: '' }));
 vi.mock('@/lib/auth/doctor-account', () => ({ authenticateDoctorWorkspace: async () => (h.signedIn ? { id: 'd1', actor: { role: h.role } } : null) }));
 vi.mock('@anthropic-ai/sdk', () => ({
   default: class {
     messages = {
-      create: async (req: { messages: { content: string }[] }) => {
+      create: async (req: { system: string; messages: { content: string }[] }) => {
         h.sent = req.messages[0]!.content;
+        h.system = req.system;
         if (h.answer instanceof Error) throw h.answer;
         return { stop_reason: 'end_turn', content: [{ type: 'thinking' }, { type: 'text', text: h.answer }] };
       },
@@ -204,9 +205,20 @@ describe('/api/doctor/quick-intake', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
   it('keeps the AI level when nothing is wrong, and sends everything entered', async () => {
-    const r = await post({ ...base, vitals: { pulse: 80 }, allergies: ['البنسلين'], medicines: ['وارفارين'], chronic_conditions: ['asthma', 'النقرس'] });
+    const entered = { ...base, vitals: { pulse: 80 }, allergies: ['البنسلين'], medicines: ['وارفارين'], chronic_conditions: ['asthma', 'النقرس'] };
+    const r = await post({ ...entered, locale: 'ar' });
     expect(r.body).toMatchObject({ urgency_level: 'routine', safety: [], complete: true });
     for (const x of ['كحة، من يومين، خفيف', 'النبض: 80', 'البنسلين', 'وارفارين', 'ربو', 'النقرس', 'لم تُقَس']) expect(h.sent).toContain(x);
+  });
+  it('asks in English from the English page, so the answer is not half Arabic', async () => {
+    await post({ ...base, biological_sex: 'female', age: 30, vitals: { pulse: 80 }, chronic_conditions: ['asthma'], answers: { fever: false, blood_cough: true } });
+    for (const x of ['Patient details:', 'Sex: female', 'Pregnant: not asked', 'Pulse: 80', 'Asthma', 'Not measured', 'كحة, من يومين, mild', '- Present: ', '- Absent: ', 'Safety checks (lowest urgency allowed: urgent)']) expect(h.sent).toContain(x);
+    // Only what the doctor typed may be Arabic.
+    expect(h.sent.replace(/كحة|من يومين/g, '')).not.toMatch(/[\u0600-\u06FF]/);
+    expect(h.system).toContain('Write every text value in the JSON in English');
+    expect(h.system).not.toMatch(/[\u0600-\u06FF]/);
+    await post({ ...base, locale: 'ar' });
+    expect(h.system).toMatch(/[\u0600-\u06FF]/);
   });
   it('never lets the AI go below the safety checks, but lets it go above', async () => {
     const low = await post({ ...base, vitals: { oxygen: 88 } });
@@ -224,21 +236,23 @@ describe('/api/doctor/quick-intake', () => {
     expect((await post({ ...base, vitals: { oxygen: 88 } })).body.complete).toBe(false);
   });
   it('says when pregnancy was not asked, and ignores it where it cannot apply', async () => {
-    const woman = { ...base, biological_sex: 'female', age: 30 };
+    const woman = { ...base, biological_sex: 'female', age: 30, locale: 'ar' };
     await post(woman);
     expect(h.sent).toContain('حامل: لم تُسأل');
     await post({ ...woman, pregnant: true });
     expect(h.sent).toContain('حامل: نعم');
-    await post({ ...base, pregnant: true });
+    await post({ ...base, pregnant: true, locale: 'ar' });
     expect(h.sent).not.toContain('حامل');
   });
   it('tells the AI what is present, absent and not asked', async () => {
-    const r = await post({ ...base, symptoms: [sym('كحة')], answers: { fever: false, blood_cough: true, belly_hard: true } });
+    const asked = { ...base, symptoms: [sym('كحة')], answers: { fever: false, blood_cough: true, belly_hard: true } };
+    await post({ ...asked, locale: 'ar' });
     expect(h.sent).toContain('- موجود: كحة بدم');
     expect(h.sent).toContain('- غير موجود: ارتفاع في الحرارة');
     expect(h.sent).toMatch(/لم يُسأل عنه: .*ضيق في التنفس/);
     // Not a question a cough asks.
     expect(h.sent).not.toContain('البطن');
+    const r = await post(asked);
     expect(r.body).toMatchObject({ urgency_level: 'urgent', safety: [{ text: 'Coughing blood' }] });
   });
   it('gives the doctor clean causes and the reason', async () => {

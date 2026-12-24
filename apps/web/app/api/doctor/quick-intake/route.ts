@@ -70,8 +70,6 @@ const T = {
   failed: { ar: 'حدث خطأ أثناء التحليل. يرجى المحاولة مرة أخرى.', en: 'The assessment failed. Please try again.' },
 } as const;
 
-const ENGLISH_OUTPUT = '\n\nاكتب كل القيم النصية داخل JSON باللغة الإنجليزية (بما فيها اسم التخصص في specialty_ar)، مع الإبقاء على أسماء الحقول وقيم urgency و kind كما هي.';
-
 const text = (v: unknown, max = 200) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const texts = (v: unknown, most: number) => (Array.isArray(v) ? v.map((x) => text(x)).filter(Boolean).slice(0, most) : []);
 
@@ -194,35 +192,103 @@ do_now: خطوات يقدر المساعد يعملها قبل دخول الطب
   "red_flags": ["أي علامات خطيرة إن وجدت — اتركها فارغة لو مفيش"]
 }`;
 
-const SEVERITY = { mild: 'خفيف', moderate: 'متوسط', severe: 'شديد' } as const;
+// A full translation, not "answer in English" added to the Arabic prompt: with
+// Arabic instructions and Arabic patient data the model still wrote some values
+// (why_urgency above all) in Arabic. The JSON field names stay the same.
+const QUICK_INTAKE_SYSTEM_PROMPT_EN = `You are a specialised medical triage system. A doctor gives you their patient's details directly.
+Your task: analyse the information and return one structured clinical assessment in a single reply.
 
-function describe(p: Patient, findings: Finding[]): string {
-  const conditions = p.conditions.map((c) => (Object.hasOwn(CONDITIONS, c) ? CONDITIONS[c as ConditionKey].ar : c));
-  const measured = VITAL_KEYS.filter((k) => p.vitals[k] !== undefined).map((k) => `- ${VITALS[k].ar}: ${p.vitals[k]} ${VITALS[k].unit}`);
-  const missing = VITAL_KEYS.filter((k) => p.vitals[k] === undefined).map((k) => VITALS[k].ar);
+Do not ask questions. Analyse what is there and give a clear result.
+Write every text value in the JSON in English, even where the doctor's own notes are in Arabic. Keep the field names and the values of urgency and kind exactly as shown.
+Take vital signs, pregnancy, allergies and current medicines into account when they are given.
+Values listed as "Not measured" are unknown: do not assume they are normal, and if measuring one matters for this case, say so in the suggested next steps.
+Under "Follow-up questions": "Absent" means the patient denied it, so do not list it as a symptom. "Not asked" is unknown; if it matters, suggest asking it in the suggested next steps.
+If the data has "Safety checks", the urgency must not be lower than the level stated there.
+
+Possible causes (possible_causes) are for the doctor only: 2 to 4 causes, most important first.
+- "likely" for what fits the data best, and "rule_out" for a dangerous cause that must be excluded even if less likely. A cause that is not dangerous is never "rule_out". Do not repeat one disease under two names.
+- points_to and points_against come only from the data given. Do not mention a sign that was not written, and do not put something in points_against merely because it was not mentioned or not measured. Leave them empty if there is nothing.
+- confirm: a question, examination or test that confirms the cause or excludes it.
+- At most 3 short items in each list.
+- If the data is not enough for reasonable causes, leave the list empty.
+Do not name any diagnosis or possible disease in why_urgency, do_now, red_flags or risk_factors, because the assistant reads them.
+do_now: steps the assistant can take before the doctor sees the patient, such as measuring, asking, resting the patient or telling the doctor. No medicine, oxygen or treatment procedure in it. At most 4 short steps, and at most 5 in suggested_next_steps.
+
+Return JSON only, with no other text:
+{
+  "urgency": "emergency|urgent|routine",
+  "why_urgency": "why this urgency, in one or two sentences, from the signs and numbers given",
+  "specialty_ar": "the specialty name, in English",
+  "risk_factors": ["risk factor 1", "risk factor 2"],
+  "summary_ar": "case summary for the doctor in 2-3 sentences, in English",
+  "do_now": ["step for the assistant 1", "step for the assistant 2"],
+  "possible_causes": [{"name": "name of the cause", "kind": "likely|rule_out", "points_to": ["..."], "points_against": ["..."], "confirm": ["..."]}],
+  "suggested_next_steps": ["step 1", "step 2"],
+  "red_flags": ["any danger signs present — leave empty if none"]
+}`;
+
+const SEVERITY = {
+  mild: { ar: 'خفيف', en: 'mild' },
+  moderate: { ar: 'متوسط', en: 'moderate' },
+  severe: { ar: 'شديد', en: 'severe' },
+} as const;
+
+/** The headings and fixed words of the patient description, per language. */
+const D = {
+  patient: { ar: 'بيانات المريض:', en: 'Patient details:' },
+  sex: { ar: 'الجنس', en: 'Sex' },
+  male: { ar: 'ذكر', en: 'male' },
+  female: { ar: 'أنثى', en: 'female' },
+  age: { ar: 'العمر', en: 'Age' },
+  pregnant: { ar: 'حامل', en: 'Pregnant' },
+  notAskedHer: { ar: 'لم تُسأل', en: 'not asked' },
+  yes: { ar: 'نعم', en: 'yes' },
+  no: { ar: 'لا', en: 'no' },
+  smoking: { ar: 'التدخين', en: 'Smoking' },
+  smoker: { ar: 'مدخن', en: 'smoker' },
+  nonSmoker: { ar: 'غير مدخن', en: 'non-smoker' },
+  conditions: { ar: 'أمراض مزمنة', en: 'Chronic conditions' },
+  allergies: { ar: 'حساسية', en: 'Allergies' },
+  medicines: { ar: 'أدوية حالية', en: 'Current medicines' },
+  none: { ar: 'لم يُذكر', en: 'none mentioned' },
+  vitals: { ar: 'العلامات الحيوية:', en: 'Vital signs:' },
+  notMeasured: { ar: 'لم تُقَس', en: 'Not measured' },
+  symptoms: { ar: 'الأعراض التي يشكو منها:', en: 'Presenting symptoms:' },
+  followUps: { ar: 'أسئلة المتابعة:', en: 'Follow-up questions:' },
+  present: { ar: 'موجود', en: 'Present' },
+  absent: { ar: 'غير موجود', en: 'Absent' },
+  notAsked: { ar: 'لم يُسأل عنه', en: 'Not asked' },
+  safety: { ar: 'فحوصات أمان (أقل درجة إلحاح مسموحة: ', en: 'Safety checks (lowest urgency allowed: ' },
+} as const;
+
+function describe(p: Patient, findings: Finding[], lang: Locale): string {
+  const sep = lang === 'ar' ? '، ' : ', ';
+  const conditions = p.conditions.map((c) => (Object.hasOwn(CONDITIONS, c) ? CONDITIONS[c as ConditionKey][lang] : c));
+  const measured = VITAL_KEYS.filter((k) => p.vitals[k] !== undefined).map((k) => `- ${VITALS[k][lang]}: ${p.vitals[k]} ${VITALS[k].unit}`);
+  const missing = VITAL_KEYS.filter((k) => p.vitals[k] === undefined).map((k) => VITALS[k][lang]);
   const floor = floorOf(findings);
   const asked = questionsFor(p.symptoms, p).flat();
-  const answered = (a: boolean | undefined) => asked.filter((k) => p.answers[k] === a).map((k) => QUESTIONS[k].ar);
-  const line = (title: string, list: string[]) => (list.length ? [`- ${title}: ${list.join('، ')}`] : []);
-  const followUps = [...line('موجود', answered(true)), ...line('غير موجود', answered(false)), ...line('لم يُسأل عنه', answered(undefined))];
+  const answered = (a: boolean | undefined) => asked.filter((k) => p.answers[k] === a).map((k) => QUESTIONS[k][lang]);
+  const line = (title: string, list: string[]) => (list.length ? [`- ${title}: ${list.join(sep)}`] : []);
+  const followUps = [...line(D.present[lang], answered(true)), ...line(D.absent[lang], answered(false)), ...line(D.notAsked[lang], answered(undefined))];
   return [
-    'بيانات المريض:',
-    `- الجنس: ${p.sex === 'male' ? 'ذكر' : 'أنثى'}`,
-    `- العمر: ${ageText(p.ageMonths, 'ar')}`,
-    ...(canBePregnant(p.sex, p.ageMonths) ? [`- حامل: ${p.pregnant === null ? 'لم تُسأل' : p.pregnant ? 'نعم' : 'لا'}`] : []),
-    `- التدخين: ${p.smoker ? 'مدخن' : 'غير مدخن'}`,
-    `- أمراض مزمنة: ${conditions.join('، ') || 'لم يُذكر'}`,
-    `- حساسية: ${p.allergies.join('، ') || 'لم يُذكر'}`,
-    `- أدوية حالية: ${p.medicines.join('، ') || 'لم يُذكر'}`,
+    D.patient[lang],
+    `- ${D.sex[lang]}: ${p.sex === 'male' ? D.male[lang] : D.female[lang]}`,
+    `- ${D.age[lang]}: ${ageText(p.ageMonths, lang)}`,
+    ...(canBePregnant(p.sex, p.ageMonths) ? [`- ${D.pregnant[lang]}: ${p.pregnant === null ? D.notAskedHer[lang] : p.pregnant ? D.yes[lang] : D.no[lang]}`] : []),
+    `- ${D.smoking[lang]}: ${p.smoker ? D.smoker[lang] : D.nonSmoker[lang]}`,
+    `- ${D.conditions[lang]}: ${conditions.join(sep) || D.none[lang]}`,
+    `- ${D.allergies[lang]}: ${p.allergies.join(sep) || D.none[lang]}`,
+    `- ${D.medicines[lang]}: ${p.medicines.join(sep) || D.none[lang]}`,
     '',
-    'العلامات الحيوية:',
+    D.vitals[lang],
     ...measured,
-    ...(missing.length ? [`- لم تُقَس: ${missing.join('، ')}`] : []),
+    ...(missing.length ? [`- ${D.notMeasured[lang]}: ${missing.join(sep)}`] : []),
     '',
-    'الأعراض التي يشكو منها:',
-    ...p.symptoms.map((s) => `- ${[s.name, s.since, s.severity && SEVERITY[s.severity]].filter(Boolean).join('، ')}`),
-    ...(followUps.length ? ['', 'أسئلة المتابعة:', ...followUps] : []),
-    ...(findings.length ? ['', `فحوصات أمان (أقل درجة إلحاح مسموحة: ${floor}):`, ...findings.map((f) => `- ${f.ar}`)] : []),
+    D.symptoms[lang],
+    ...p.symptoms.map((s) => `- ${[s.name, s.since, s.severity && SEVERITY[s.severity][lang]].filter(Boolean).join(sep)}`),
+    ...(followUps.length ? ['', D.followUps[lang], ...followUps] : []),
+    ...(findings.length ? ['', `${D.safety[lang]}${floor}):`, ...findings.map((f) => `- ${findingText(f, lang)}`)] : []),
   ].join('\n');
 }
 
@@ -290,8 +356,8 @@ export async function POST(request: NextRequest) {
       model: CLAUDE_MODEL,
       // The model thinks before it answers, and that counts here too.
       max_tokens: 8000,
-      system: QUICK_INTAKE_SYSTEM_PROMPT + (locale === 'en' ? ENGLISH_OUTPUT : ''),
-      messages: [{ role: 'user', content: describe(patient, findings) }],
+      system: locale === 'en' ? QUICK_INTAKE_SYSTEM_PROMPT_EN : QUICK_INTAKE_SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: describe(patient, findings, locale) }],
     });
 
     // The answer is not always the first block: a thinking block can precede it.
