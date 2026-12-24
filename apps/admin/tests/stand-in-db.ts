@@ -49,6 +49,10 @@ const COLUMNS: Record<string, string[]> = {
     'id', 'icu_unit_id', 'tenant_id', 'action', 'before', 'after', 'changed_by', 'changed_by_name', 'created_at',
   ],
   icu_transfer_requests: ['id', 'receiving_tenant_id', 'icu_unit_id', 'status'],
+  callback_requests: [
+    'id', 'tenant_id', 'session_id', 'patient_name', 'phone', 'specialty_id', 'urgency_level', 'status', 'handled_by',
+    'handled_by_name', 'handled_at', 'created_at',
+  ],
   doctor_tenants: ['doctor_id', 'tenant_id', 'is_primary', 'created_at'],
   specialties: ['id', 'name_ar', 'name_en', 'is_active'],
   governorates: ['id', 'name_ar', 'name_en', 'code'],
@@ -223,6 +227,11 @@ export function sampleData(): Record<string, Row[]> {
     available_beds: 0, floor_ar: null, floor_en: '3rd floor', phone_direct: null, accepts_transfers: true,
     is_active: true, updated_at: '2026-12-01T00:00:00Z', ...extra,
   });
+  const callback = (id: string, tenant_id: string) => ({
+    id, tenant_id, session_id: `chat-${id}`, patient_name: `patient of ${tenant_id}`, phone: '01000000001',
+    specialty_id: 'cardiology', urgency_level: 'urgent', status: 'new', handled_by: null, handled_by_name: null,
+    handled_at: null, created_at: '2026-12-01T08:00:00Z',
+  });
   const now = Date.now();
   const payment = (id: string, payable_type: string, payable_id: string, amount: number, status = 'pending', n = 0) => ({
     id, payable_type, payable_id, amount_egp: amount, status, provider: 'fawry', patient_id: 'patient-1',
@@ -261,6 +270,10 @@ export function sampleData(): Record<string, Row[]> {
     icu_units: [
       icuUnit('icu-a', 'hospital-a', { available_beds: 4 }),
       icuUnit('icu-b', 'hospital-b'),
+    ],
+    callback_requests: [
+      callback('call-a', 'hospital-a'),
+      callback('call-b', 'hospital-b'),
     ],
     specialties: [{ id: 'cardiology', name_ar: 'أمراض القلب', name_en: 'Cardiology', is_active: true }],
     governorates: [{ id: 'cairo', name_ar: 'القاهرة', name_en: 'Cairo', code: 'CAI' }],

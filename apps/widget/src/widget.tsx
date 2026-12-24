@@ -279,6 +279,8 @@ export function DoctorTrioWidget({ tenantConfig, userConfig }: DoctorTrioWidgetP
         </>
       ) : view === 'doctors' && recommendation ? (
         <DoctorList
+          apiUrl={apiUrl}
+          sessionId={sessionId}
           recommendation={recommendation}
           onSelectDoctor={handleSelectDoctor}
           primaryColor={primaryColor}
