@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Lang } from '@triaji/shared/i18n';
 import type { ExamField, ExamFieldType } from '@/lib/doctor/exam-fields';
+import {
+  GENERAL_FIELDS,
+  SPECIALTY_FIELDS,
+  notYetAdded,
+  suggestionBody,
+  suggestionsFor,
+  type SuggestedField,
+} from '@/lib/doctor/exam-field-suggestions';
 import ChoiceInput from './ChoiceInput';
 
 const TYPES: { value: ExamFieldType; ar: string; en: string }[] = [
@@ -21,6 +29,15 @@ const T = {
     en: 'Add the details you record at every visit (tooth number, pain score, BP…). They appear in an "Exam details" card on every exam page.',
   },
   add:        { ar: 'إضافة حقل', en: 'Add field' },
+  suggested:  { ar: 'حقول مقترحة', en: 'Suggested fields' },
+  suggestHint: {
+    ar: 'حقول جاهزة حسب التخصص. دوس على الحقل عشان يتضاف لحقولك، وبعدها تقدر تعدّله أو تأرشفه.',
+    en: 'Ready-made fields by specialty. Tap one to add it to your fields; you can change or archive it afterwards.',
+  },
+  suggestFor: { ar: 'التخصص', en: 'Specialty' },
+  general:    { ar: 'عام (العلامات الحيوية)', en: 'General (vital signs)' },
+  addAll:     { ar: 'ضيف الكل', en: 'Add all' },
+  allAdded:   { ar: 'كل الحقول المقترحة دي عندك بالفعل.', en: 'You already have all of these.' },
   label:      { ar: 'اسم الحقل', en: 'Field name' },
   type:       { ar: 'النوع', en: 'Type' },
   options:    { ar: 'الاختيارات (كل اختيار في سطر)', en: 'Choices (one per line)' },
@@ -55,6 +72,22 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
   const [notice, setNotice] = useState('');
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState({ label: '', field_type: 'text' as ExamFieldType, options: '', unit: '', is_required: false });
+
+  // Suggestions follow the doctor's own specialty until another is picked; '' is the general set.
+  const [specialty, setSpecialty] = useState('');
+  useEffect(() => {
+    let live = true;
+    fetch('/api/doctor/auth/me', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { doctorAccount?: { specialty_ar?: string | null } } | null) => {
+        const own = suggestionsFor(j?.doctorAccount?.specialty_ar);
+        if (live && own) setSpecialty(own.specialty_ar);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -124,6 +157,19 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
     await load();
   }
 
+  /** Adds suggested fields one after another; stops at the first refusal (the limit, usually). */
+  async function addSuggested(list: SuggestedField[]) {
+    for (const field of list) {
+      const data = await call('/api/doctor/exam-fields', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...suggestionBody(field, lang), locale: lang }),
+      });
+      if (!data) break;
+    }
+    await load();
+  }
+
   async function move(index: number, delta: -1 | 1) {
     const active = fields.filter((f) => f.is_active);
     const other = active[index + delta];
@@ -147,6 +193,9 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
   const archived = fields.filter((f) => !f.is_active);
   const typeLabel = (v: ExamFieldType) => TYPES.find((x) => x.value === v)?.[lang] ?? v;
   const input = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500';
+
+  const offered = suggestionsFor(specialty)?.fields ?? GENERAL_FIELDS;
+  const toAdd = notYetAdded(offered, fields.map((f) => f.label));
 
   function fieldRow(f: ExamField, index: number) {
     return (
@@ -270,6 +319,56 @@ export default function ExamFieldsManager({ lang }: { lang: Lang }) {
             + {t('add')}
           </button>
         )
+      )}
+
+      {!loading && (
+        <section className="bg-white rounded-2xl p-4 space-y-3 shadow-card">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="max-w-xl">
+              <h2 className="font-semibold text-gray-900">{t('suggested')}</h2>
+              <p className="text-xs text-gray-500 mt-1">{t('suggestHint')}</p>
+            </div>
+            <label className="text-xs text-gray-600 space-y-1">
+              <span className="block">{t('suggestFor')}</span>
+              <select id="exam-fields-specialty" value={specialty} onChange={(e) => setSpecialty(e.target.value)} className={`${input} bg-white`}>
+                <option value="">{t('general')}</option>
+                {SPECIALTY_FIELDS.map((s) => (
+                  <option key={s.specialty_ar} value={s.specialty_ar}>
+                    {lang === 'ar' ? s.specialty_ar : s.specialty_en}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {toAdd.length === 0 ? (
+            <p className="text-sm text-gray-500">{t('allAdded')}</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2">
+                {toAdd.map((f) => (
+                  <button
+                    key={f.en}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => addSuggested([f])}
+                    className="rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-100 disabled:opacity-50"
+                  >
+                    + {f[lang]}
+                    <span className="font-normal text-teal-700">
+                      {' '}· {typeLabel(f.type)}
+                      {f.unit ? ` (${f.unit})` : ''}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {toAdd.length > 1 && (
+                <button type="button" disabled={busy} onClick={() => addSuggested(toAdd)} className="text-xs font-medium text-teal-700 hover:underline disabled:opacity-50">
+                  {t('addAll')} ({toAdd.length})
+                </button>
+              )}
+            </>
+          )}
+        </section>
       )}
 
       {archived.length > 0 && (
