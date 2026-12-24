@@ -3,14 +3,19 @@
  * one of the facility's pending online payments.
  * Body: { payment_transaction_id: string }
  *
- * Success means WhatsApp accepted the message, not that it was delivered: this
- * is a free-form text, which WhatsApp delivers only within 24 hours of the
- * patient's last message to us. Reaching other patients needs an approved
- * template, which the shared client cannot send yet.
+ * With WHATSAPP_PAYMENT_REMINDER_TEMPLATE set, it goes out as that approved
+ * template (texts in docs/whatsapp-templates.md) and can reach any patient.
+ * Without it, it is a free-form text, which WhatsApp delivers only within 24
+ * hours of the patient's last message to us. Either way success means WhatsApp
+ * accepted the message, not that it was delivered.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import { sendWhatsAppMessage, whatsAppConfigured } from '@triaji/shared/lib/whatsapp/client';
+import {
+  sendWhatsAppMessage,
+  sendWhatsAppTemplate,
+  whatsAppConfigured,
+} from '@triaji/shared/lib/whatsapp/client';
 import { authenticateAdmin } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { findPayment, PAYMENT_ROLES } from '@/lib/billing/tenant-payments';
@@ -82,22 +87,29 @@ export async function POST(request: NextRequest) {
       facility = (lang === 'en' ? tenant?.name_en : null) ?? tenant?.name_ar ?? '';
     }
 
+    const reference = payment.triaji_reference;
+    const amount = Number(payment.amount_egp);
+    const template = process.env['WHATSAPP_PAYMENT_REMINDER_TEMPLATE']?.trim();
     const baseUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'https://app.doctortrio.online';
-    const sent = await sendWhatsAppMessage(
-      patient.phone_number,
-      reminderText(lang, {
-        facility,
-        reference: payment.triaji_reference,
-        amount: Number(payment.amount_egp),
-        link: `${baseUrl}/${lang}/pay/${payment.triaji_reference}`,
-      }),
-    );
+    const sent = template
+      ? await sendWhatsAppTemplate(patient.phone_number, {
+          name: template,
+          language: lang,
+          // Order and count must match docs/whatsapp-templates.md.
+          body: [facility || (lang === 'en' ? 'DoctorTrio' : 'دكتور تريو'), reference, amount.toFixed(2)],
+          urlButton: reference,
+        })
+      : await sendWhatsAppMessage(
+          patient.phone_number,
+          reminderText(lang, { facility, reference, amount, link: `${baseUrl}/${lang}/pay/${reference}` }),
+        );
     if (!sent.success) {
       console.error('[payments/reminder] WhatsApp refused the message:', sent.error);
       return fail('التذكير ماتبعتش: واتساب رفض الرسالة.', 502);
     }
 
-    return NextResponse.json({ success: true });
+    // A free-form text reaches only patients who wrote to us in the last 24 hours.
+    return NextResponse.json({ success: true, recent_chats_only: !template });
   } catch (err) {
     console.error('[payments/reminder]', err);
     return fail('حصلت مشكلة والتذكير ماتبعتش. حاول تاني.', 500);
