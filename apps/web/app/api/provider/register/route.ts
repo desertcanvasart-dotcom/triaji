@@ -147,9 +147,21 @@ export async function POST(request: NextRequest) {
   if (authError || !authData?.user) {
     await supabase.from('tenant_config').delete().eq('tenant_id', tenant.id);
     await supabase.from('tenants').delete().eq('id', tenant.id);
-    // Existing email → generic success (don't reveal whether an account exists)
-    if (/already.*registered|already.*exists|email.*taken/i.test(authError?.message ?? '')) {
-      return NextResponse.json({ success: true, pending: true });
+    // Existing email → say so. Nothing was saved, so a "request received" here
+    // would leave both the facility and the platform admin waiting on nothing.
+    if (
+      authError?.code === 'email_exists' ||
+      /already.*registered|already.*exists|email.*taken/i.test(authError?.message ?? '')
+    ) {
+      return NextResponse.json(
+        {
+          error: t(
+            'البريد الإلكتروني ده مسجّل قبل كده. استخدم بريد تاني لتسجيل المؤسسة.',
+            'This email is already registered. Use a different email to register this facility.'
+          ),
+        },
+        { status: 409 }
+      );
     }
     return NextResponse.json({ error: t('حصل خطأ، حاول تاني', 'Something went wrong, please try again') }, { status: 500 });
   }
