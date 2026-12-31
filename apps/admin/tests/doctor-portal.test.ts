@@ -34,6 +34,21 @@ describe('the doctor portal button', () => {
     expect(await url('verified')).toBe('http://localhost:3000/ar/doctor/dashboard');
   });
 
+  it.each(['http://localhost:3000', 'http://127.0.0.1:3000/', 'http://0.0.0.0:8080'])(
+    'never leads to %s on the live server',
+    async (setting) => {
+      vi.stubEnv('NODE_ENV', 'production');
+      vi.stubEnv('NEXT_PUBLIC_APP_URL', setting);
+      expect(await url('verified')).toBe('https://doctortrio.online/ar/doctor/dashboard');
+    },
+  );
+
+  it('uses a real address on the live server', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://localhost.example.test');
+    expect(await url('verified')).toBe('https://localhost.example.test/ar/doctor/dashboard');
+  });
+
   it('is not shown to anyone else', async () => {
     expect(await url('suspended')).toBeNull();
     expect(await url('not-a-doctor')).toBeNull();

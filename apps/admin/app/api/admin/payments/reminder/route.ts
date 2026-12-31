@@ -14,6 +14,7 @@ import { sendWhatsAppMessage, whatsAppConfigured } from '@triaji/shared/lib/what
 import { authenticateAdmin } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
 import { findPayment, PAYMENT_ROLES } from '@/lib/billing/tenant-payments';
+import { siteUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,14 +83,13 @@ export async function POST(request: NextRequest) {
       facility = (lang === 'en' ? tenant?.name_en : null) ?? tenant?.name_ar ?? '';
     }
 
-    const baseUrl = process.env['NEXT_PUBLIC_APP_URL'] || 'https://app.doctortrio.online';
     const sent = await sendWhatsAppMessage(
       patient.phone_number,
       reminderText(lang, {
         facility,
         reference: payment.triaji_reference,
         amount: Number(payment.amount_egp),
-        link: `${baseUrl}/${lang}/pay/${payment.triaji_reference}`,
+        link: `${siteUrl()}/${lang}/pay/${payment.triaji_reference}`,
       }),
     );
     if (!sent.success) {
