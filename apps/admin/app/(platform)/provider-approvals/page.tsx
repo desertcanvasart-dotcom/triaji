@@ -15,6 +15,8 @@ interface PendingProvider {
   tier: string;
   created_at: string;
   admin_user: { name: string; email: string; role: string } | null;
+  /** An existing doctor asked for it from their portal, with the login they have. */
+  existing_login?: boolean;
 }
 
 const TIER_LABEL: Record<string, string> = {
@@ -84,7 +86,7 @@ export default function ProviderApprovalsPage() {
       <PageHeader
         icon="✅"
         title="Provider Approvals"
-        subtitle="Facilities that self-registered and are waiting to be activated. Approving turns on the tenant and its admin login and emails the facility."
+        subtitle="Facilities that self-registered and are waiting to be activated, including those a doctor added to their own login. Approving turns on the facility and its login and emails the owner."
       />
 
       {loading ? (
@@ -123,6 +125,9 @@ export default function ProviderApprovalsPage() {
                         <div>
                           <p className="text-sm text-gray-900">{p.admin_user.name}</p>
                           <p className="text-xs text-gray-500" dir="ltr">{p.admin_user.email}</p>
+                          {p.existing_login && (
+                            <span className="badge badge-teal mt-1">Existing doctor</span>
+                          )}
                         </div>
                       ) : (
                         <span className="text-xs text-amber-600">no admin user</span>
@@ -164,7 +169,9 @@ export default function ProviderApprovalsPage() {
         title="Reject registration?"
         message={
           rejectTarget
-            ? `This permanently removes "${rejectTarget.name_en}" and its pending admin login. This can't be undone.`
+            ? rejectTarget.existing_login
+              ? `This permanently removes "${rejectTarget.name_en}". The doctor's own login and clinic are not touched. This can't be undone.`
+              : `This permanently removes "${rejectTarget.name_en}" and its pending admin login. This can't be undone.`
             : ''
         }
         confirmLabel="Reject & remove"

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { FACILITY_COOKIE, inChosenFacility } from '@/lib/auth/facilities';
 
 const PUBLIC_PATHS = ['/login', '/set-password', '/forgot-password', '/api/admin/auth/login', '/api/admin/auth/logout', '/api/admin/auth/session', '/api/admin/auth/forgot-password', '/api/admin/auth/reset-password', '/api/admin/queue/position'];
 
@@ -209,8 +210,11 @@ export async function middleware(request: NextRequest) {
     });
   }
 
-  // Cache hit: skip the two Supabase round-trips below.
-  const cachedAdmin = await readAuthCache(request, accessToken, supabaseServiceKey);
+  // Cache hit: skip the Supabase round-trips below. The cache belongs to one
+  // session in one facility, so changing the facility never reads the old role.
+  const chosenFacility = request.cookies.get(FACILITY_COOKIE)?.value;
+  const cacheKey = chosenFacility ? `${accessToken}|${chosenFacility}` : accessToken;
+  const cachedAdmin = await readAuthCache(request, cacheKey, supabaseServiceKey);
   let adminUser: AdminInfo;
 
   if (cachedAdmin) {
@@ -253,9 +257,15 @@ export async function middleware(request: NextRequest) {
       });
     }
 
+    const current = await inChosenFacility(
+      serviceClient,
+      { id: user.id, role: adminRow.role as string, tenant_id: (adminRow.tenant_id as string | null) ?? null },
+      chosenFacility
+    );
+
     adminUser = {
-      role: adminRow.role,
-      tenant_id: adminRow.tenant_id ?? null,
+      role: current.role,
+      tenant_id: current.tenant_id,
       chain_id: adminRow.chain_id ?? null,
       branch_tenant_id: adminRow.branch_tenant_id ?? null,
     };
@@ -490,7 +500,7 @@ export async function middleware(request: NextRequest) {
 
   // Freshly verified — cache the result so the next requests skip Supabase.
   if (!cachedAdmin) {
-    response.cookies.set(AUTH_CACHE_COOKIE, await buildAuthCacheValue(adminUser, accessToken, supabaseServiceKey), {
+    response.cookies.set(AUTH_CACHE_COOKIE, await buildAuthCacheValue(adminUser, cacheKey, supabaseServiceKey), {
       httpOnly: true,
       sameSite: 'lax',
       path: '/',

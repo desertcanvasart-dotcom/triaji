@@ -70,6 +70,13 @@ function LoginForm() {
         return;
       }
 
+      // A link to one of the login's own facilities (from the doctor portal):
+      // /open checks it and picks the dashboard.
+      if (/^\/open\/[0-9a-f-]{36}$/i.test(redirectTo)) {
+        window.location.assign(redirectTo);
+        return;
+      }
+
       // Redirect chain roles to their specific dashboard
       const verifyData = await res.json();
       const chainRedirect = verifyData?.role ? getChainRedirect(verifyData.role) : null;

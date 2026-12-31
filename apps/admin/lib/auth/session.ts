@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
 import type { AdminUser } from './types';
+import { FACILITY_COOKIE, inChosenFacility } from './facilities';
 
 /**
  * Get the current admin session from cookies on the server side.
@@ -19,6 +20,7 @@ export async function getAdminSession(): Promise<AdminUser | null> {
   const cookieStore = await cookies();
   const accessToken = cookieStore.get('sb-access-token')?.value;
   const refreshToken = cookieStore.get('sb-refresh-token')?.value;
+  const chosenFacility = cookieStore.get(FACILITY_COOKIE)?.value;
 
   if (!accessToken) return null;
 
@@ -46,7 +48,7 @@ export async function getAdminSession(): Promise<AdminUser | null> {
         .eq('id', refreshData.user.id)
         .eq('is_active', true)
         .single();
-      return adminUser as AdminUser | null;
+      return adminUser ? inChosenFacility(adminClient, adminUser as AdminUser, chosenFacility) : null;
     }
     return null;
   }
@@ -62,7 +64,7 @@ export async function getAdminSession(): Promise<AdminUser | null> {
     .eq('is_active', true)
     .single();
 
-  return adminUser as AdminUser | null;
+  return adminUser ? inChosenFacility(adminClient, adminUser as AdminUser, chosenFacility) : null;
 }
 
 /**

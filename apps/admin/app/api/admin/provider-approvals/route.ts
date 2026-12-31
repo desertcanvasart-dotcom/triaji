@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
+import { facilityOwners } from '@/lib/auth/facilities';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * GET /api/admin/provider-approvals — pending (inactive) facilities awaiting
  * platform-admin approval, each with its pending admin user. These are what the
- * public /register/provider flow creates (tenant + admin user, is_active=false).
+ * public /register/provider flow creates (tenant + admin user, is_active=false),
+ * and what a doctor adds to the login they already have (admin_facilities).
  */
 export async function GET(request: NextRequest) {
   const authResult = await authenticateAdmin(request);
@@ -42,7 +44,14 @@ export async function GET(request: NextRequest) {
   const byTenant = new Map<string, (typeof users)[number]>();
   for (const u of users) if (!byTenant.has(u.tenant_id)) byTenant.set(u.tenant_id, u);
 
-  const pending = (tenants ?? []).map((t) => ({ ...t, admin_user: byTenant.get(t.id) ?? null }));
+  const owners = new Map((await facilityOwners(supabase, ids)).map((o) => [o.tenant_id, o]));
+
+  const pending = (tenants ?? []).map((t) => ({
+    ...t,
+    admin_user: byTenant.get(t.id) ?? owners.get(t.id) ?? null,
+    // True when an existing login asked for it, so there is no new login to approve.
+    existing_login: !byTenant.has(t.id) && owners.has(t.id),
+  }));
 
   return NextResponse.json({ pending });
 }

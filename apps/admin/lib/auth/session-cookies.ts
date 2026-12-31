@@ -1,4 +1,5 @@
 import type { NextResponse } from 'next/server';
+import { FACILITY_COOKIE } from './facilities';
 
 /**
  * Canonical session-cookie handling for the admin panel.
@@ -36,9 +37,15 @@ export function setSessionCookies(
   });
 }
 
+/** Which of the login's facilities this browser works on (see lib/auth/facilities.ts). */
+export function setFacilityCookie(response: NextResponse, tenantId: string): void {
+  response.cookies.set(FACILITY_COOKIE, tenantId, { ...baseOptions, maxAge: REFRESH_MAX_AGE });
+}
+
 export function clearSessionCookies(response: NextResponse): void {
   response.cookies.set('sb-access-token', '', { ...baseOptions, maxAge: 0 });
   response.cookies.set('sb-refresh-token', '', { ...baseOptions, maxAge: 0 });
+  response.cookies.set(FACILITY_COOKIE, '', { ...baseOptions, maxAge: 0 });
   // Also drop the middleware auth cache (bound to the old access token).
   response.cookies.set('admin-mw-cache', '', { ...baseOptions, maxAge: 0 });
 }

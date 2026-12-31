@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import FacilitySwitcher from './FacilitySwitcher';
 import type { AdminRole } from '@/lib/auth/types';
 
 interface LabSidebarProps {
@@ -85,6 +86,12 @@ export default function LabSidebar({ role, collapsed, onToggle }: LabSidebarProp
           {collapsed ? '→' : '←'}
         </button>
       </div>
+
+      {!collapsed && (
+        <div className="px-4 empty:hidden">
+          <FacilitySwitcher lang="ar" />
+        </div>
+      )}
 
       {/* Navigation */}
       <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto">
