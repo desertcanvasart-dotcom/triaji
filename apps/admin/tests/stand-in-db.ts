@@ -129,6 +129,12 @@ export async function startStandInDb(
         return user ? reply(200, { id: user['id'], aud: 'authenticated' }) : reply(401, { message: 'bad token' });
       }
 
+      if (req.method === 'POST' && url.pathname === '/auth/v1/admin/users') {
+        const { email } = JSON.parse(Buffer.concat(chunks).toString()) as { email: string };
+        return tables['admin_users']!.some((u) => u['email'] === email)
+          ? reply(422, { code: 422, error_code: 'email_exists', msg: 'A user with this email address has already been registered' })
+          : reply(200, { id: randomUUID(), email });
+      }
       if (req.method === 'DELETE' && url.pathname.startsWith('/auth/v1/admin/users/')) {
         deletedLogins.push(url.pathname.split('/').pop()!);
         return reply(200, {});

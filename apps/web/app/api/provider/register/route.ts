@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { redis } from '@/lib/cache/redis';
 import { sendEmail } from '@triaji/shared/lib/email/client';
+import { escapeHtml } from '@/lib/contact/message';
+import { alertAdminsOfFacilityRequest } from '@/lib/providers/request-alert';
 
 export const dynamic = 'force-dynamic';
 
@@ -180,12 +182,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: adminError.message }, { status: 500 });
   }
 
-  // Acknowledgement email (best-effort)
-  await sendEmail({
-    to: email,
-    subject: t('استلمنا طلب تسجيل مؤسستك في دكتور تريو', 'We received your DoctorTrio facility registration'),
-    html: ackHtml(locale, contactName, facilityName),
-  }).catch(() => undefined);
+  // Acknowledgement to the facility and an alert to the platform admins (best-effort)
+  await Promise.all([
+    sendEmail({
+      to: email,
+      subject: t('استلمنا طلب تسجيل مؤسستك في دكتور تريو', 'We received your DoctorTrio facility registration'),
+      html: ackHtml(locale, escapeHtml(contactName), escapeHtml(facilityName)),
+    }).catch(() => undefined),
+    alertAdminsOfFacilityRequest(supabase, {
+      name: facilityName,
+      type,
+      from: 'signup',
+      contactName,
+      email,
+      phone,
+    }),
+  ]);
 
   return NextResponse.json({ success: true, pending: true });
 }

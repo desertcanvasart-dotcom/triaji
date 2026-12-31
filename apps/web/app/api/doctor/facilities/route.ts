@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateDoctorAccount, getDoctorServiceClient } from '@/lib/auth/doctor-account';
+import { alertAdminsOfFacilityRequest } from '@/lib/providers/request-alert';
 
 export const dynamic = 'force-dynamic';
 
@@ -158,6 +159,15 @@ export async function POST(request: NextRequest) {
     await supabase.from('tenants').delete().eq('id', tenant.id);
     return fail('failed', 500);
   }
+
+  const { data: owner } = await supabase.from('admin_users').select('email').eq('id', account.id).maybeSingle();
+  await alertAdminsOfFacilityRequest(supabase, {
+    name: nameEn === nameAr ? nameAr : `${nameEn} (${nameAr})`,
+    type,
+    from: 'doctor',
+    contactName: account.name_ar,
+    email: owner?.email as string | undefined,
+  });
 
   return NextResponse.json({ facility: { ...tenant, type, approved: false } }, { status: 201 });
 }
