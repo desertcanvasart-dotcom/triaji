@@ -58,7 +58,7 @@ export function readContactMessage(
   return { ok: true, value: { ...value, email: value.email || null, locale: raw.locale === 'en' ? 'en' : 'ar' } };
 }
 
-const escapeHtml = (s: string) =>
+export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 /** The email to the team. Its subject line holds only a reference, no personal details. */
