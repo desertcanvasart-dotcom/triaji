@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { WHATSAPP_API_VERSION } from '@/lib/whatsapp/client';
 import { samePersonName } from '@/lib/doctor/same-name';
 import { walkInVisit } from '@/lib/doctor/walk-in-exam';
 import { createClient } from '@supabase/supabase-js';
@@ -474,7 +475,7 @@ export async function POST(request: NextRequest) {
             : 'ملخص الكشف';
 
           const response = await fetch(
-            `https://graph.facebook.com/v18.0/${whatsappPhoneId}/messages`,
+            `https://graph.facebook.com/${WHATSAPP_API_VERSION}/${whatsappPhoneId}/messages`,
             {
               method: 'POST',
               headers: {

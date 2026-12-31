@@ -114,11 +114,15 @@ export default function PaymentStatsPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ payment_transaction_id: txnId }),
       });
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         // WhatsApp taking the message is not proof that it reached the patient.
-        alert('التذكير اتبعت لواتساب. لو المريض ماكلّمناش على واتساب في آخر 24 ساعة، ممكن مايوصلوش.');
+        alert(
+          data.recent_chats_only
+            ? 'التذكير اتبعت لواتساب. لو المريض ماكلّمناش على واتساب في آخر 24 ساعة، ممكن مايوصلوش.'
+            : 'التذكير اتبعت لواتساب.',
+        );
       } else {
-        const data = await res.json().catch(() => ({}));
         alert(data.error ?? 'فشل إرسال التذكير');
       }
     } catch {

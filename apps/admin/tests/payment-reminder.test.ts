@@ -8,7 +8,7 @@ const realFetch = globalThis.fetch;
 
 let db: StandInDb;
 /** Messages handed to WhatsApp. Nothing leaves the machine: only the stand-in is reachable. */
-let sent: { to: string; text: { body: string } }[];
+let sent: { to: string; text: { body: string }; template?: unknown }[];
 let whatsapp: () => Response;
 
 beforeEach(async () => {
@@ -19,6 +19,8 @@ beforeEach(async () => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', BROWSER_KEY);
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', SERVICE_KEY);
   vi.stubEnv('NEXT_PUBLIC_APP_URL', 'https://app.example.test');
+  vi.stubEnv('WHATSAPP_PROVIDER', 'meta');
+  vi.stubEnv('WHATSAPP_PAYMENT_REMINDER_TEMPLATE', '');
   vi.stubEnv('WHATSAPP_API_TOKEN', 'test-token');
   vi.stubEnv('WHATSAPP_PHONE_NUMBER_ID', 'test-number');
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -53,7 +55,7 @@ describe('POST /api/admin/payments/reminder', () => {
   it("sends the facility's own reminder and keeps the phone number to itself", async () => {
     const res = await remind('clinic-billing', payment('000001'));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ success: true });
+    expect(await res.json()).toEqual({ success: true, recent_chats_only: true });
     expect(sent).toHaveLength(1);
     expect(sent[0]!.to).toBe(`20${PHONE}`);
     for (const part of ['عيادة أ', 'PAY-2026-000001', '250.00', 'https://app.example.test/ar/pay/PAY-2026-000001']) {
@@ -66,6 +68,23 @@ describe('POST /api/admin/payments/reminder', () => {
     expect((await remind('clinic-owner', payment('000002'))).status).toBe(200);
     expect(sent[0]!.text.body).toContain('Clinic A');
     expect(sent[0]!.text.body).toContain('/en/pay/PAY-2026-000002');
+  });
+
+  it('uses the approved template when one is configured', async () => {
+    vi.stubEnv('WHATSAPP_PAYMENT_REMINDER_TEMPLATE', 'payment_reminder');
+    const res = await remind('clinic-billing', payment('000001'));
+    expect(await res.json()).toEqual({ success: true, recent_chats_only: false });
+    db.tables['patients']![0]!['patient_profiles'] = { preferred_language: 'en' };
+    expect((await remind('clinic-billing', payment('000001'))).status).toBe(200);
+    const template = (code: string, facility: string) => ({
+      name: 'payment_reminder',
+      language: { code },
+      components: [
+        { type: 'body', parameters: [facility, 'PAY-2026-000001', '250.00'].map((text) => ({ type: 'text', text })) },
+        { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: 'PAY-2026-000001' }] },
+      ],
+    });
+    expect(sent.map((m) => m.template)).toEqual([template('ar', 'عيادة أ'), template('en', 'Clinic A')]);
   });
 
   it('finds the owner of a lab payment, and lets the platform admin remind for any facility', async () => {

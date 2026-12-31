@@ -85,7 +85,9 @@ The foundational library — used by ~200+ files across all apps. Exports (via s
   the LLM system prompts `TRIAGE_SYSTEM_PROMPT` / `SUMMARY_SYSTEM_PROMPT`.
 - **i18n** (`@triaji/shared/i18n`) — bilingual string tables (`s`, `t`, `Lang`).
 - **API client** (`@triaji/shared/api`) — `TriajjiApiClient`.
-- **WhatsApp** (`@triaji/shared/lib/whatsapp/client`) — `sendWhatsAppMessage`.
+- **WhatsApp** (`@triaji/shared/lib/whatsapp/client`) — `sendWhatsAppMessage`,
+  `sendWhatsAppTemplate`, `whatsAppConfigured`. Meta or Zernio, chosen by `WHATSAPP_PROVIDER`; both
+  apps use it. Templates: [whatsapp-templates.md](whatsapp-templates.md).
 
 Tests: none. Dependency: `@supabase/supabase-js`.
 
