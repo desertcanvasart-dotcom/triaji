@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { AdminRole } from '@/lib/auth/types';
 import { getRoleBadge, isPlatformAdmin, isIcuHospitalRole } from '@/lib/auth/types';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import FacilitySwitcher from './FacilitySwitcher';
 
 interface SidebarProps {
   name: string;
@@ -118,6 +119,7 @@ export default function Sidebar({ name, role, collapsed, onToggle }: SidebarProp
             <span className="mt-2 inline-flex items-center rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium text-white">
               {getRoleBadge(role).label}
             </span>
+            <FacilitySwitcher lang="en" />
           </div>
         </div>
       )}

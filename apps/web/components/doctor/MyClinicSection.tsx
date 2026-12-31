@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { adminUrl } from '@/lib/admin-url';
+import MoreFacilities from './MoreFacilities';
 
 interface ClinicTenant {
   id: string;
@@ -45,16 +47,6 @@ const STRINGS = {
     openHint: 'Reception, queue, billing, packages and staff. Opens in a new tab; sign in with the same email and password.',
   },
 } as const;
-
-/** The provider (admin) app: its own env var, else local dev on :3001, else production. */
-function adminUrl(): string {
-  const env = process.env.NEXT_PUBLIC_ADMIN_URL;
-  if (env) return env.replace(/\/$/, '');
-  if (typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname)) {
-    return 'http://localhost:3001';
-  }
-  return 'https://admin.doctortrio.online';
-}
 
 export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
   const t = STRINGS[locale];
@@ -137,7 +129,7 @@ export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
           {ownedId ? (
             <div className="mt-3 rounded-xl border border-teal-200 bg-teal-50 p-3">
               <a
-                href={`${adminUrl()}/clinic/dashboard`}
+                href={`${adminUrl()}${ownedId === 'unknown' ? '/clinic/dashboard' : `/open/${ownedId}`}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
@@ -151,6 +143,8 @@ export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
           )}
         </div>
       )}
+
+      {ownedId && <MoreFacilities locale={locale} />}
 
       {canCreate && (
         <form onSubmit={submit} className="space-y-3">

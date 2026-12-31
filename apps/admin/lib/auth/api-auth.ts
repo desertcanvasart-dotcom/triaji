@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import type { AdminUser } from './types';
+import { FACILITY_COOKIE, inChosenFacility } from './facilities';
 import { isClinicRole, isLabRole, isPharmacyRole, isInsuranceRole, isIcuHospitalRole, isChainRole } from './types';
 
 /**
@@ -65,7 +66,12 @@ export async function authenticateAdmin(
     );
   }
 
-  return { admin: adminUser as AdminUser };
+  const admin = await inChosenFacility(
+    adminClient,
+    adminUser as AdminUser,
+    request.cookies.get(FACILITY_COOKIE)?.value
+  );
+  return { admin };
 }
 
 /**

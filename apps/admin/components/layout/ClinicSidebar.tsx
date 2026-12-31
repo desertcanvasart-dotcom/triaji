@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { AdminRole } from '@/lib/auth/types';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import FacilitySwitcher from './FacilitySwitcher';
 
 interface ClinicSidebarProps {
   name: string;
@@ -156,6 +157,7 @@ export default function ClinicSidebar({ name, role, collapsed, onToggle, booking
             <span className="mt-2 inline-flex items-center rounded-full bg-white/20 px-2 py-0.5 text-xs font-medium text-white">
               {ROLE_AR[role] ?? role}
             </span>
+            <FacilitySwitcher lang="ar" />
           </div>
         </div>
       )}

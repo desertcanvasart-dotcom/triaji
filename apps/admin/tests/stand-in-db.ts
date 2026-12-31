@@ -17,6 +17,8 @@ export const BROWSER_KEY = 'stand-in-browser-key';
 /** Columns as on the live database (only the tables these screens touch). */
 const COLUMNS: Record<string, string[]> = {
   admin_users: ['id', 'tenant_id', 'role', 'name', 'email', 'is_active', 'created_at', 'chain_id', 'branch_tenant_id', 'phone'],
+  admin_facilities: ['user_id', 'tenant_id', 'role', 'created_at'],
+  doctor_accounts: ['id', 'doctor_id', 'name_ar', 'email', 'syndicate_number', 'clinic_mode', 'verification_status'],
   tenants: ['id', 'name_ar', 'name_en', 'slug', 'tier', 'is_active', 'created_at'],
   tenant_config: [
     'id', 'tenant_id', 'logo_url', 'primary_color', 'welcome_message_ar', 'widget_domains', 'booking_mode',
@@ -81,6 +83,8 @@ export interface StandInDb {
   tables: Record<string, Row[]>;
   /** Tables whose requests fail, to check that screens show an error. */
   broken: Set<string>;
+  /** Logins removed through the auth admin API. */
+  deletedLogins: string[];
   close: () => Promise<void>;
 }
 
@@ -100,6 +104,7 @@ export async function startStandInDb(
     return gone === null ? undefined : COLUMNS[name]?.filter((c) => !gone?.includes(c));
   };
   const broken = new Set<string>();
+  const deletedLogins: string[] = [];
 
   const server: Server = createServer((req, res) => {
     const chunks: Buffer[] = [];
@@ -122,6 +127,11 @@ export async function startStandInDb(
       if (url.pathname === '/auth/v1/user') {
         const user = tables['admin_users']!.find((u) => u['id'] === token);
         return user ? reply(200, { id: user['id'], aud: 'authenticated' }) : reply(401, { message: 'bad token' });
+      }
+
+      if (req.method === 'DELETE' && url.pathname.startsWith('/auth/v1/admin/users/')) {
+        deletedLogins.push(url.pathname.split('/').pop()!);
+        return reply(200, {});
       }
 
       const name = url.pathname.replace('/rest/v1/', '');
@@ -229,6 +239,7 @@ export async function startStandInDb(
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
     tables,
     broken,
+    deletedLogins,
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
 }

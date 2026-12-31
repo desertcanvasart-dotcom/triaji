@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { authenticateAdmin } from '@/lib/auth/api-auth';
 import { createAdminClient } from '@/lib/supabase/server';
+import { facilityOwners } from '@/lib/auth/facilities';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,12 +32,15 @@ export async function GET(
     return NextResponse.json({ error: 'Tenant not found.' }, { status: 404 });
   }
 
+  // Doctors who run this facility with the login of their own clinic.
+  const owners = await facilityOwners(supabase, [id]);
+
   return NextResponse.json({
     tenant: tenantRes.data,
     config: configRes.data,
     doctors: doctorsRes.data ?? [],
     booking_count: bookingsRes.count ?? 0,
-    admins: adminsRes.data ?? [],
+    admins: [...(adminsRes.data ?? []), ...owners],
   });
 }
 
