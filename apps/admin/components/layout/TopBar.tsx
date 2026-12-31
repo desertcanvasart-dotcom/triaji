@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getRoleBadge, type AdminRole } from '@/lib/auth/types';
-import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import { signOutHere } from '@/lib/auth/sign-out';
 
 interface TopBarProps {
   name: string;
@@ -16,12 +16,7 @@ export default function TopBar({ name, role, sidebarCollapsed }: TopBarProps) {
   const { label, className } = getRoleBadge(role);
 
   async function handleSignOut() {
-    const supabase = getSupabaseBrowser();
-    await supabase.auth.signOut();
-
-    // Clear the httpOnly session cookies server-side (JS can't clear httpOnly).
-    await fetch('/api/admin/auth/session', { method: 'DELETE' });
-
+    await signOutHere();
     router.push('/login');
   }
 
