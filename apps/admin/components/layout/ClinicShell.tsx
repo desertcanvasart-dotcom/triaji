@@ -9,9 +9,10 @@ interface ClinicShellProps {
   name: string;
   role: AdminRole;
   bookingMode?: string;
+  doctorPortalUrl?: string | null;
 }
 
-export default function ClinicShell({ children, name, role, bookingMode }: ClinicShellProps) {
+export default function ClinicShell({ children, name, role, bookingMode, doctorPortalUrl }: ClinicShellProps) {
   const [collapsed, setCollapsed] = useState(false);
 
   // On a phone the open menu covered most of the screen, so start it folded.
@@ -29,6 +30,7 @@ export default function ClinicShell({ children, name, role, bookingMode }: Clini
         collapsed={collapsed}
         onToggle={() => setCollapsed(!collapsed)}
         bookingMode={bookingMode}
+        doctorPortalUrl={doctorPortalUrl}
       />
       <main
         className={`transition-all duration-300 ${collapsed ? 'ms-16' : 'ms-64'}`}

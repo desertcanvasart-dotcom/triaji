@@ -4,6 +4,7 @@ import { Suspense, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import { signOutHere } from '@/lib/auth/sign-out';
 import { getClinicRedirect, getLabRedirect, getPharmacyRedirect, getInsuranceRedirect, isIcuHospitalRole, getIcuRedirect, getChainRedirect } from '@/lib/auth/types';
 
 export default function LoginPage() {
@@ -64,8 +65,7 @@ function LoginForm() {
 
       if (!res.ok) {
         setError('This account does not have admin access.');
-        await fetch('/api/admin/auth/session', { method: 'DELETE' });
-        await supabase.auth.signOut();
+        await signOutHere();
         setLoading(false);
         return;
       }

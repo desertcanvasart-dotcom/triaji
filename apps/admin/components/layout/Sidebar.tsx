@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { AdminRole } from '@/lib/auth/types';
 import { getRoleBadge, isPlatformAdmin, isIcuHospitalRole } from '@/lib/auth/types';
-import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import { signOutHere } from '@/lib/auth/sign-out';
 import FacilitySwitcher from './FacilitySwitcher';
 
 interface SidebarProps {
@@ -69,9 +69,7 @@ export default function Sidebar({ name, role, collapsed, onToggle }: SidebarProp
 
   async function handleSignOut() {
     setSigningOut(true);
-    await getSupabaseBrowser().auth.signOut();
-    // Clear the httpOnly session cookies server-side (JS can't clear httpOnly).
-    await fetch('/api/admin/auth/session', { method: 'DELETE' });
+    await signOutHere();
     router.push('/login');
   }
 

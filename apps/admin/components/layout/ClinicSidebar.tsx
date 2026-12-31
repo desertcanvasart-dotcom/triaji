@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { AdminRole } from '@/lib/auth/types';
-import { getSupabaseBrowser } from '@/lib/supabase/browser';
+import { signOutHere } from '@/lib/auth/sign-out';
 import FacilitySwitcher from './FacilitySwitcher';
 
 interface ClinicSidebarProps {
@@ -13,6 +13,8 @@ interface ClinicSidebarProps {
   collapsed: boolean;
   onToggle: () => void;
   bookingMode?: string;
+  /** Set when this login is also a doctor's. */
+  doctorPortalUrl?: string | null;
 }
 
 interface ClinicNavItem {
@@ -97,16 +99,14 @@ const ROLE_AR: Partial<Record<AdminRole, string>> = {
   platform_admin: 'إدارة المنصة',
 };
 
-export default function ClinicSidebar({ name, role, collapsed, onToggle, bookingMode }: ClinicSidebarProps) {
+export default function ClinicSidebar({ name, role, collapsed, onToggle, bookingMode, doctorPortalUrl }: ClinicSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
   async function handleSignOut() {
     setSigningOut(true);
-    await getSupabaseBrowser().auth.signOut();
-    // Clear the httpOnly session cookies server-side (JS can't clear httpOnly).
-    await fetch('/api/admin/auth/session', { method: 'DELETE' });
+    await signOutHere();
     router.push('/login');
   }
 
@@ -207,7 +207,20 @@ export default function ClinicSidebar({ name, role, collapsed, onToggle, booking
         })}
       </nav>
 
-      <div className={`border-t border-gray-100 ${collapsed ? 'p-2' : 'p-4'}`}>
+      <div className={`space-y-2 border-t border-gray-100 ${collapsed ? 'p-2' : 'p-4'}`}>
+        {doctorPortalUrl && (
+          <a
+            href={doctorPortalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-teal-50 px-3 py-2.5 text-sm font-medium text-teal-700 transition-colors hover:bg-teal-100"
+            title="بوابة الطبيب"
+            aria-label="بوابة الطبيب"
+          >
+            <span aria-hidden>🩺</span>
+            {!collapsed && <span>بوابة الطبيب</span>}
+          </a>
+        )}
         <button
           type="button"
           onClick={() => void handleSignOut()}
