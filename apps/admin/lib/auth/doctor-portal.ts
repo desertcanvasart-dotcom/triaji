@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { siteUrl } from '@/lib/site-url';
 import type { AdminRole } from './types';
 
 /** The doctor portal's address, for a clinic owner whose login is also a verified doctor's. */
@@ -14,7 +15,6 @@ export async function doctorPortalUrl(
     .eq('verification_status', 'verified')
     .maybeSingle();
   if (!data) return null;
-  const site = process.env['NEXT_PUBLIC_APP_URL'] || 'https://doctortrio.online';
   // The portal asks for a sign-in itself when there is none.
-  return `${site.replace(/\/+$/, '')}/ar/doctor/dashboard`;
+  return `${siteUrl()}/ar/doctor/dashboard`;
 }
