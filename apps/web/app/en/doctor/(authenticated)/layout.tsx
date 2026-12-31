@@ -52,6 +52,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Insurance', icon: '🛡️', href: '/en/doctor/insurance', area: 'insurance' },
   { label: 'Assistants', icon: '🧑‍💼', href: '/en/doctor/assistants', area: 'settings' },
   { label: 'My clinics', icon: '🏥', href: '/en/doctor/clinics', area: 'settings' },
+  { label: 'My facilities', icon: '🏢', href: '/en/doctor/facilities', area: 'settings' },
   { label: 'Settings', icon: '⚙️', href: '/en/doctor/settings', area: 'settings' },
 ];
 

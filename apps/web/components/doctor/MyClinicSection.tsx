@@ -29,6 +29,9 @@ const STRINGS = {
     success: 'تم إنشاء عيادتك! تقدر دلوقتي تديرها من لوحة تحكم المنشآت بنفس بيانات دخولك.',
     openDashboard: 'افتح لوحة تحكم العيادة',
     openHint: 'الاستقبال والطابور والفواتير والباقات والموظفين. بتفتح في صفحة جديدة، وبتدخل بنفس الإيميل والباسورد.',
+    clinicFirst: 'بعد ما تنشئ عيادتك، تقدر تضيف معمل أو صيدلية أو مستشفى من نفس الصفحة دي.',
+    loading: 'جاري التحميل...',
+    unavailable: 'مقدرناش نحمّل منشآتك. حدّث الصفحة وحاول تاني.',
   },
   en: {
     title: 'My facilities on DoctorTrio',
@@ -45,10 +48,14 @@ const STRINGS = {
     success: 'Your clinic is live! You can now manage it from the provider dashboard with this same login.',
     openDashboard: 'Open clinic dashboard',
     openHint: 'Reception, queue, billing, packages and staff. Opens in a new tab; sign in with the same email and password.',
+    clinicFirst: 'Once you have created your clinic, you can add a lab, pharmacy or hospital on this same page.',
+    loading: 'Loading…',
+    unavailable: 'We could not load your facilities. Refresh the page and try again.',
   },
 } as const;
 
-export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
+/** @param ownPage it is the whole page (My facilities), so it never shows nothing. */
+export default function MyClinicSection({ locale, ownPage = false }: { locale: 'ar' | 'en'; ownPage?: boolean }) {
   const t = STRINGS[locale];
   const [loading, setLoading] = useState(true);
   const [clinics, setClinics] = useState<ClinicTenant[]>([]);
@@ -102,7 +109,14 @@ export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
     setCreated(true);
   }
 
-  if (loading || (clinics.length === 0 && !canCreate)) return null;
+  if (loading || (clinics.length === 0 && !canCreate)) {
+    if (!ownPage) return null;
+    return (
+      <p role="status" className="rounded-lg bg-white p-4 text-sm text-gray-600 shadow-card">
+        {loading ? t.loading : t.unavailable}
+      </p>
+    );
+  }
 
   return (
     <div className="bg-white rounded-lg p-4 shadow-card">
@@ -149,6 +163,7 @@ export default function MyClinicSection({ locale }: { locale: 'ar' | 'en' }) {
       {canCreate && (
         <form onSubmit={submit} className="space-y-3">
           <p className="text-xs text-gray-500">{t.intro}</p>
+          {ownPage && <p className="text-xs text-gray-500">{t.clinicFirst}</p>}
           <div>
             <p className="text-xs text-gray-500 mb-1">{t.nameLabel}</p>
             <input

@@ -64,6 +64,8 @@ const DOCTOR_PROTECTED_ROUTES = [
   '/en/doctor/consultation',
   '/ar/doctor/quick-intake',
   '/en/doctor/quick-intake',
+  '/ar/doctor/facilities',
+  '/en/doctor/facilities',
   '/ar/doctor/settings',
   '/en/doctor/settings',
   // Lab results with patient details; the page also checks it is the ordering doctor
