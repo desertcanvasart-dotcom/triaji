@@ -2,7 +2,9 @@ import { requireAdmin } from '@/lib/auth/session';
 import { isPlatformAdmin } from '@/lib/auth/types';
 import { createAdminClient } from '@/lib/supabase/server';
 import CallLogClient from './CallLogClient';
+import CallbackRequestsPanel from './CallbackRequestsPanel';
 import CallbacksPanel from './CallbacksPanel';
+import { listCallbackRequests } from '@/lib/callback-requests';
 import EnglishToggle from './EnglishToggle';
 import PageHeader from '@/components/ui/PageHeader';
 
@@ -155,6 +157,8 @@ export default async function CallLogPage({
     (cb) => cb.status === 'scheduled' || cb.status === 'attempting'
   ).length;
 
+  const callbackRequests = await listCallbackRequests(supabase, admin, tenantFilter);
+
   // Fetch english_enabled for the active tenant (only for tenant-scoped view)
   let englishEnabled = false;
   if (activeTenantId) {
@@ -208,6 +212,7 @@ export default async function CallLogPage({
       {activeTenantId && (
         <EnglishToggle tenantId={activeTenantId} initialEnabled={englishEnabled} />
       )}
+      <CallbackRequestsPanel requests={callbackRequests} />
       <CallbacksPanel callbacks={callbacks} />
       <CallLogClient
         calls={calls}

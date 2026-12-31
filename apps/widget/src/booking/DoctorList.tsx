@@ -1,13 +1,16 @@
 import React from 'react';
+import { CallbackForm } from './CallbackForm';
 import type { DoctorRecommendation, MatchedDoctor } from '../config';
 
 interface DoctorListProps {
+  apiUrl: string;
+  sessionId: string | null;
   recommendation: DoctorRecommendation;
   onSelectDoctor: (doctor: MatchedDoctor) => void;
   primaryColor: string;
 }
 
-export function DoctorList({ recommendation, onSelectDoctor, primaryColor }: DoctorListProps) {
+export function DoctorList({ apiUrl, sessionId, recommendation, onSelectDoctor, primaryColor }: DoctorListProps) {
   return (
     <div className="triaji-doctors-section">
       <div className="triaji-doctors-header">
@@ -16,6 +19,9 @@ export function DoctorList({ recommendation, onSelectDoctor, primaryColor }: Doc
       <div className="triaji-doctors-summary">
         {recommendation.summaryAr}
       </div>
+      {recommendation.doctors.length === 0 && sessionId && (
+        <CallbackForm apiUrl={apiUrl} sessionId={sessionId} primaryColor={primaryColor} />
+      )}
       {recommendation.doctors.map((doc) => (
         <div
           key={doc.id}
